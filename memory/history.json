@@ -16,5 +16,13 @@
     "title": "Why Is The Sky Blue?",
     "status": "made_not_posted",
     "posted": {}
+  },
+  {
+    "date": "2026-12-06",
+    "slot": "gulf",
+    "slot_key": "gulf@2026-12-06T17:12Z",
+    "release_tag": "20261206-1712-gulf",
+    "status": "skipped",
+    "reason": "Script didn't reach quality bar after 3 reviews (last score 7). | Script didn't reach quality bar after 3 reviews (last score 7)."
   }
 ]
