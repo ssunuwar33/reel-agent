@@ -78,8 +78,16 @@ def run(slot_id: str, when: datetime, post: bool = True, demo: bool = False) -> 
 
     memory.add({"slot": slot_id, "slot_key": key, "release_tag": tag, "topic": meta["topic"],
                 "title": meta["title"], "status": "made", "posted": {}})
+    chosen = next((r for r in meta.get("reviews") or [] if r.get("chosen")), None)
+    score_line = ""
+    if chosen:
+        sc = chosen.get("scores") or {}
+        score_line = (f"Review score: **{chosen.get('score')}/10** (hook {sc.get('hook')}, retention {sc.get('retention')}, "
+                      f"clarity {sc.get('clarity')}, accuracy {sc.get('accuracy')}, post text {sc.get('post_text')}) "
+                      f"after {len(meta['reviews'])} round(s)\n")
     header = (f"### 🎬 {meta['title']}  ·  {region['name']}\n"
-              f"Slot: {when:%d %b %H:%M} UTC ({region.get('local_time_note', '')}) · Topic: {meta['topic']}\n")
+              f"Slot: {when:%d %b %H:%M} UTC ({region.get('local_time_note', '')}) · Topic: {meta['topic']}\n"
+              + score_line)
 
     if not post:
         memory.update(tag, status="made_not_posted")
