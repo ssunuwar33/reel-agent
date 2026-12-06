@@ -1,1 +1,10 @@
-[]
+[
+  {
+    "date": "2026-12-06",
+    "slot": "south_asia",
+    "slot_key": "south_asia@2026-12-06T16:56Z",
+    "release_tag": "20261206-1656-south_asia",
+    "status": "skipped",
+    "reason": "Script didn't reach quality bar after 3 reviews (last score 7). | Script didn't reach quality bar after 3 reviews (last score 7)."
+  }
+]
