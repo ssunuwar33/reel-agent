@@ -32,5 +32,19 @@
     "release_tag": "20261206-2326-europe",
     "status": "skipped",
     "reason": "Script didn't reach quality bar after 3 reviews (last score 6). | Script didn't reach quality bar after 3 reviews (last score 7)."
+  },
+  {
+    "date": "2026-12-06",
+    "slot": "europe",
+    "slot_key": "europe@2026-12-06T23:46Z",
+    "release_tag": "20261206-2346-europe",
+    "topic": "The Geminid meteor shower comes from an asteroid, not a comet",
+    "title": "The Asteroid Behind Geminids",
+    "status": "partly_posted",
+    "posted": {
+      "youtube": "https://youtube.com/shorts/uTF3fa_oPzE"
+    },
+    "youtube_id": "uTF3fa_oPzE",
+    "posted_utc": "2026-12-06T23:54Z"
   }
 ]
