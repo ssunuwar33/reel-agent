@@ -54,8 +54,12 @@ def _demo_voice(text: str, out_path) -> list[dict]:
 def make_reel(demo: bool = False, tag: str = "local", region: dict | None = None,
               strict: bool = False, exclude: list[str] | None = None, remember: bool = True) -> dict:
     """Research → script → review → voice → video. Returns the reel's metadata (files in out/)."""
+    debug = OUT / "review_debug.json"
+    keep = debug.read_text(encoding="utf-8") if (debug.exists() and exclude) else None  # keep notes from a 1st attempt
     shutil.rmtree(OUT, ignore_errors=True)
     OUT.mkdir(parents=True)
+    if keep:
+        debug.write_text(keep, encoding="utf-8")
 
     from .writer import narration
     from .render import render as ffmpeg_render, scene_durations
@@ -147,8 +151,16 @@ def make_reel(demo: bool = False, tag: str = "local", region: dict | None = None
     if meta["sources"]:
         md += ["", "## Sources"] + [f"- {s}" for s in meta["sources"]]
     if reviews:
-        md += ["", "## Reviewer notes"] + [f"- Round {i + 1}: score {r['score']}/10 — " +
-                                           "; ".join(r.get("issues") or [])[:400] for i, r in enumerate(reviews)]
+        md += ["", "## Reviewer scores"]
+        for r in reviews:
+            sc = r.get("scores") or {}
+            md.append(f"- Round {r.get('round')}{' ✅ chosen' if r.get('chosen') else ''}: **{r.get('score')}/10** "
+                      f"(hook {sc.get('hook')}, retention {sc.get('retention')}, clarity {sc.get('clarity')}, "
+                      f"accuracy {sc.get('accuracy')}, post text {sc.get('post_text')})")
+            for note in (r.get("fact_errors") or []):
+                md.append(f"  - ❗ fact: {note}")
+            for note in (r.get("suggestions") or [])[:3]:
+                md.append(f"  - {note}")
     (OUT / "script.md").write_text("\n".join(md), encoding="utf-8")
 
     for f in OUT.glob("seg_*.mp4"):
