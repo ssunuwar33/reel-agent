@@ -60,8 +60,16 @@ jobs:
       SLOT_TIME: ${{ needs.check.outputs.slot_time }}
       POST_FLAG: ${{ (github.event_name != 'schedule' && !inputs.post) && '--no-post' || '' }}
       DEMO_FLAG: ${{ inputs.demo && '--demo' || '' }}
+      # Fixed folders so GitHub can cache downloaded tools between runs
+      TOOLS_DIR: /home/runner/.cache/reel-agent-tools
+      PUPPETEER_CACHE_DIR: /home/runner/.cache/reel-agent-tools/browser
+      HYPERFRAMES_CACHE_DIR: /home/runner/.cache/reel-agent-tools/hyperframes
     steps:
       - uses: actions/checkout@v4
+
+      - name: Cache keys
+        id: keys
+        run: echo "week=$(date -u +%G-w%V)" >> "$GITHUB_OUTPUT"   # tools refresh once a week
 
       - uses: actions/setup-python@v5
         with:
@@ -79,13 +87,33 @@ jobs:
           node-version: "22"
           cache: npm
 
-      - name: Install HyperFrames + Three.js
+      # ── Cached tools: reused between runs instead of downloading them every time ──
+      - name: Restore HyperFrames + Three.js (cached)
+        id: cache-node
+        uses: actions/cache@v4
+        with:
+          path: node_modules
+          key: node-modules-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      - name: Restore Chrome + Claude Code + voice models (cached)
+        id: cache-tools
+        uses: actions/cache@v4
+        with:
+          path: /home/runner/.cache/reel-agent-tools
+          key: tools-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ steps.keys.outputs.week }}
+          restore-keys: tools-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
+
+      - name: Install anything not in the cache
         run: |
-          npm ci --no-audit --no-fund
-          npm install -g @anthropic-ai/claude-code   # lets the agent use your Claude subscription
+          [ "${{ steps.cache-node.outputs.cache-hit }}" = "true" ] || npm ci --no-audit --no-fund
+          # Claude Code (lets the agent use your Claude subscription), refreshed weekly
+          if [ "${{ steps.cache-tools.outputs.cache-hit }}" != "true" ] || [ ! -x "$TOOLS_DIR/claude-code/bin/claude" ]; then
+            npm install -g --prefix "$TOOLS_DIR/claude-code" @anthropic-ai/claude-code
+          fi
+          echo "$TOOLS_DIR/claude-code/bin" >> "$GITHUB_PATH"
           # Ubuntu 24.04 blocks Chrome's sandbox by default; allow it for headless rendering
           echo 0 | sudo tee /proc/sys/kernel/apparmor_restrict_unprivileged_userns || true
-          npx hyperframes browser ensure
+          npx hyperframes browser ensure      # instant when Chrome is already cached
           npx hyperframes doctor || true
 
       - name: Research → script → review → voice → video → post
@@ -114,6 +142,7 @@ jobs:
             out/meta.json
             out/script.md
             out/video-project.zip
+            out/review_debug.json
           retention-days: 5
           if-no-files-found: ignore
 

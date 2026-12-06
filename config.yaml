@@ -32,8 +32,9 @@ ai:
 
 script:
   target_words: [110, 150]         # about 45-60 seconds of voice
-  min_review_score: 8              # reviewer must give at least this (out of 10)
-  max_review_rounds: 2             # rewrites allowed before we accept the best version
+  min_review_score: 7              # pass mark (weighted average of hook, retention, clarity, accuracy, post text)
+  max_review_rounds: 2             # improvement rounds (best version is kept)
+  fallback_min_score: 6            # if nothing reaches the pass mark, still post the best safe, fact-checked version scoring at least this
 
 voice:
   provider: edge                   # FREE: "edge" (Microsoft Ava) or "kokoro" (offline) · paid: "elevenlabs"

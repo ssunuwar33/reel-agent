@@ -31,8 +31,21 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Install Claude Code (uses your Claude subscription)
-        run: npm install -g @anthropic-ai/claude-code
+      - name: Cache keys
+        id: keys
+        run: echo "week=$(date -u +%G-w%V)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore Claude Code (cached)
+        id: cache-cc
+        uses: actions/cache@v4
+        with:
+          path: /home/runner/.cache/claude-code-weekly
+          key: claude-code-${{ runner.os }}-${{ steps.keys.outputs.week }}
+
+      - name: Install Claude Code if not cached (uses your Claude subscription)
+        run: |
+          [ "${{ steps.cache-cc.outputs.cache-hit }}" = "true" ] || npm install -g --prefix /home/runner/.cache/claude-code-weekly @anthropic-ai/claude-code
+          echo "/home/runner/.cache/claude-code-weekly/bin" >> "$GITHUB_PATH"
 
       - name: Review data, update the plan
         env:
