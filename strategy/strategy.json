@@ -1,0 +1,177 @@
+{
+  "version": 1,
+  "updated": "2026-12-06",
+  "updated_by": "initial setup (research-based starting guesses)",
+  "reels_per_day": 3,
+  "allowed_hours_utc": [
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    0,
+    1,
+    2
+  ],
+  "slots": [
+    {
+      "id": "south_asia",
+      "name": "South Asia",
+      "countries": [
+        "IN",
+        "NP",
+        "BT",
+        "BD",
+        "PK"
+      ],
+      "time_utc": "14:00",
+      "days": "daily",
+      "priority": 1,
+      "audience": "English-speaking viewers in India, Nepal, Bhutan, Bangladesh and Pakistan, mostly 16-34, mobile-first, love cricket, tech, ISRO/space, exams, food science, monsoon & weather, Bollywood-adjacent pop culture.",
+      "themes": [
+        "space & ISRO",
+        "everyday physics",
+        "food & kitchen science",
+        "weather & monsoon",
+        "tech & phones",
+        "human body"
+      ],
+      "timezones": [
+        [
+          "India",
+          "Asia/Kolkata"
+        ],
+        [
+          "Pakistan",
+          "Asia/Karachi"
+        ],
+        [
+          "Nepal",
+          "Asia/Kathmandu"
+        ],
+        [
+          "Bangladesh",
+          "Asia/Dhaka"
+        ]
+      ]
+    },
+    {
+      "id": "gulf",
+      "name": "Gulf countries",
+      "countries": [
+        "AE",
+        "SA",
+        "QA",
+        "KW",
+        "OM",
+        "BH"
+      ],
+      "time_utc": "17:00",
+      "days": "daily",
+      "priority": 2,
+      "audience": "English-speaking residents of the UAE, Saudi Arabia, Qatar, Kuwait, Oman and Bahrain, including large South Asian and Filipino expat communities; interested in mega-engineering, desert & heat science, space (UAE missions), cars, tech, money.",
+      "themes": [
+        "mega-engineering",
+        "desert & heat science",
+        "space missions",
+        "cars & speed",
+        "ocean & water",
+        "tech"
+      ],
+      "timezones": [
+        [
+          "UAE",
+          "Asia/Dubai"
+        ],
+        [
+          "Saudi",
+          "Asia/Riyadh"
+        ]
+      ]
+    },
+    {
+      "id": "europe",
+      "name": "Europe",
+      "countries": [
+        "GB",
+        "IE",
+        "DE",
+        "FR",
+        "NL",
+        "SE",
+        "ES",
+        "IT"
+      ],
+      "time_utc": "19:00",
+      "days": "even",
+      "priority": 3,
+      "audience": "English-speaking viewers in the UK and Europe, 18-44, curious, like history-meets-science, climate, space, psychology and everyday mysteries.",
+      "themes": [
+        "space",
+        "climate & weather",
+        "psychology",
+        "history of inventions",
+        "nature",
+        "physics"
+      ],
+      "timezones": [
+        [
+          "UK",
+          "Europe/London"
+        ],
+        [
+          "Central Europe",
+          "Europe/Berlin"
+        ]
+      ]
+    },
+    {
+      "id": "usa",
+      "name": "USA",
+      "countries": [
+        "US"
+      ],
+      "time_utc": "01:00",
+      "days": "odd",
+      "priority": 3,
+      "audience": "US viewers 18-44, love NASA/SpaceX, sports science, food science, weird facts, tech and 'how is that even possible' engineering.",
+      "themes": [
+        "NASA & SpaceX",
+        "sports science",
+        "food science",
+        "tech",
+        "weird nature",
+        "engineering"
+      ],
+      "timezones": [
+        [
+          "New York",
+          "America/New_York"
+        ],
+        [
+          "Los Angeles",
+          "America/Los_Angeles"
+        ]
+      ]
+    }
+  ],
+  "avoid_topics": [
+    "politics, elections and politicians",
+    "religion debates or anything mocking any faith",
+    "India-Pakistan or any border/territorial disputes",
+    "communal, caste, ethnic or national comparisons that rank one group over another",
+    "war, terrorism and violent events",
+    "medical advice, cures or diet claims",
+    "money/crypto tips"
+  ],
+  "upcoming_events": [],
+  "learnings": []
+}

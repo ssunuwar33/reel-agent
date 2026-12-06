@@ -1,0 +1,54 @@
+"""Publishes the reel to your Facebook Page (Facebook Reels Publishing API)."""
+import os
+import time
+from pathlib import Path
+
+import requests
+
+from ..config import CFG, log
+
+
+def _status(graph: str, video_id: str, token: str) -> dict:
+    return requests.get(f"{graph}/{video_id}", timeout=30,
+                        params={"fields": "status", "access_token": token}).json().get("status", {})
+
+
+def post(video_path: str, meta: dict) -> str:
+    ver = CFG["posting"]["instagram_api_version"]  # same Meta Graph API version
+    token = os.environ["FB_PAGE_ACCESS_TOKEN"]
+    page = os.environ["FB_PAGE_ID"]
+    graph = f"https://graph.facebook.com/{ver}"
+
+    # 1) start an upload session
+    r = requests.post(f"{graph}/{page}/video_reels", timeout=60,
+                      data={"upload_phase": "start", "access_token": token})
+    r.raise_for_status()
+    video_id = r.json()["video_id"]
+
+    # 2) upload the video bytes
+    log("Uploading to Facebook…")
+    data = Path(video_path).read_bytes()
+    r = requests.post(f"https://rupload.facebook.com/video-upload/{ver}/{video_id}", data=data,
+                      timeout=600, headers={"Authorization": f"OAuth {token}", "offset": "0",
+                                            "file_size": str(len(data))})
+    r.raise_for_status()
+
+    # 3) publish with title, description and hashtags (max 5)
+    tags = " ".join("#" + h for h in meta["facebook_hashtags"][:5])
+    r = requests.post(f"{graph}/{page}/video_reels", timeout=60, data={
+        "access_token": token, "video_id": video_id, "upload_phase": "finish",
+        "video_state": "PUBLISHED", "title": meta["facebook_title"][:100],
+        "description": f"{meta['facebook_description'][:2000]}\n\n{tags}",
+    })
+    r.raise_for_status()
+
+    # 4) wait until Facebook says it's live
+    for _ in range(60):  # up to ~10 minutes
+        st = _status(graph, video_id, token)
+        for phase in ("uploading_phase", "processing_phase", "publishing_phase"):
+            if (st.get(phase) or {}).get("status") == "error":
+                raise RuntimeError(f"Facebook {phase} failed: {st[phase]}")
+        if (st.get("publishing_phase") or {}).get("status") == "complete":
+            break
+        time.sleep(10)
+    return f"https://www.facebook.com/reel/{video_id}"

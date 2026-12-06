@@ -1,0 +1,74 @@
+# ─────────────────────────────────────────────────────────────
+#  Reel Agent settings. Change anything here, commit, done.
+# ─────────────────────────────────────────────────────────────
+
+# What your channel is about. Claude uses this to pick topics.
+niche: >
+  Mind-blowing "how it works" explainers, surprising science facts, and
+  curiosity-driven takes on whatever is trending right now. Broad audience
+  (ages 16-45). Every topic must be something people want to share,
+  save and comment on.
+
+language: en
+
+ai:
+  # auto        = best one you've connected: your Claude plan → Claude API → free Gemini
+  # claude_code = your Claude Pro/Max plan via Claude Code (no API fees; needs CLAUDE_CODE_OAUTH_TOKEN)
+  # gemini      = FREE (Google AI Studio free tier)  · claude = paid Claude API, pay per use
+  provider: auto
+  claude_code:
+    model: claude-sonnet-5-5       # Sonnet uses your plan's limits slower than Opus
+    max_turns: 40
+    fallback_to_gemini: true       # if your plan's limit is reached, finish the reel with free Gemini
+  gemini:
+    # Tried in order; if one hits its free daily limit the next is used.
+    models: [gemini-2.5-flash, gemini-2.5-flash-lite, gemini-flash-lite-latest]
+    # Models allowed to use free Google Search grounding (falls back to the free trend feed if not available)
+    search_models: [gemini-2.5-flash-lite, gemini-2.5-flash]
+  claude:
+    model: claude-sonnet-5-5       # or claude-opus-5-5 for the smartest (pricier) writing
+    web_search_tool: web_search_20260209
+    max_searches: 15
+
+script:
+  target_words: [110, 150]         # about 45-60 seconds of voice
+  min_review_score: 8              # reviewer must give at least this (out of 10)
+  max_review_rounds: 2             # rewrites allowed before we accept the best version
+
+voice:
+  provider: edge                   # FREE: "edge" (Microsoft Ava) or "kokoro" (offline) · paid: "elevenlabs"
+  # Abby - Clear & Engaging Young Narrator (female, American)
+  elevenlabs_voice_id: IKuPqyuiEnnZFcU4OVzH
+  # Other good female narrators found in the ElevenLabs library:
+  #   Yba5xlLGSCgltNiVrSlX  Samayra - Engaging Documentary Narrator (Indian English)
+  #   4CrZuIW9am7gYAxgo2Af  Shelley - Clear and confident (British)
+  #   AzE4gnPtOs5n9KxfDW3S  Hoa - Warm, Natural & Engaging (American)
+  elevenlabs_model: eleven_v4      # newest, most expressive model
+  fallback_model: eleven_multilingual_v2   # used automatically if v4 refuses timestamps
+  stability: 0.45
+  similarity_boost: 0.8
+  style: 0.35
+  speed: 1.05
+  edge_voice: en-US-AvaMultilingualNeural  # free fallback voice #1 (Microsoft, needs internet)
+  kokoro_voice: af_heart           # free fallback voice #2 (runs on the machine): af_heart, af_nova, af_sky, bf_emma
+  kokoro_speed: 1.05
+
+video:
+  renderer: hyperframes            # "hyperframes" (HTML video editing + Three.js 3D) or "ffmpeg" (simple fallback)
+  max_3d_scenes: 2                 # Three.js 3D shots per reel (each adds ~1-2 min of render time)
+  highlight_hex: "#FFE500"         # current-word caption colour (HyperFrames renderer)
+  width: 1080
+  height: 1920
+  fps: 30
+  font: DejaVu Sans                # font for the ffmpeg fallback renderer
+  caption_size: 88
+  words_per_caption: 2
+  highlight_colour: "&H0000FFFF"   # current word in yellow (ASS colour format &HBBGGRR)
+  music_volume: 0.08               # put .mp3 files in assets/music to add background music
+
+posting:
+  platforms: [youtube, facebook]   # instagram: code is ready, add it back here in the next update
+  youtube_privacy: public          # public / unlisted / private
+  youtube_category_id: "28"        # 28 = Science & Technology
+  disclose_ai: true                # tells YouTube the voice is AI-generated
+  instagram_api_version: v25.0      # Meta Graph API version (Instagram + Facebook)

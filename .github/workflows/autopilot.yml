@@ -1,0 +1,139 @@
+name: 1 · Autopilot (make & post reels)
+
+on:
+  schedule:
+    # Every hour at :25 in the posting window. Each run is a ~15-second check; a reel is
+    # only made when a region's slot (see strategy/strategy.json) starts within ~75 minutes.
+    - cron: "25 0-2,11-23 * * *"
+  workflow_dispatch:            # test it any time from the Actions tab
+    inputs:
+      region:
+        description: "Region to make a reel for"
+        type: choice
+        options: [south_asia, gulf, europe, usa]
+        default: south_asia
+      post:
+        description: "Really post it to YouTube + Facebook (off = make the video only)"
+        type: boolean
+        default: false
+      demo:
+        description: "Demo mode: sample script + free voice, no AI/API costs"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs:
+      due: ${{ steps.due.outputs.due }}
+      slot: ${{ steps.due.outputs.slot }}
+      slot_time: ${{ steps.due.outputs.slot_time }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: due
+        env:
+          AUTOPILOT: ${{ vars.AUTOPILOT }}          # set repo variable AUTOPILOT=off to pause
+          EVENT: ${{ github.event_name }}
+          REGION: ${{ inputs.region }}
+        run: |
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            { echo "due=true"; echo "slot=$REGION"; echo "slot_time=$(date -u +%Y-%m-%dT%H:%M:00Z)"; } >> "$GITHUB_OUTPUT"
+          else
+            python3 agent/due.py
+          fi
+
+  make-and-post:
+    needs: check
+    if: needs.check.outputs.due == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    concurrency:
+      group: reel-agent
+      cancel-in-progress: false
+    env:
+      SLOT: ${{ needs.check.outputs.slot }}
+      SLOT_TIME: ${{ needs.check.outputs.slot_time }}
+      POST_FLAG: ${{ (github.event_name != 'schedule' && !inputs.post) && '--no-post' || '' }}
+      DEMO_FLAG: ${{ inputs.demo && '--demo' || '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install FFmpeg and fonts
+        run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg fonts-dejavu-core jq
+
+      - name: Install Python packages
+        run: pip install -r requirements.txt
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install HyperFrames + Three.js
+        run: |
+          npm ci --no-audit --no-fund
+          npm install -g @anthropic-ai/claude-code   # lets the agent use your Claude subscription
+          # Ubuntu 24.04 blocks Chrome's sandbox by default; allow it for headless rendering
+          echo 0 | sudo tee /proc/sys/kernel/apparmor_restrict_unprivileged_userns || true
+          npx hyperframes browser ensure
+          npx hyperframes doctor || true
+
+      - name: Research → script → review → voice → video → post
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}  # your Claude Pro plan (no API fees)
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}          # free AI brain
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}    # optional (paid)
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}  # optional (paid voice)
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+          FB_PAGE_ACCESS_TOKEN: ${{ secrets.FB_PAGE_ACCESS_TOKEN }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+        run: python -m agent.autopilot --slot "$SLOT" --slot-time "$SLOT_TIME" $POST_FLAG $DEMO_FLAG
+
+      - name: Keep a copy of the reel (5 days)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reel-${{ needs.check.outputs.slot }}-${{ github.run_number }}
+          path: |
+            out/reel.mp4
+            out/meta.json
+            out/script.md
+            out/video-project.zip
+          retention-days: 5
+          if-no-files-found: ignore
+
+      - name: Save memory and write to the log
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ -f out/log.md ] || echo "⚠️ **$SLOT** run failed: open the Actions tab for details." > out/log.md
+          echo "" >> out/log.md
+          echo "[Run details](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})" >> out/log.md
+          gh label create reel-log --color 0E8A16 --description "Autopilot posting log" --force
+          N=$(gh issue list --label reel-log --state open --limit 1 --json number -q '.[0].number')
+          if [ -z "$N" ]; then
+            N=$(gh issue create --title "📢 Reel Agent log" --label reel-log \
+                 --body "Every reel the autopilot makes or posts is logged here. Subscribe to get notified." | grep -oE '[0-9]+$')
+          fi
+          gh issue comment "$N" --body-file out/log.md
+          git config user.name "reel-agent"
+          git config user.email "reel-agent@users.noreply.github.com"
+          git add memory/history.json
+          git commit -m "memory: $SLOT $SLOT_TIME" || echo "nothing to save"
+          git pull --rebase && git push

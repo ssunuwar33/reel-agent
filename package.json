@@ -1,0 +1,10 @@
+{
+  "name": "reel-agent",
+  "private": true,
+  "description": "Video editing (HyperFrames) and 3D models (Three.js) for Reel Agent",
+  "dependencies": {
+    "gsap": "3.13.0",
+    "hyperframes": "0.10.15",
+    "three": "0.187.0"
+  }
+}

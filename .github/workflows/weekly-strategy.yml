@@ -1,0 +1,60 @@
+name: 2 · Weekly strategy review
+
+on:
+  schedule:
+    - cron: "17 5 * * 1"        # every Monday 05:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  strategy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: reel-agent
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install Python packages
+        run: pip install -r requirements.txt
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Claude Code (uses your Claude subscription)
+        run: npm install -g @anthropic-ai/claude-code
+
+      - name: Review data, update the plan
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}   # Pro/Max subscription (no API fees)
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}               # optional (paid)
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+          FB_PAGE_ACCESS_TOKEN: ${{ secrets.FB_PAGE_ACCESS_TOKEN }}
+        run: python -m agent.strategy weekly
+
+      - name: Save the new strategy and publish the report
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "reel-agent"
+          git config user.email "reel-agent@users.noreply.github.com"
+          git add strategy/
+          git commit -m "strategy: weekly update $(date -u +%F)" || echo "nothing to save"
+          git pull --rebase && git push
+          gh label create strategy-report --color 5319E7 --description "Weekly strategy report" --force
+          gh issue create --title "📊 Weekly strategy report: $(date -u +'%d %b %Y')" \
+            --label strategy-report --body-file out/report.md

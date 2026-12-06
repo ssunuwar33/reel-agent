@@ -1,0 +1,193 @@
+"""The AI 'brain' used by every agent role. Three providers, one switch in config.yaml (ai.provider):
+
+  • claude_code (YOUR CLAUDE PRO/MAX PLAN, no API fees)  Claude Code run headless with a 1-year
+                   token from `claude setup-token`. Key: CLAUDE_CODE_OAUTH_TOKEN. Uses your plan's
+                   usage limits (shared with your normal Claude chats). Has live web search.
+
+  • gemini (FREE)  Google AI Studio free tier. Key: GEMINI_API_KEY (no credit card needed).
+                   Tries a list of models; on quota errors it waits / falls back to the next one.
+                   Uses Google Search grounding when the free tier allows it, otherwise answers
+                   from the free trend feed + its own knowledge.
+  • claude (PAID)  Anthropic API with live web search. Key: ANTHROPIC_API_KEY. Best quality.
+"""
+import json
+import os
+import re
+import shutil
+import subprocess
+import tempfile
+import time
+
+import requests
+
+from .config import CFG, log
+
+AI = CFG.get("ai", {})
+GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+
+
+class AIError(RuntimeError):
+    pass
+
+
+def provider() -> str:
+    p = AI.get("provider", "auto")
+    if p == "auto":  # use the best brain you've connected
+        if os.environ.get("CLAUDE_CODE_OAUTH_TOKEN"):
+            return "claude_code"
+        if os.environ.get("ANTHROPIC_API_KEY"):
+            return "claude"
+        return "gemini"
+    if p == "claude_code" and not os.environ.get("CLAUDE_CODE_OAUTH_TOKEN") and os.environ.get("GEMINI_API_KEY"):
+        log("No CLAUDE_CODE_OAUTH_TOKEN — using free Gemini instead")
+        return "gemini"
+    if p == "claude" and not os.environ.get("ANTHROPIC_API_KEY") and os.environ.get("GEMINI_API_KEY"):
+        log("No ANTHROPIC_API_KEY — using free Gemini instead")
+        return "gemini"
+    return p
+
+
+# ── Claude (paid) ──────────────────────────────────────────────
+_claude = None
+
+
+def _ask_claude(system: str, prompt: str, web_search: bool, max_tokens: int) -> str:
+    global _claude
+    import anthropic
+    if _claude is None:
+        _claude = anthropic.Anthropic()
+    c = AI.get("claude", {})
+    tools = [{"type": c.get("web_search_tool", "web_search_20260209"), "name": "web_search",
+              "max_uses": c.get("max_searches", 15)}] if web_search else []
+    messages = [{"role": "user", "content": prompt}]
+    resp = None
+    for _ in range(8):  # long searches can pause; let Claude continue
+        kw = dict(model=c.get("model", "claude-sonnet-5-5"), max_tokens=max_tokens, system=system, messages=messages)
+        if tools:
+            kw["tools"] = tools
+        resp = _claude.messages.create(**kw)
+        if resp.stop_reason != "pause_turn":
+            break
+        messages = messages + [{"role": "assistant", "content": resp.content}]
+    n = sum(1 for b in resp.content if getattr(b, "type", "") == "server_tool_use")
+    if n:
+        log(f"Claude ran {n} web searches")
+    return "".join(b.text for b in resp.content if getattr(b, "type", "") == "text")
+
+
+# ── Claude Code with your Claude subscription (no API fees) ────
+def _ask_claude_code(system: str, prompt: str, web_search: bool) -> str:
+    exe = shutil.which("claude")
+    if not exe:
+        raise AIError("Claude Code isn't installed (npm install -g @anthropic-ai/claude-code)")
+    c = AI.get("claude_code", {})
+    tools = "WebSearch,WebFetch" if web_search else ""
+    cmd = [exe, "-p", "Do the task given on standard input. Reply only in the format it asks for.",
+           "--output-format", "json", "--system-prompt", system,
+           "--model", c.get("model", AI.get("claude", {}).get("model", "claude-sonnet-5-5")),
+           "--tools", tools, "--permission-mode", "dontAsk", "--permission-prompts", "none",
+           "--max-turns", str(c.get("max_turns", 40))]
+    if tools:
+        cmd += ["--allowedTools", tools]
+    # An API key would take priority over your subscription token, so hide it from Claude Code
+    env = {k: v for k, v in os.environ.items() if k not in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN")}
+    with tempfile.TemporaryDirectory() as empty_dir:  # no project files/settings for Claude Code to load
+        res = subprocess.run(cmd, input=prompt, capture_output=True, text=True, env=env,
+                             cwd=empty_dir, timeout=1800)
+    try:
+        data = json.loads(res.stdout.strip().splitlines()[-1])
+    except (json.JSONDecodeError, IndexError):
+        raise AIError(f"Claude Code failed: {(res.stderr or res.stdout)[-600:]}")
+    if data.get("is_error") or res.returncode != 0:
+        raise AIError(f"Claude Code error ({data.get('api_error') or data.get('terminal_reason')}): "
+                      f"{str(data.get('result'))[:400]}")
+    n = ((data.get("usage") or {}).get("server_tool_use") or {}).get("web_search_requests", 0)
+    if n:
+        log(f"Claude (your plan) ran {n} web searches")
+    return data.get("result") or ""
+
+
+# ── Gemini (free tier) ─────────────────────────────────────────
+def _gemini_call(model: str, system: str, prompt: str, search: bool, max_tokens: int) -> str:
+    body = {
+        "systemInstruction": {"parts": [{"text": system}]},
+        "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+        "generationConfig": {"maxOutputTokens": max_tokens, "temperature": 0.8},
+    }
+    if search:
+        body["tools"] = [{"google_search": {}}]
+    r = requests.post(GEMINI_URL.format(model=model), json=body, timeout=300,
+                      headers={"x-goog-api-key": os.environ["GEMINI_API_KEY"]})
+    if r.status_code >= 400:
+        raise AIError(f"{r.status_code} {model}: {r.text[:300]}")
+    data = r.json()
+    cands = data.get("candidates") or []
+    if not cands:
+        raise AIError(f"{model}: empty answer ({str(data.get('promptFeedback'))[:200]})")
+    text = "".join(p.get("text", "") for p in cands[0].get("content", {}).get("parts", []))
+    gm = cands[0].get("groundingMetadata") or {}
+    if gm.get("webSearchQueries"):
+        log(f"Gemini searched Google {len(gm['webSearchQueries'])}x")
+    if not text.strip():
+        raise AIError(f"{model}: blank text (finishReason={cands[0].get('finishReason')})")
+    return text
+
+
+def _ask_gemini(system: str, prompt: str, web_search: bool, max_tokens: int) -> str:
+    g = AI.get("gemini", {})
+    models = g.get("search_models" if web_search else "models") or ["gemini-2.5-flash", "gemini-2.5-flash-lite"]
+    attempts = [(m, web_search) for m in models]
+    if web_search:  # if free search grounding is unavailable, still answer (from the free trend feed)
+        attempts += [(m, False) for m in (g.get("models") or models)]
+    last = None
+    for model, search in attempts:
+        for wait in (0, 40):  # one patient retry per model for per-minute limits
+            if wait:
+                time.sleep(wait)
+            try:
+                return _gemini_call(model, system, prompt, search, max_tokens)
+            except AIError as e:
+                last = e
+                msg = str(e)
+                log(f"Gemini {model}{' +search' if search else ''} failed: {msg[:160]}")
+                per_minute = "429" in msg and "PerDay" not in msg and "per day" not in msg.lower()
+                if not per_minute:
+                    break  # daily limit / unsupported → move on to the next option
+            except requests.RequestException as e:
+                last = e
+                break
+    raise AIError(f"All free Gemini options failed. Last error: {last}")
+
+
+# ── public API (used by every agent role) ──────────────────────
+def ask(system: str, prompt: str, *, web_search: bool = False, max_tokens: int = 8000) -> str:
+    p = provider()
+    if p == "claude_code":
+        try:
+            return _ask_claude_code(system, prompt, web_search)
+        except AIError as e:
+            if AI.get("claude_code", {}).get("fallback_to_gemini", True) and os.environ.get("GEMINI_API_KEY"):
+                log(f"{str(e)[:200]} → falling back to free Gemini for this step")
+                return _ask_gemini(system, prompt, web_search, max(max_tokens, 8192))
+            raise
+    if p == "claude":
+        return _ask_claude(system, prompt, web_search, max_tokens)
+    return _ask_gemini(system, prompt, web_search, max(max_tokens, 8192))
+
+
+def _extract_json(text: str):
+    m = re.search(r"```(?:json)?\s*(\{.*\})\s*```", text, re.S)
+    raw = m.group(1) if m else text[text.find("{"): text.rfind("}") + 1]
+    return json.loads(raw)
+
+
+def ask_json(system: str, prompt: str, **kw) -> dict:
+    """Ask for a JSON object; repairs the answer once if it isn't valid JSON."""
+    prompt += "\n\nReply with ONLY one JSON object inside a ```json code block. No other text."
+    text = ask(system, prompt, **kw)
+    try:
+        return _extract_json(text)
+    except (json.JSONDecodeError, ValueError):
+        log("Fixing invalid JSON…")
+        fixed = ask("You repair broken JSON. Output only valid JSON.", f"Make this valid JSON, keeping all content:\n\n{text}")
+        return _extract_json(fixed)

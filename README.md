@@ -1,0 +1,126 @@
+# 🎬 Reel Agent + 🧠 Strategy Agent: a fully automatic Shorts/Reels channel (100% free setup)
+
+Two AI agents run your YouTube Shorts + Facebook Reels channel by themselves, on GitHub Actions (your computer can be off). There are no approvals: it researches, makes and posts on its own, and logs everything.
+
+## 🧠 Strategy Agent: who, what and when
+- **4 target regions** (in `strategy/strategy.json`):
+
+  | Region | Countries | Starting post time |
+  |---|---|---|
+  | South Asia (main) | India, Nepal, Bhutan, Bangladesh, Pakistan | 14:00 UTC = 7:30 pm India, 7 pm Pakistan, 8 pm Bangladesh |
+  | Gulf (main) | UAE, Saudi Arabia, Qatar, Kuwait, Oman, Bahrain | 17:00 UTC = 9 pm UAE, 8 pm Saudi |
+  | Europe | UK, Ireland, Germany, France, Netherlands, Sweden, Spain, Italy | 19:00 UTC = 7 pm UK |
+  | USA | United States | 01:00 UTC = 8 pm New York |
+
+- **3 reels a day by default:** South Asia and the Gulf every day, with Europe and USA on alternate days. Set `reels_per_day` to 4 for all four every day.
+- **Weekly review (every Monday):** it reads your YouTube Analytics (views by country, age, gender) and each reel's YouTube and Facebook results. It also searches the web for the next 7–10 days of festivals, launches, matches and exams in each region. Then it adjusts posting times (by up to 2 hours a week), themes per region and reels per day, and posts a plain-English **📊 Weekly strategy report** as a GitHub issue.
+- These posting times are research-based starting guesses. YouTube doesn't share "when your viewers are online" through its API, so the agent learns the best times from your own reels' results.
+
+## 🎬 Reel Agent: makes and posts each reel
+For every slot, about 35 minutes before the region's prime time, it:
+1. 🔎 **Researches** what's trending in *that region* right now (Google News for those countries, Wikipedia most-read, YouTube popular, and Google Search when available) and picks a science, "how it works" or trending topic with a local hook, without repeating past topics.
+2. ✍️ **Writes** a 45–60 second English script with a strong hook, in simple global English with local examples, plus a YouTube title, description, hashtags and tags, and a Facebook title, description and hashtags.
+3. 🧐 **Reviews** it with a strict editor and fact-checker, plus a 🛡️ **safety check**. Politics, religion debates, India–Pakistan or border issues, stereotypes, violence, and medical or money advice are rejected. If a topic fails, it tries a different topic. If that fails too, the slot is **skipped** rather than posting something weak or risky.
+4. 🎙️ **Voices** it with a free female narrator (Microsoft Ava, with Kokoro "Heart" as backup), so a reel is never silent. ElevenLabs is an optional upgrade.
+5. 🎞️ **Edits** it with **HyperFrames**, adding **Three.js 3D shots** where they fit, pop-in captions, a title and a progress bar. Output is 1080×1920 (9:16), 30 fps, loudness -14 LUFS.
+6. 🚀 **Posts** to YouTube Shorts and your Facebook Page at the slot time, then logs it in the **📢 Reel Agent log** issue and saves it to memory.
+
+Instagram code is included but switched off. Add `instagram` to `posting.platforms` in `config.yaml` to turn it on.
+
+---
+
+## 💰 Costs: free by default
+| Part | Free setup (default) | Optional paid upgrade |
+|---|---|---|
+| AI brain (research, script, review, strategy) | **Your Claude Pro/Max plan via Claude Code** (no API fees, if you add `CLAUDE_CODE_OAUTH_TOKEN`), otherwise **Google Gemini free tier** | Claude API (`ai.provider: claude`): pay per use, about $20–55/month |
+| Trend research | **Free trend feed**: Google News per country, Wikipedia most-read, YouTube popular, plus Gemini's Google Search when the free quota allows | Claude web search |
+| Voice | **Microsoft Ava (free)**, with Kokoro (free, offline) as backup | ElevenLabs "Abby" (`voice.provider: elevenlabs`) |
+| Stock video, YouTube API, Facebook API | Free | — |
+| GitHub Actions | **Free**: GitHub Pro includes enough for 3 reels a day; public repos are always free | — |
+
+**Free-tier notes:** Gemini's free tier has daily request limits (the agent spreads work across several Gemini models and falls back automatically), and Google may use free-tier prompts to improve its products. Quality is good but a step below Claude. To stay at $0 on GitHub, set your Actions budget to $0 with "stop usage" on (Settings → Billing → Budgets).
+
+---
+
+## 🛠️ Setup (one time)
+
+### 1. Put the project on GitHub
+Create a repository and upload every file, including the hidden `.github` folder (GitHub Desktop is easiest). Then go to **Settings → Actions → General → Workflow permissions** and choose **Read and write**.
+
+### 2. Use your Claude Pro plan (no API fees, recommended if you have Pro or Max)
+1. On your computer, install Claude Code: `npm install -g @anthropic-ai/claude-code` (needs Node.js 18+ from nodejs.org).
+2. Run `claude setup-token`. A browser opens: log in with your Claude account and approve.
+3. Copy the long token it prints (it starts with `sk-ant-oat`). It's valid for **1 year**; set a calendar reminder to make a new one.
+4. Add it as the GitHub secret **`CLAUDE_CODE_OAUTH_TOKEN`**. With `ai.provider: auto` (the default), the agent now thinks with your Claude plan and has live web search.
+
+Good to know:
+- It uses your plan's normal usage limits, **shared with your own Claude chats**. 3 reels a day plus a weekly review usually fits, but on heavy chat days you may hit the limit. If that happens, the agent finishes that reel with free Gemini (`fallback_to_gemini: true`), so add the free `GEMINI_API_KEY` below as a backup.
+- Don't also add `ANTHROPIC_API_KEY` unless you want to pay per use. (The agent hides it from Claude Code so it can't silently switch to API billing.)
+- Treat the token like a password. Anyone with it can use your Claude plan.
+
+### 3. API keys (both free)
+| Secret | Where |
+|---|---|
+| `GEMINI_API_KEY` | **aistudio.google.com** → Get API key → Create API key (free, no credit card) |
+| `PEXELS_API_KEY` | pexels.com/api (free) |
+
+If you set up step 2, Gemini is just the backup brain. Optional paid upgrades, only if you want them later: `ANTHROPIC_API_KEY` (then set `ai.provider: claude`) and `ELEVENLABS_API_KEY` (then set `voice.provider: elevenlabs`).
+
+### 4. YouTube (posting + analytics)
+1. Go to console.cloud.google.com → create a project → enable **YouTube Data API v3** *and* **YouTube Analytics API**.
+2. On the **OAuth consent screen**, choose External, add yourself, then **Publish app** (otherwise your login expires every 7 days).
+3. Go to **Credentials → OAuth client ID → Desktop app** and download the file as `client_secret.json`.
+4. On your computer: `pip install google-auth-oauthlib`, then `cd tools`, then `python get_youtube_token.py`. It asks for **upload + read stats + analytics** access. Copy `YT_CLIENT_ID`, `YT_CLIENT_SECRET` and `YT_REFRESH_TOKEN`.
+   *(If you made a token earlier, run this again: the strategy agent needs the new analytics permission.)*
+5. ⚠️ YouTube locks videos uploaded by new, unaudited API projects as **private**. Submit the free **"YouTube API Services – Audit and Quota Extension Form"** so they can be public.
+
+### 5. Facebook Page (posting + insights)
+1. Go to developers.facebook.com → Create App (Business) → **Facebook Login for Business**.
+2. Add the permissions `pages_show_list`, `pages_read_engagement`, `pages_manage_posts` and **`read_insights`** (the last one is for the weekly review).
+3. `FB_PAGE_ID`: your Page's ID.
+4. `FB_PAGE_ACCESS_TOKEN`: best is a **System user** token from Meta Business Suite → Settings → System users, with access to the Page. It doesn't expire.
+
+### 6. Add the secrets
+Go to **Settings → Secrets and variables → Actions → New repository secret** and add:
+`CLAUDE_CODE_OAUTH_TOKEN` (your Claude plan), `GEMINI_API_KEY`, `PEXELS_API_KEY`, `YT_CLIENT_ID`, `YT_CLIENT_SECRET`, `YT_REFRESH_TOKEN`, `FB_PAGE_ID`, `FB_PAGE_ACCESS_TOKEN`
+
+### 7. Test before going live
+1. **Actions → "1 · Autopilot" → Run workflow** → pick a region, leave **post** off and tick **demo**. This is a free test of the video pipeline; download the reel from the run's *Artifacts*.
+2. Run it again with **demo off** (post still off). This is a real AI-researched reel for that region, made but not posted.
+3. Happy with it? Do nothing else: the hourly schedule is already on and starts posting at the next slot.
+4. Optional: **Actions → "2 · Weekly strategy review" → Run workflow** to see your first report.
+
+Install the **GitHub mobile app** and subscribe to the **📢 Reel Agent log** issue to get a notification for every post.
+
+---
+
+## 🎛️ Controls
+| You want to… | Do this |
+|---|---|
+| **Pause everything** | Settings → Secrets and variables → Actions → **Variables** → add `AUTOPILOT` = `off` (set to `on` or delete it to resume) |
+| 4 reels a day | `strategy/strategy.json` → `"reels_per_day": 4` |
+| Change a region's time, countries or themes | Edit its entry in `strategy/strategy.json` (`time_utc` must use an hour in `allowed_hours_utc`) |
+| Ban a topic | Add it to `avoid_topics` in `strategy/strategy.json` |
+| Change voice, 3D, captions | `config.yaml` |
+| See today's plan | `python -m agent.strategy show` |
+| Make one reel locally (never posts) | `python -m agent.create --region gulf` (or `--demo`) |
+
+## 🧠 Memory & files
+- `memory/history.json`: every reel made, skipped or posted, with region, slot, topic, links and video IDs.
+- `strategy/strategy.json`: the current plan (the Strategy Agent edits it weekly).
+- `strategy/reports/`: every weekly report.
+- Each run keeps the reel, script and HyperFrames project as a downloadable **artifact for 5 days**.
+
+## 🎞️ Video tech
+- `hyperframes/lib/scenes3d.js`: 6 Three.js 3D models (planet, atom, DNA, molecule, galaxy, black hole).
+- HyperFrames 0.10.15, Three.js 0.187 and GSAP are pinned in `package.json`. If HyperFrames fails, a simpler FFmpeg edit is used automatically.
+
+## 🆘 Troubleshooting
+- **Nothing posted at a slot:** check the 📢 log issue and the **Actions** tab. GitHub's scheduled runs can occasionally start late or be skipped at busy times. The agent still posts if it starts within 45 minutes after the slot.
+- **"Skipped" in the log:** the topic failed the quality or safety check twice. That's intended; the next slot runs as normal.
+- **YouTube video private:** the audit isn't approved yet (Setup 4.5).
+- **Facebook permission or token error:** use a *Page* token with the permissions in Setup 5.
+- **"All free Gemini options failed":** the free daily limit was used up (usually from many manual test runs). It resets the next day; the slot is simply skipped.
+- **Weekly report says analytics "unavailable":** re-run `get_youtube_token.py` (new permissions), or the channel is too new. YouTube hides demographics until there are enough views.
+- **"Claude Code error (rate_limit)" or "usage limit" in the log:** your Claude plan's limit was reached (it resets after a few hours). The reel is finished with free Gemini if `GEMINI_API_KEY` is set. To use less, lower `reels_per_day` to 3 or keep `claude_code.model` on Sonnet.
+- **"Claude Code error (authentication…)" after about a year:** the token expired. Run `claude setup-token` again and update the `CLAUDE_CODE_OAUTH_TOKEN` secret.
