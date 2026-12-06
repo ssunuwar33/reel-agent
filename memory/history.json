@@ -24,5 +24,13 @@
     "release_tag": "20261206-1712-gulf",
     "status": "skipped",
     "reason": "Script didn't reach quality bar after 3 reviews (last score 7). | Script didn't reach quality bar after 3 reviews (last score 7)."
+  },
+  {
+    "date": "2026-12-06",
+    "slot": "europe",
+    "slot_key": "europe@2026-12-06T23:26Z",
+    "release_tag": "20261206-2326-europe",
+    "status": "skipped",
+    "reason": "Script didn't reach quality bar after 3 reviews (last score 6). | Script didn't reach quality bar after 3 reviews (last score 7)."
   }
 ]
