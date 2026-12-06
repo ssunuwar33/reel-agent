@@ -2,7 +2,7 @@
 import json
 
 from .llm import ask_json
-from .config import CFG, log
+from .config import CFG, OUT, log
 
 SCRIPT_SCHEMA = """{
   "title": "3-6 word on-screen title",
@@ -29,9 +29,27 @@ WRITER_SYSTEM = """You are an elite short-form scriptwriter (Reels/Shorts) known
 stop the scroll and scripts with 70%+ retention. You write for the EAR: short sentences,
 simple words, rhythm, curiosity loops. The narrator is a crisp, engaging female narrator."""
 
-REVIEWER_SYSTEM = """You are a ruthless short-form video editor and fact-checker. You judge
-scripts the way the Instagram/YouTube algorithm and a bored 20-year-old would. You also
-make sure nothing false, misleading, unsafe or policy-breaking gets published."""
+REVIEWER_SYSTEM = """You are a fair, experienced short-form video editor and fact-checker. You
+score honestly against the rubric you are given: a script that does what the rubric describes for
+a score gets that score, even if you could still polish it. You never invent problems to look
+strict, and you never let false, misleading, unsafe or policy-breaking content through."""
+
+RUBRIC = """SCORING RUBRIC: score each criterion 1-10 using these anchors.
+- hook (first line / 2 seconds): 9-10 = a viewer would stop scrolling (bold claim, surprise,
+  clear question). 7-8 = clearly interesting. 5-6 = generic opener. 1-4 = greeting or no hook.
+- retention (pacing, curiosity loop, payoff/twist): 9-10 = every line pulls to the next and the
+  ending pays off. 7-8 = good flow, small slow spots. 5-6 = list of facts. 1-4 = rambling.
+- clarity (simple spoken English, easy for second-language viewers): 9-10 = effortless.
+  7-8 = clear, a few long sentences. 5-6 = some jargon. 1-4 = confusing.
+- accuracy: 9-10 = every claim is supported by the research or is well-established textbook
+  knowledge, numbers are correct. 7-8 = correct but one claim could be hedged better.
+  1-6 = contains a wrong or invented claim/number (also list it in fact_errors).
+- post_text (titles, descriptions, captions, hashtags): 9-10 = honest, click-worthy, searchable,
+  right hashtag counts. 7-8 = good. 5-6 = bland. 1-4 = misleading or broken.
+
+FACT ERRORS = only claims that are WRONG, or specific numbers/records/quotes that are neither in
+the research nor well-established common knowledge. Style notes, missing nuance, or wording you
+would phrase differently are NOT fact errors: put those in "suggestions"."""
 
 
 class SkipReel(Exception):
@@ -71,7 +89,8 @@ def _rules() -> str:
   no "Did you know", no greetings. Start mid-action or with a bold claim/question.
 - 6-10 scenes. Each scene = 1-2 short sentences + a concrete stock-footage search.
 - Open a curiosity loop early and pay it off near the end. Add a mini twist.
-- Use ONLY the verified key facts provided. No invented numbers. No exaggeration.
+- Specific numbers, records and quotes must come from the research facts. Well-established
+  textbook knowledge is fine. Never invent numbers. No exaggeration.
 - Last scene: a quick payoff line + soft CTA (follow / comment), max 12 words.
 - VISUALS: most scenes use real stock footage ("stock"). Use "3d" for AT MOST {max3d}
   scenes, and ONLY when one of these Three.js models shows exactly what is being said:
@@ -102,57 +121,193 @@ Write the reel script. Return JSON in this exact shape:
     return ask_json(WRITER_SYSTEM, prompt)
 
 
+WEIGHTS = {"hook": 0.30, "retention": 0.20, "clarity": 0.15, "accuracy": 0.20, "post_text": 0.15}
+
+
+def _num(v, default: float = 0.0) -> float:
+    """Accepts 8, 8.5, "8", "8/10"; anything else → default."""
+    try:
+        return float(str(v).split("/")[0].strip())
+    except (TypeError, ValueError):
+        return default
+
+
+_KEY_ALIASES = {"hook": "hook", "retention": "retention", "pacing": "retention", "clarity": "clarity",
+                "accuracy": "accuracy", "facts": "accuracy", "factualaccuracy": "accuracy",
+                "posttext": "post_text", "post": "post_text", "posttextquality": "post_text", "captions": "post_text"}
+
+
+def _find_scores(review: dict) -> dict:
+    """Finds the 5 scores however the AI named or nested them ("Hook", "post text", "8/10", ...)."""
+    pools = [review.get("scores"), review.get("score_breakdown"), review.get("criteria"), review]
+    found = {}
+    for pool in pools:
+        if isinstance(pool, list):  # [{"criterion": "hook", "score": 8}, ...]
+            pool = {str(i.get("criterion") or i.get("name")): i.get("score") for i in pool if isinstance(i, dict)}
+        if not isinstance(pool, dict):
+            continue
+        for k, v in pool.items():
+            key = _KEY_ALIASES.get("".join(ch for ch in str(k).lower() if ch.isalpha()))
+            if isinstance(v, dict):
+                v = v.get("score", v.get("value"))
+            if key and key not in found and _num(v, -1) >= 0:
+                found[key] = max(0.0, min(10.0, _num(v)))
+    return found
+
+
+def _save_debug(entry: dict) -> None:
+    """Keeps every raw reviewer reply in out/review_debug.json so you can see exactly what it said."""
+    try:
+        OUT.mkdir(parents=True, exist_ok=True)
+        f = OUT / "review_debug.json"
+        data = json.loads(f.read_text(encoding="utf-8")) if f.exists() else []
+        data.append(entry)
+        f.write_text(json.dumps(data, indent=2, ensure_ascii=False, default=str), encoding="utf-8")
+    except Exception:
+        pass
+
+
 def review_script(topic: dict, script: dict) -> dict:
-    prompt = f"""RESEARCH (the only allowed facts):
+    """Judges ONE script (no rewriting here, so the reply stays short and easy to read)."""
+    prompt = f"""RESEARCH FACTS (sources for specific numbers/claims):
 {json.dumps(topic.get('key_facts', []), indent=2, ensure_ascii=False)}
 
 {_rules()}
 
+{RUBRIC}
+
 SCRIPT TO REVIEW:
 {json.dumps(script, indent=2, ensure_ascii=False)}
 
-Score it 1-10 on: hook strength (first 2 seconds), retention/pacing, clarity,
-factual accuracy vs the research, payoff/twist, and post text quality
-(title/description/caption click-worthiness, search keywords, hashtag relevance).
-Then rewrite it to fix EVERY issue (keep what already works).
+Score THIS script on each criterion using the rubric anchors. List real fact errors (see the
+definition) and safety problems, if any. Do NOT rewrite the script.
 
-Return JSON:
+Return JSON with exactly these keys:
 {{
-  "score": <overall 1-10 for the ORIGINAL script>,
-  "issues": ["..."],
-  "fact_problems": ["any claim not supported by the research"],
+  "scores": {{"hook": 8, "retention": 7, "clarity": 8, "accuracy": 8, "post_text": 7}},
+  "fact_errors": [],
+  "suggestions": ["max 5 short, concrete improvement notes"],
   "safe_to_publish": true,
-  "safety_notes": "false if the topic/script touches politics, religion debates, cross-border tensions, ethnic or national stereotypes, violence, medical/financial advice, or could offend viewers in South Asia, the Gulf, Europe or the USA",
-  "revised": {SCRIPT_SCHEMA}
-}}"""
-    return ask_json(REVIEWER_SYSTEM, prompt)
+  "safety_notes": ""
+}}
+(The numbers above are only an example of the format. safe_to_publish is false only if the script
+touches politics, religion debates, cross-border tensions, ethnic or national stereotypes, violence,
+or medical/financial advice, or could offend viewers in South Asia, the Gulf, Europe or the USA.)"""
+    review, scores = {}, {}
+    for attempt in (1, 2):  # ask again once if the reply can't be read
+        try:
+            review = ask_json(REVIEWER_SYSTEM, prompt, max_tokens=2500)
+        except Exception as e:
+            _save_debug({"error": str(e)[:500]})
+            log(f"Reviewer reply unreadable (attempt {attempt}): {str(e)[:150]}")
+            continue
+        scores = _find_scores(review)
+        _save_debug({"attempt": attempt, "raw": review, "scores_found": scores})
+        if len(scores) >= 3:
+            break
+        log(f"Reviewer gave no usable scores (attempt {attempt}), asking again…")
+    if not scores:
+        overall = _num(review.get("score", review.get("overall_score")), -1)
+        if overall < 0:
+            raise RuntimeError("Reviewer gave no usable scores twice")
+        scores = {k: overall for k in WEIGHTS}
+    for k in WEIGHTS:  # a criterion it forgot to score = average of the others
+        scores.setdefault(k, round(sum(scores.values()) / len(scores), 1))
+    review["scores"] = scores
+    review["score"] = round(sum(scores[k] * w for k, w in WEIGHTS.items()), 1)
+    review["fact_errors"] = [f for f in (review.get("fact_errors") or review.get("fact_problems") or [])
+                             if str(f).strip() and str(f).strip().lower() not in ("none", "n/a", "no", "[]")]
+    safe = review.get("safe_to_publish", True)
+    review["safe_to_publish"] = not (safe is False or str(safe).strip().lower() in ("false", "no", "0"))
+    return review
+
+
+def improve_script(topic: dict, script: dict, review: dict) -> dict:
+    """The writer rewrites its own script using the reviewer's notes (separate, focused call)."""
+    notes = [f"FACT ERROR, remove or correct it: {e}" for e in review.get("fact_errors", [])]
+    notes += [str(n) for n in (review.get("suggestions") or [])[:5]]
+    weakest = sorted(review["scores"].items(), key=lambda kv: kv[1])[:2]
+    prompt = f"""RESEARCH:
+{json.dumps(topic, indent=2, ensure_ascii=False)}
+
+{_rules()}
+
+YOUR CURRENT SCRIPT:
+{json.dumps(script, indent=2, ensure_ascii=False)}
+
+EDITOR'S NOTES (score {review['score']}/10; weakest: {', '.join(f'{k} {v:g}' for k, v in weakest)}):
+{chr(10).join('- ' + n for n in notes) or '- polish the hook and pacing'}
+
+Rewrite the script fixing every note. If a fact error can't be fixed from the research, delete
+that claim. Keep what already works and stay within the word limit.
+Return JSON in this exact shape:
+{SCRIPT_SCHEMA}"""
+    try:
+        new = ask_json(WRITER_SYSTEM, prompt)
+        return new if new.get("scenes") else script
+    except Exception as e:
+        log(f"Rewrite failed ({str(e)[:120]}), keeping the current version")
+        return script
 
 
 def write_and_review(topic: dict, strict: bool = False) -> tuple[dict, list]:
-    """strict=True (autopilot): refuse to return a script that isn't safe and good enough."""
+    """Write → judge → improve, keeping the BEST version seen.
+
+    Passes when a version reaches the pass mark with no real fact errors. If none does, the best
+    safe, fact-error-free version is still used when it reaches the fallback score (so a 6.8 doesn't
+    waste the slot). strict=True (autopilot) raises SkipReel otherwise, or for an unsafe topic."""
+    pass_mark = float(CFG["script"].get("min_review_score", 7))
+    floor = float(CFG["script"].get("fallback_min_score", pass_mark))
+    rounds = int(CFG["script"].get("max_review_rounds", 2)) + 1
     script = write_script(topic)
-    reviews, ok = [], False
-    for round_no in range(1, CFG["script"]["max_review_rounds"] + 2):
-        log(f"Reviewing script (round {round_no})…")
-        review = review_script(topic, script)
-        reviews.append({k: review.get(k) for k in ("score", "issues", "fact_problems", "safe_to_publish", "safety_notes")})
-        log(f"Reviewer score: {review.get('score')}/10 — {len(review.get('issues', []))} issues"
-            f"{'' if review.get('safe_to_publish', True) else ' — ⚠️ NOT SAFE: ' + str(review.get('safety_notes'))}")
-        if review.get("safe_to_publish") is False:
-            if strict:
-                raise SkipReel(f"Topic judged unsafe to auto-post: {review.get('safety_notes')}", topic.get("topic", ""))
-        prev_score = review.get("score", 0)
-        script = review.get("revised") or script
-        if prev_score >= CFG["script"]["min_review_score"] and not review.get("fact_problems"):
-            ok = True
-            break
-        if round_no >= 2 and prev_score >= CFG["script"]["min_review_score"] - 1 and not review.get("fact_problems"):
-            ok = True   # revised version of a near-pass script is good enough
-            break
-    if strict and not ok:
-        raise SkipReel(f"Script didn't reach quality bar after {len(reviews)} reviews (last score {prev_score}).",
-                       topic.get("topic", ""))
-    return script, reviews
+    reviews, best = [], None
+    for round_no in range(1, rounds + 1):
+        log(f"Reviewing script (round {round_no}/{rounds})…")
+        try:
+            review = review_script(topic, script)
+        except RuntimeError as e:
+            log(f"Review round {round_no} failed: {e}")
+            reviews.append({"round": round_no, "error": str(e)})
+            continue
+        sc = review["scores"]
+        summary = {"round": round_no, "score": review["score"], "scores": sc,
+                   "fact_errors": review["fact_errors"], "suggestions": (review.get("suggestions") or [])[:5],
+                   "safe_to_publish": review["safe_to_publish"], "safety_notes": review.get("safety_notes")}
+        reviews.append(summary)
+        log(f"Score {review['score']}/10 (hook {sc['hook']:g}, retention {sc['retention']:g}, clarity {sc['clarity']:g}, "
+            f"accuracy {sc['accuracy']:g}, post text {sc['post_text']:g})"
+            + (f" — fact errors: {'; '.join(map(str, review['fact_errors']))[:200]}" if review["fact_errors"] else "")
+            + ("" if review["safe_to_publish"] else f" — ⚠️ NOT SAFE: {review.get('safety_notes')}"))
+
+        if not review["safe_to_publish"] and strict:
+            raise SkipReel(f"Topic judged unsafe to auto-post: {review.get('safety_notes')}", topic.get("topic", ""))
+
+        candidate = (not review["fact_errors"], review["score"], round_no)
+        if best is None or candidate > best[0]:
+            best = (candidate, script, summary)
+        if not review["fact_errors"] and review["score"] >= pass_mark:
+            break  # good enough: stop polishing
+        if round_no < rounds:
+            log("Improving the script with the reviewer's notes…")
+            script = improve_script(topic, script, review)
+
+    if best is None:
+        if strict:
+            raise SkipReel("The reviewer's replies couldn't be read (see review_debug.json)", topic.get("topic", ""))
+        return script, reviews
+    (clean, score, round_no), best_script, best_summary = best
+    passed = clean and score >= pass_mark
+    fallback = clean and not passed and score >= floor
+    verdict = "PASS" if passed else (f"OK (below {pass_mark:g} but above the fallback {floor:g})" if fallback
+                                     else "below the bar")
+    log(f"Best version: round {round_no}, score {score}/10 → {verdict}")
+    for r in reviews:
+        r["chosen"] = r.get("round") == round_no
+    if strict and not (passed or fallback):
+        why = "still has fact errors" if not clean else f"best score {score}/10 < {floor:g}"
+        tips = "; ".join(map(str, best_summary["fact_errors"] or best_summary["suggestions"]))[:300]
+        raise SkipReel(f"Script didn't pass ({why}). Main notes: {tips}", topic.get("topic", ""))
+    return best_script, reviews
 
 
 def narration(script: dict) -> str:
