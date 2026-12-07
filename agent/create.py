@@ -16,16 +16,42 @@ DEMO_TOPIC = {"topic": "Why the sky is blue", "angle": "Sunlight is every colour
               "why_now": "demo", "key_facts": []}
 DEMO_SCRIPT = {
     "title": "Why Is The Sky Blue?",
+    "music_mood": "chill",
     "scenes": [
         {"text": "The sky isn't actually blue. Not really.", "visual": "blue sky clouds",
-         "visual_type": "3d", "model": "planet", "colors": ["#2f6fd6", "#9fd3ff"]},
-        {"text": "Sunlight is a mix of every colour, all travelling together.", "visual": "sunlight rays"},
+         "scene3d": {"world": "sky_day", "camera": "dolly_in",
+                     "objects": [{"type": "label", "text": "NOT BLUE?"}, {"type": "cloud", "x": 0.45, "y": 0.35, "anim": "float"}],
+                     "character": {"action": "surprised"}},
+         "transition": "fade", "sfx": "impact"},
+        {"text": "Sunlight is a mix of every colour, all travelling together.", "visual": "sunlight rays",
+         "scene3d": {"world": "space", "camera": "orbit",
+                     "objects": [{"type": "sun", "x": 0.2, "y": 0.35, "scale": 1.3, "anim": "grow"},
+                                 {"type": "earth", "x": -0.5, "y": -0.35, "scale": 0.7, "anim": "fly_in_left"}]},
+         "transition": "zoomin", "sfx": "sparkle"},
         {"text": "When it hits our air, tiny gas molecules scatter it around.", "visual": "atmosphere earth",
-         "visual_type": "3d", "model": "molecule", "colors": ["#3a7bd5", "#9be7ff"]},
-        {"text": "Short blue waves scatter far more than red ones.", "visual": "light prism"},
-        {"text": "So blue light bounces across the whole sky and into your eyes.", "visual": "person looking up"},
-        {"text": "And at sunset? Light travels through more air, so the blue is gone.", "visual": "sunset timelapse"},
-        {"text": "Follow for one more mind-blowing fact tomorrow.", "visual": "night sky stars"},
+         "scene3d": {"preset": "molecule", "color": "#3a7bd5"}, "transition": "circleopen", "sfx": "pop"},
+        {"text": "Short blue waves scatter far more than red ones.", "visual": "light prism",
+         "scene3d": {"world": "lab", "camera": "pan_right",
+                     "objects": [{"type": "crystal", "x": 0.35, "y": 0.35, "color": "#4cc9f0", "anim": "spin"},
+                                 {"type": "chart", "x": 0.45, "y": -0.3, "color": "#4361ee"}],
+                     "character": {"action": "point"}},
+         "transition": "slideleft", "sfx": "none"},
+        {"text": "So blue light bounces across the whole sky and into your eyes.", "visual": "person looking up",
+         "scene3d": {"world": "ocean", "camera": "rise",
+                     "objects": [{"type": "sun", "x": 0.4, "y": 0.6, "scale": 0.8, "anim": "float"},
+                                 {"type": "label", "text": "BLUE WINS"}],
+                     "character": {"action": "explain"}},
+         "transition": "smoothup", "sfx": "riser"},
+        {"text": "And at sunset? Light travels through more air, so the blue is gone.", "visual": "sunset timelapse",
+         "scene3d": {"world": "sunset", "camera": "crane_down",
+                     "objects": [{"type": "sun", "x": 0.0, "y": 0.1, "scale": 1.2, "color": "#ff7b39", "anim": "drop_in"},
+                                 {"type": "airplane", "x": 0.3, "y": 0.7, "scale": 0.7, "anim": "fly_in_right"}]},
+         "transition": "fadewhite", "sfx": "impact"},
+        {"text": "Follow for one more mind-blowing fact tomorrow.", "visual": "night sky stars",
+         "scene3d": {"world": "night_city", "camera": "dolly_out",
+                     "objects": [{"type": "phone", "x": 0.4, "y": 0.3, "anim": "wobble"}, {"type": "label", "text": "FOLLOW"}],
+                     "character": {"action": "wave"}},
+         "transition": "radial", "sfx": "ding"},
     ],
     "youtube_title": "Why Is The Sky Blue? (It's Not What You Think)",
     "youtube_description": "The sky isn't really blue, so why does it look that way?\nSunlight contains every colour, but our atmosphere scatters short blue wavelengths the most. That's Rayleigh scattering, and it's also why sunsets turn orange and red.\nSubscribe for a new mind-blowing science fact every day!",
@@ -93,16 +119,40 @@ def make_reel(demo: bool = False, tag: str = "local", region: dict | None = None
     clips = [None] * len(script["scenes"]) if demo else find_clips(script["scenes"], durations)
     args = (script["scenes"], durations, clips, audio, words, script["title"], OUT)
     from .config import CFG
+    seed = sum(map(ord, script["title"])) % 997 + 1     # same script → same look; new script → new look
+
+    # 1) picture track: every scene its own animated 3D world, joined with varied transitions
+    visual, boundaries = None, []
+    if hf_render.available() and CFG["video"].get("visual_mode", "3d") != "stock":
+        try:
+            from .scene3d import build_visual_track
+            visual, boundaries = build_visual_track(script["scenes"], durations, clips, OUT, seed=seed)
+        except Exception as e:
+            log(f"3D scene builder failed, using the older edit:\n{str(e)[:1500]}")
+    if not boundaries:
+        t = 0.0
+        for d in durations[:-1]:
+            t += d
+            boundaries.append(round(t, 3))
+    # 2) sound: voice + a music bed that ducks under the voice + sound effects
+    mix = None
+    try:
+        from .scene3d import mood_of
+        from .sound import build_mix
+        mix = build_mix(audio, round(sum(durations), 3), boundaries, script["scenes"], mood_of(script), OUT, seed=seed)
+    except Exception as e:
+        log(f"Sound design failed, using the plain voice:\n{str(e)[:800]}")
+    # 3) captions + final encode
     if CFG["video"].get("renderer", "hyperframes") == "hyperframes" and hf_render.available():
         try:
-            hf_render.render(*args)
+            hf_render.render(*args, visual=visual, mix=mix)
         except Exception as e:
             log(f"HyperFrames failed, falling back to the simple FFmpeg renderer:\n{str(e)[:1500]}")
-            ffmpeg_render(*args)
+            ffmpeg_render(*args, visual=visual, mix=mix)
     else:
         if CFG["video"].get("renderer") == "hyperframes":
             log("HyperFrames not installed (run `npm ci`) — using the simple FFmpeg renderer")
-        ffmpeg_render(*args)
+        ffmpeg_render(*args, visual=visual, mix=mix)
 
     def clean(tags, limit):
         out = []

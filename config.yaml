@@ -56,7 +56,12 @@ voice:
 
 video:
   renderer: hyperframes            # "hyperframes" (HTML video editing + Three.js 3D) or "ffmpeg" (simple fallback)
-  max_3d_scenes: 2                 # Three.js 3D shots per reel (each adds ~1-2 min of render time)
+  visual_mode: 3d                  # 3d = every scene is its own animated Three.js world (objects + presenter character)
+                                   # mixed = 3D only where the writer asks, stock footage elsewhere; stock = no 3D
+  render_scale: 0.667              # 3D is drawn at 720x1280 then sharpened up to 1080x1920 (much faster)
+  render_workers: 2                # scenes rendered at the same time
+  transition_seconds: 0.45         # length of the transition between scenes (a different style each cut)
+  max_3d_scenes: 2                 # only used by the older edit (if the 3D scene builder fails)
   highlight_hex: "#FFE500"         # current-word caption colour (HyperFrames renderer)
   width: 1080
   height: 1920
@@ -65,7 +70,14 @@ video:
   caption_size: 88
   words_per_caption: 2
   highlight_colour: "&H0000FFFF"   # current word in yellow (ASS colour format &HBBGGRR)
-  music_volume: 0.08               # put .mp3 files in assets/music to add background music
+  music_volume: 0.08               # used only by the older edit; see audio: below
+
+audio:
+  music: generate                  # generate = a fresh original track per reel (royalty-free), none = no music.
+                                   # Your own .mp3 files in assets/music are used instead, if you add any.
+  music_volume: 0.22               # music level; it automatically ducks (gets quieter) while the narrator speaks
+  sfx: true                        # whooshes on transitions, impact on the hook, pops/dings/sparkles, ding at the end
+  sfx_volume: 1.0
 
 posting:
   platforms: [youtube, facebook]   # instagram: code is ready, add it back here in the next update

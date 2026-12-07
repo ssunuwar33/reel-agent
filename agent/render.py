@@ -1,5 +1,7 @@
 """Step 4c — build the vertical reel with FFmpeg: clips + voice + word-by-word captions."""
 import random
+from pathlib import Path
+import shutil
 import subprocess
 
 from .config import CFG, MUSIC_DIR, log
@@ -103,17 +105,24 @@ def _segment(i: int, clip, dur: float, workdir) -> str:
     return out
 
 
-def render(scenes, durations, clips, audio_path, words, title, workdir) -> str:
+def render(scenes, durations, clips, audio_path, words, title, workdir, visual=None, mix=None) -> str:
+    """Simple backup renderer. Uses the ready-made 3D picture track and sound mix when given."""
     log("Rendering video…")
-    segs = [_segment(i, c, d, workdir) for i, (c, d) in enumerate(zip(clips, durations))]
-    (workdir / "segments.txt").write_text("".join(f"file '{s}'\n" for s in segs))
-    _run(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", "segments.txt", "-c", "copy", "visual.mp4"],
-         cwd=workdir)
+    if visual:
+        if Path(visual).resolve() != (workdir / "visual.mp4").resolve():
+            shutil.copy(visual, workdir / "visual.mp4")
+    else:
+        segs = [_segment(i, c, d, workdir) for i, (c, d) in enumerate(zip(clips, durations))]
+        (workdir / "segments.txt").write_text("".join(f"file '{s}'\n" for s in segs))
+        _run(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", "segments.txt", "-c", "copy", "visual.mp4"],
+             cwd=workdir)
+    if mix:
+        audio_path = Path(mix)
 
     write_captions(words, title, workdir / "captions.ass")
 
-    music = sorted(MUSIC_DIR.glob("*.mp3"))
-    cmd = ["ffmpeg", "-y", "-i", "visual.mp4", "-i", audio_path.name]
+    music = [] if mix else sorted(MUSIC_DIR.glob("*.mp3"))
+    cmd = ["ffmpeg", "-y", "-i", "visual.mp4", "-i", str(audio_path)]
     if music:
         cmd += ["-stream_loop", "-1", "-i", str(random.choice(music))]
         afilter = (f"[2:a]volume={V['music_volume']}[m];"
