@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "updated": "2026-12-06",
-  "updated_by": "initial setup (research-based starting guesses)",
+  "updated": "2026-12-07",
+  "updated_by": "weekly strategy review",
   "reels_per_day": 3,
   "allowed_hours_utc": [
     11,
@@ -35,14 +35,15 @@
       "time_utc": "14:00",
       "days": "daily",
       "priority": 1,
-      "audience": "English-speaking viewers in India, Nepal, Bhutan, Bangladesh and Pakistan, mostly 16-34, mobile-first, love cricket, tech, ISRO/space, exams, food science, monsoon & weather, Bollywood-adjacent pop culture.",
+      "audience": "English-speaking viewers in India, Nepal, Bhutan, Bangladesh and Pakistan, mostly 16-34, mobile-first. They like space, ISRO, everyday physics, exam-time study science and weather. India is our third-largest market so far (209 views, 48% average viewed), but the sample is small.",
       "themes": [
         "space & ISRO",
         "everyday physics",
         "food & kitchen science",
-        "weather & monsoon",
+        "winter fog & weather",
         "tech & phones",
-        "human body"
+        "human body",
+        "exam-season brain tricks"
       ],
       "timezones": [
         [
@@ -76,8 +77,8 @@
       ],
       "time_utc": "17:00",
       "days": "daily",
-      "priority": 2,
-      "audience": "English-speaking residents of the UAE, Saudi Arabia, Qatar, Kuwait, Oman and Bahrain, including large South Asian and Filipino expat communities; interested in mega-engineering, desert & heat science, space (UAE missions), cars, tech, money.",
+      "priority": 3,
+      "audience": "English-speaking residents of the UAE, Saudi Arabia, Qatar, Kuwait, Oman and Bahrain, including large South Asian and Filipino expat communities. No Gulf views showed up in the data yet, so this slot is untested. We keep it running as a test and will not shift it until we have data.",
       "themes": [
         "mega-engineering",
         "desert & heat science",
@@ -112,10 +113,10 @@
       ],
       "time_utc": "19:00",
       "days": "even",
-      "priority": 3,
-      "audience": "English-speaking viewers in the UK and Europe, 18-44, curious, like history-meets-science, climate, space, psychology and everyday mysteries.",
+      "priority": 2,
+      "audience": "English-speaking viewers in the UK and Europe, 18-44. The UK is our top country (725 views, 51% average viewed). Sweden and Italy show strong watch-through on small numbers.",
       "themes": [
-        "space",
+        "space & meteor showers",
         "climate & weather",
         "psychology",
         "history of inventions",
@@ -141,8 +142,8 @@
       ],
       "time_utc": "01:00",
       "days": "odd",
-      "priority": 3,
-      "audience": "US viewers 18-44, love NASA/SpaceX, sports science, food science, weird facts, tech and 'how is that even possible' engineering.",
+      "priority": 2,
+      "audience": "US viewers 18-44. The US is our second-largest country (539 views, 54% average viewed). They like weird facts, food science and 'how is that possible' engineering.",
       "themes": [
         "NASA & SpaceX",
         "sports science",
@@ -172,6 +173,91 @@
     "medical advice, cures or diet claims",
     "money/crypto tips"
   ],
-  "upcoming_events": [],
-  "learnings": []
+  "upcoming_events": [
+    {
+      "date": "2026-12-09",
+      "event": "New Moon, so the sky will be dark for the Geminid peak",
+      "regions": [
+        "europe",
+        "usa",
+        "south_asia"
+      ],
+      "angle": "Why a new moon makes meteors easier to see. Geminids come from an asteroid, not a comet. (Date is from astronomy knowledge, not verified by search.)"
+    },
+    {
+      "date": "2026-12-13",
+      "event": "Geminid meteor shower peak (around Dec 13-14)",
+      "regions": [
+        "europe",
+        "usa",
+        "south_asia",
+        "gulf"
+      ],
+      "angle": "Meteors are sand-grain-sized rocks burning at about 35 km/s. Post just before the peak night."
+    },
+    {
+      "date": "2026-12-16",
+      "event": "Bahrain National Day (Dec 16-17)",
+      "regions": [
+        "gulf"
+      ],
+      "angle": "Pearl diving and the science of holding your breath underwater, or sea-water engineering. Keep it neutral and avoid political angles."
+    },
+    {
+      "date": "2026-12-18",
+      "event": "Qatar National Day",
+      "regions": [
+        "gulf"
+      ],
+      "angle": "Stadium cooling engineering and how desert cities stay cool. Keep it neutral."
+    },
+    {
+      "date": "2026-12-21",
+      "event": "December solstice, the shortest day in the north and the longest in the south",
+      "regions": [
+        "europe",
+        "usa",
+        "south_asia",
+        "gulf"
+      ],
+      "angle": "Why the shortest day isn't the earliest sunset. Earth's tilt explained in 30 seconds."
+    },
+    {
+      "date": "2026-12-22",
+      "event": "Ursid meteor shower peak, a minor shower",
+      "regions": [
+        "europe",
+        "usa"
+      ],
+      "angle": "The lesser-known shower from a comet."
+    },
+    {
+      "date": "2026-12-25",
+      "event": "Christmas, plus the winter holiday season",
+      "regions": [
+        "europe",
+        "usa",
+        "gulf"
+      ],
+      "angle": "Fairy-light circuits, why snow squeaks, the science of a pine scent."
+    },
+    {
+      "date": "2026-12-10",
+      "event": "Winter fog and smog season in North India and Pakistan, and exam-prep season (ongoing, not verified by search)",
+      "regions": [
+        "south_asia"
+      ],
+      "angle": "How fog forms, why fog lights are yellow, why cold makes phone batteries drain faster. Also study-science hooks like spaced repetition."
+    }
+  ],
+  "learnings": [
+    "Data is very thin. Views jumped on Dec 1-3 (672, 769, 1656) and then fell to 220 on Dec 4, so a few Shorts probably spiked. Treat all rankings as early signals.",
+    "The UK and US are our strongest audiences by views and watch-through (about 51-54% average viewed), ahead of India. Do not drop Europe and USA slots.",
+    "Canada, Australia, Sweden and Italy show 58-60% average viewed on small numbers. Space and physics for English-first audiences works.",
+    "The Gulf shows no views yet. Keep testing with engineering and desert-heat topics before deciding anything.",
+    "Most of the 13-34 audience is male (about 60-65%), and 35-44 is a big group too. Keep topics broad and visual.",
+    "Space, meteors and 'surprising origin' hooks (for example Geminids from an asteroid) suit the Europe and USA slots. Time them to real events.",
+    "Operations problem: several slots were skipped, and some reels were made but not posted. Posts only went to YouTube, and Facebook is not connected. Fixing posting reliability matters more than tuning times.",
+    "Avoid posting more than 3 reels a day. On Dec 7 the South Asia slot had 4 entries, which dilutes each reel."
+  ]
 }
