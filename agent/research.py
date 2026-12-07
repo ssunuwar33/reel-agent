@@ -45,8 +45,15 @@ YOUR JOB:
    r/interestingasfuck, r/explainlikeimfive), Google Trends and the news.
 2. Collect at least 6 candidate topics that fit the niche. Prefer topics that mix a
    current trend with a "how does that actually work?" or "wait, that's true?!" angle.
+   ALSO include at least 2 candidates of each of these kinds (they can be evergreen, but tie
+   them to something current or local when you can):
+   - "How X works": the mechanism behind an everyday thing or a thing in the news
+     (how a lock opens, how a plane stays up, how a dam holds water, how UPI payments work).
+   - "How to do X": a clever trick or method shown step by step, where the obvious way fails
+     (how blocks balance past a table's edge, how to open a jar that's stuck, how to cool a
+     drink in 2 minutes). Only safe, legal, easy-to-show things; no medical or money advice.
 3. Score each candidate 1-10 for: curiosity gap, shareability, freshness, visual
-   potential (easy to show with stock footage), and fact-checkability.
+   potential (easy to show as a 3D animation), and fact-checkability.
 4. Pick the single best one. It must NOT repeat or closely resemble these past topics:
 {past_txt}
 5. For the winner, verify 4-7 key facts (search if you can), each with a source URL. Only include
@@ -55,7 +62,8 @@ YOUR JOB:
 Return JSON with exactly these keys:
 {{
   "topic": "short topic name",
-  "angle": "the specific hook-worthy angle for a 45-60s reel",
+  "angle": "the specific hook-worthy angle for a 30-40s reel",
+  "format": "fact | how_it_works | how_to",
   "why_now": "why this is trending / timely right now",
   "audience_question": "the question viewers will have in their head",
   "local_hook": "how this connects to the target region's viewers (places, life, events), or empty",
@@ -70,5 +78,5 @@ most-read, YouTube popular). Use them as your main evidence of what is trending 
 YOUR JOB:""", 1)
     log("Researching trends…")
     result = ask_json(SYSTEM, prompt, web_search=True, max_tokens=12000)
-    log(f"Topic chosen: {result['topic']} — {result['angle']}")
+    log(f"Topic chosen ({result.get('format', 'fact')}): {result['topic']} — {result['angle']}")
     return result

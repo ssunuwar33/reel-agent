@@ -31,7 +31,7 @@ ai:
     max_searches: 15
 
 script:
-  target_words: [110, 150]         # about 45-60 seconds of voice
+  target_words: [80, 110]          # about 30-40 seconds of voice (calm step-by-step style)
   min_review_score: 7              # pass mark (weighted average of hook, retention, clarity, accuracy, post text)
   max_review_rounds: 2             # improvement rounds (best version is kept)
   fallback_min_score: 6            # if nothing reaches the pass mark, still post the best safe, fact-checked version scoring at least this
@@ -46,13 +46,15 @@ voice:
   #   AzE4gnPtOs5n9KxfDW3S  Hoa - Warm, Natural & Engaging (American)
   elevenlabs_model: eleven_v4      # newest, most expressive model
   fallback_model: eleven_multilingual_v2   # used automatically if v4 refuses timestamps
-  stability: 0.45
+  stability: 0.6                   # steadier = calmer, matter-of-fact delivery
   similarity_boost: 0.8
-  style: 0.35
-  speed: 1.05
-  edge_voice: en-US-AvaMultilingualNeural  # free fallback voice #1 (Microsoft, needs internet)
+  style: 0.1                       # low = less dramatic
+  speed: 1.0
+  edge_voice: en-US-AvaMultilingualNeural  # free main voice (Microsoft): calm, natural female
+  edge_rate: "-4%"                # a touch slower = calm and clear
+  edge_pitch: "-2Hz"               # slightly lower = relaxed, matter-of-fact
   kokoro_voice: af_heart           # free fallback voice #2 (runs on the machine): af_heart, af_nova, af_sky, bf_emma
-  kokoro_speed: 1.05
+  kokoro_speed: 0.95
 
 video:
   renderer: hyperframes            # "hyperframes" (HTML video editing + Three.js 3D) or "ffmpeg" (simple fallback)
@@ -60,6 +62,7 @@ video:
                                    # mixed = 3D only where the writer asks, stock footage elsewhere; stock = no 3D
   render_scale: 0.667              # 3D is drawn at 720x1280 then sharpened up to 1080x1920 (much faster)
   render_workers: 2                # scenes rendered at the same time
+  character: false                 # cartoon presenter character (off: the objects tell the story)
   transition_seconds: 0.45         # length of the transition between scenes (a different style each cut)
   max_3d_scenes: 2                 # only used by the older edit (if the 3D scene builder fails)
   highlight_hex: "#FFE500"         # current-word caption colour (HyperFrames renderer)

@@ -64,7 +64,9 @@ def _elevenlabs(text: str, out_path, model: str) -> list[dict]:
 
 async def _edge_async(text: str, out_path, voice: str) -> list[dict]:
     import edge_tts
-    comm = edge_tts.Communicate(text, voice, rate="+6%", boundary="WordBoundary")
+    v = CFG["voice"]
+    comm = edge_tts.Communicate(text, voice, rate=v.get("edge_rate", "+0%"), pitch=v.get("edge_pitch", "+0Hz"),
+                                boundary="WordBoundary")
     words = []
     with open(out_path, "wb") as f:
         async for chunk in comm.stream():
