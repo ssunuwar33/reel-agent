@@ -94,5 +94,19 @@
     "title": "Mirrors That Light Night",
     "status": "made_not_posted",
     "posted": {}
+  },
+  {
+    "date": "2026-12-07",
+    "slot": "south_asia",
+    "slot_key": "south_asia@2026-12-07T14:31Z",
+    "release_tag": "20261207-1431-south_asia",
+    "topic": "How Roman telescope sees 100x more sky than Hubble with the same mirror",
+    "title": "Roman vs Hubble Sky",
+    "status": "partly_posted",
+    "posted": {
+      "youtube": "https://youtube.com/shorts/VLvf9NSkE9o"
+    },
+    "youtube_id": "VLvf9NSkE9o",
+    "posted_utc": "2026-12-07T14:44Z"
   }
 ]
