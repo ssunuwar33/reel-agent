@@ -149,7 +149,7 @@ def captions_html(words: list[dict], title: str, total: float) -> str:
       letter-spacing: 0.5px; }}
     #cap-prog {{ position: absolute; left: 0; right: 0; bottom: 0; height: 12px; background: rgba(255,255,255,0.18); z-index: 3; }}
     #cap-prog-in {{ width: 100%; height: 100%; background: {hi}; transform-origin: 0 50%; }}
-    .cg {{ position: absolute; left: 0; right: 0; top: 1180px; display: flex; justify-content: center; z-index: 4; }}
+    .cg {{ position: absolute; left: 0; right: 0; top: 1290px; display: flex; justify-content: center; z-index: 4; }}
     .cgi {{ max-width: 900px; text-align: center; font-weight: 900; line-height: 1.05; color: #fff;
       -webkit-text-stroke: 14px #000; paint-order: stroke fill; text-shadow: 0 8px 18px rgba(0,0,0,0.55); }}
     .w {{ display: inline-block; margin: 0 10px; }}
@@ -170,42 +170,54 @@ def captions_html(words: list[dict], title: str, total: float) -> str:
 
 
 # ── 3. main edit ───────────────────────────────────────────────
-def render(scenes, durations, clips, audio_path, words, title, workdir) -> str:
+def render(scenes, durations, clips, audio_path, words, title, workdir, visual=None, mix=None) -> str:
+    """visual = ready-made picture track (3D scenes + transitions); mix = voice + music + sound effects.
+    Without them it falls back to the older one-clip-per-scene edit."""
     proj = workdir / "video-project"
     shutil.rmtree(proj, ignore_errors=True)
     (proj / "compositions").mkdir(parents=True)
     assets = proj / "assets"
     _copy_libs(proj)
     total = round(sum(durations), 3)
+    vstyle = f'style="position:absolute;left:0;top:0;width:{W}px;height:{H}px;object-fit:cover;z-index:1"'
 
-    # clips
-    max3d = V.get("max_3d_scenes", 2)
     used3d, vids, t = 0, [], 0.0
-    for i, (scene, dur, clip) in enumerate(zip(scenes, durations, clips)):
-        out = assets / f"scene{i:02d}.mp4"
-        done = False
-        if scene.get("visual_type") == "3d" and used3d < max3d:
-            try:
-                render_3d(scene, dur, out, workdir, seed=i + 1)
-                used3d += 1
-                done = True
-            except Exception as e:
-                log(f"3D render failed, using stock/gradient instead: {e}")
-        if not done:
-            prep_stock(clip, dur, out) if clip else prep_gradient(dur, out, seed=i)
-        vids.append(f'<video id="scene{i:02d}" class="clip" data-start="{t:.3f}" data-duration="{dur:.3f}" '
-                    f'data-track-index="0" src="assets/scene{i:02d}.mp4" muted playsinline '
-                    f'style="position:absolute;left:0;top:0;width:{W}px;height:{H}px;object-fit:cover;z-index:1"></video>')
-        t += dur
+    if visual:
+        shutil.copy(visual, assets / "visual.mp4")
+        vids.append(f'<video id="visual" class="clip" data-start="0" data-duration="{total:.3f}" data-track-index="0" '
+                    f'src="assets/visual.mp4" muted playsinline {vstyle}></video>')
+        used3d = len(scenes)
+    else:
+        max3d = V.get("max_3d_scenes", 2)
+        for i, (scene, dur, clip) in enumerate(zip(scenes, durations, clips)):
+            out = assets / f"scene{i:02d}.mp4"
+            done = False
+            if scene.get("visual_type") == "3d" and used3d < max3d:
+                try:
+                    render_3d(scene, dur, out, workdir, seed=i + 1)
+                    used3d += 1
+                    done = True
+                except Exception as e:
+                    log(f"3D render failed, using stock/gradient instead: {e}")
+            if not done:
+                prep_stock(clip, dur, out) if clip else prep_gradient(dur, out, seed=i)
+            vids.append(f'<video id="scene{i:02d}" class="clip" data-start="{t:.3f}" data-duration="{dur:.3f}" '
+                        f'data-track-index="0" src="assets/scene{i:02d}.mp4" muted playsinline {vstyle}></video>')
+            t += dur
 
-    shutil.copy(audio_path, assets / "voice.mp3")
-    audio = [f'<audio id="voice" class="clip" data-start="0" data-duration="{total:.3f}" data-track-index="3" '
-             f'data-volume="1" src="assets/voice.mp3"></audio>']
-    music = sorted(MUSIC_DIR.glob("*.mp3"))
-    if music:
-        shutil.copy(random.choice(music), assets / "music.mp3")
-        audio.append(f'<audio id="music" class="clip" data-start="0" data-duration="{total:.3f}" data-track-index="4" '
-                     f'data-volume="{V["music_volume"]}" data-fade-in="0.5" data-fade-out="1.5" src="assets/music.mp3"></audio>')
+    if mix:
+        shutil.copy(mix, assets / "mix.wav")
+        audio = [f'<audio id="mix" class="clip" data-start="0" data-duration="{total:.3f}" data-track-index="3" '
+                 f'data-volume="1" src="assets/mix.wav"></audio>']
+    else:
+        shutil.copy(audio_path, assets / "voice.mp3")
+        audio = [f'<audio id="voice" class="clip" data-start="0" data-duration="{total:.3f}" data-track-index="3" '
+                 f'data-volume="1" src="assets/voice.mp3"></audio>']
+        music = sorted(MUSIC_DIR.glob("*.mp3"))
+        if music:
+            shutil.copy(random.choice(music), assets / "music.mp3")
+            audio.append(f'<audio id="music" class="clip" data-start="0" data-duration="{total:.3f}" data-track-index="4" '
+                         f'data-volume="{V["music_volume"]}" data-fade-in="0.5" data-fade-out="1.5" src="assets/music.mp3"></audio>')
 
     (proj / "compositions" / "captions.html").write_text(captions_html(words, title, total), encoding="utf-8")
     nl = "\n    "
@@ -255,5 +267,5 @@ def render(scenes, durations, clips, audio_path, words, title, workdir) -> str:
 
     # editable project for HyperFrames (without the big shared libraries' duplicates)
     shutil.make_archive(str(workdir / "video-project"), "zip", proj)
-    log(f"Reel ready: {final}  ({used3d} 3D shot(s))")
+    log(f"Reel ready: {final}  ({used3d} 3D shot(s){', transitions + sound design' if visual else ''})")
     return str(final)

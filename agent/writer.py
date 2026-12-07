@@ -8,11 +8,15 @@ SCRIPT_SCHEMA = """{
   "title": "3-6 word on-screen title",
   "scenes": [
     {"text": "one or two spoken sentences",
-     "visual_type": "stock or 3d",
-     "visual": "2-4 word stock-footage search, e.g. 'lightning storm night' (always fill this, it is also the fallback)",
-     "model": "only for 3d: planet | atom | dna | molecule | galaxy | blackhole",
-     "colors": ["only for 3d: main colour hex", "accent colour hex"]}
+     "visual": "2-4 word stock-footage search, e.g. 'lightning storm night' (backup if 3D fails)",
+     "scene3d": {"world": "one WORLD name", "particles": "optional PARTICLES name", "camera": "one CAMERA name",
+                 "objects": [{"type": "OBJECT name", "x": -1..1, "y": -1..1, "scale": 0.5..1.4, "anim": "ANIM name",
+                              "color": "optional #hex", "text": "only for type label: max 3 words"}],
+                 "character": {"action": "ACTION name"} or null},
+     "transition": "TRANSITION name (how this scene enters)",
+     "sfx": "SFX name"}
   ],
+  "music_mood": "upbeat | chill | epic | mysterious",
   "youtube_title": "curiosity-driven title, main keyword in the first 40 characters, max 90 characters, no #Shorts",
   "youtube_description": "line 1: hook that matches the video. Then 2-3 short sentences summarising the topic with natural search keywords. Then a CTA line (subscribe / comment). No hashtags, no sources.",
   "youtube_hashtags": ["3-5 hashtags, no # sign, most relevant first (the first 3 show above the title)"],
@@ -82,22 +86,35 @@ AUDIENCE: {region['name']} ({', '.join(region['countries'])}). {region.get('audi
 
 def _rules() -> str:
     lo, hi = CFG["script"]["target_words"]
-    max3d = CFG["video"].get("max_3d_scenes", 2)
     return f"""SCRIPT RULES:
 - Total spoken words: {lo}-{hi} (about 45-60 seconds).
 - Scene 1 is the HOOK: max 12 words, creates instant curiosity or shock. No "Hey guys",
   no "Did you know", no greetings. Start mid-action or with a bold claim/question.
-- 6-10 scenes. Each scene = 1-2 short sentences + a concrete stock-footage search.
+- 6-10 scenes. Each scene = 1-2 short sentences + its 3D scene plan.
 - Open a curiosity loop early and pay it off near the end. Add a mini twist.
 - Specific numbers, records and quotes must come from the research facts. Well-established
   textbook knowledge is fine. Never invent numbers. No exaggeration.
 - Last scene: a quick payoff line + soft CTA (follow / comment), max 12 words.
-- VISUALS: most scenes use real stock footage ("stock"). Use "3d" for AT MOST {max3d}
-  scenes, and ONLY when one of these Three.js models shows exactly what is being said:
-  planet (planets, moons, Saturn, exoplanets), atom (atoms, electrons, nuclear, quantum),
-  dna (genes, DNA, heredity, cells), molecule (chemistry, molecules, drugs, water, CO2),
-  galaxy (galaxies, Milky Way, universe scale), blackhole (black holes, gravity, spacetime).
-  Pick colours that fit the subject (e.g. Mars = #c1440e + #f4a261).
+- VISUALS: every scene is an animated 3D cartoon scene (Three.js) that SHOWS what that line says.
+  Plan "scene3d" for each scene using ONLY these names:
+  WORLD: space, sky_day, sunset, night_city, ocean, desert, lab, forest, snow, storm, abstract, studio
+  OBJECT: earth, sun, moon, planet, star, rocket, satellite, airplane, car, phone, lightbulb, brain,
+    heart, cell, virus, drop, mountain, tree, city, cloud, lightning, fire, snowflake, magnet, gear,
+    coin, chart, arrow, clock, crystal, battery, chip, magnifier, cube, sphere, ring, pyramid, label
+  ANIM: pop_in, fly_in_left, fly_in_right, drop_in, grow, spin, bob, float, pulse, orbit, wobble
+  CAMERA: dolly_in, dolly_out, orbit, pan_left, pan_right, rise, crane_down, shake
+  PARTICLES: stars, dust, rain, snow, bubbles, sparks, fireflies, none
+  ACTION (the presenter character): explain, wave, point, walk, jump, think, surprised, idle
+  TRANSITION: fade, slideup, slideleft, zoomin, circleopen, smoothup, wipeleft, radial, dissolve,
+    coverup, revealleft, fadewhite, squeezev, diagtl, hlwind
+  SFX: none, pop, ding, sparkle, riser, impact
+  Rules: a DIFFERENT world in consecutive scenes; 1-3 objects that match the words (e.g. "your
+  phone battery dies in the cold" = phone + battery + snowflake in snow); x/y are screen positions
+  (-1 left/bottom, 1 right/top) and the character stands bottom-left, so put objects right or top.
+  Use a "label" for a key number/word (max 3 words). The presenter character appears in 2-4 scenes
+  (always the hook with surprised/point, and the last scene with wave). Vary camera and transition
+  every scene; use "shake" + "impact" only for a shocking moment, "riser" just before the twist.
+  Pick music_mood to fit the topic (space/mystery = mysterious, records/history = epic).
 - Plain spoken English. No emojis, hashtags or stage directions inside scene text.
 - Write numbers the way they are spoken naturally (e.g. "three hundred million").
 
@@ -167,6 +184,13 @@ def _save_debug(entry: dict) -> None:
         pass
 
 
+def _for_review(script: dict) -> dict:
+    """The reviewer judges words and post text; the 3D scene plans would only distract it."""
+    out = {k: v for k, v in script.items() if k != "music_mood"}
+    out["scenes"] = [{"text": sc.get("text", "")} for sc in script.get("scenes", [])]
+    return out
+
+
 def review_script(topic: dict, script: dict) -> dict:
     """Judges ONE script (no rewriting here, so the reply stays short and easy to read)."""
     prompt = f"""RESEARCH FACTS (sources for specific numbers/claims):
@@ -177,7 +201,7 @@ def review_script(topic: dict, script: dict) -> dict:
 {RUBRIC}
 
 SCRIPT TO REVIEW:
-{json.dumps(script, indent=2, ensure_ascii=False)}
+{json.dumps(_for_review(script), indent=2, ensure_ascii=False)}
 
 Score THIS script on each criterion using the rubric anchors. List real fact errors (see the
 definition) and safety problems, if any. Do NOT rewrite the script.

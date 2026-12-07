@@ -22,7 +22,7 @@ For every slot, about 35 minutes before the region's prime time, it:
 2. ✍️ **Writes** a 45–60 second English script with a strong hook, in simple global English with local examples, plus a YouTube title, description, hashtags and tags, and a Facebook title, description and hashtags.
 3. 🧐 **Reviews** it. A fair editor and fact-checker scores 5 things against a clear rubric: hook (30%), retention (20%), clarity (15%), accuracy (20%) and post text (15%). The weighted average is the score. The reviewer then improves the script and scores the improved version too, up to 3 rounds, and the **best version is kept**. It posts when the best version scores **7/10 or more with no real fact errors** (wrong or made-up claims or numbers; style notes don't block it). A 🛡️ **safety check** rejects politics, religion debates, India–Pakistan or border issues, stereotypes, violence, and medical or money advice. If a topic fails, it tries a different topic. If that fails too, the slot is **skipped** rather than posting something weak or risky. Every post in the log shows its scores.
 4. 🎙️ **Voices** it with a free female narrator (Microsoft Ava, with Kokoro "Heart" as backup), so a reel is never silent. ElevenLabs is an optional upgrade.
-5. 🎞️ **Edits** it with **HyperFrames**, adding **Three.js 3D shots** where they fit, pop-in captions, a title and a progress bar. Output is 1080×1920 (9:16), 30 fps, loudness -14 LUFS.
+5. 🎞️ **Animates** it: every scene is its **own animated Three.js 3D world** (space, ocean, city at night, desert, lab, forest, snow, storm and more) with 3D objects that match the words (planets, rockets, phones, brains, batteries, charts…) and a cartoon **presenter character** who waves, points, thinks and reacts. Scenes are joined with a **different transition each cut**, and the sound has **whooshes, impacts, pops and dings** plus an **original music bed** (made fresh for each reel, royalty-free) that ducks under the narrator. **HyperFrames** adds pop-in captions, a title and a progress bar. Output is 1080×1920 (9:16), 30 fps, loudness -14 LUFS.
 6. 🚀 **Posts** to YouTube Shorts and your Facebook Page at the slot time, then logs it in the **📢 Reel Agent log** issue and saves it to memory.
 
 Instagram code is included but switched off. Add `instagram` to `posting.platforms` in `config.yaml` to turn it on.
@@ -113,6 +113,10 @@ Install the **GitHub mobile app** and subscribe to the **📢 Reel Agent log** i
 
 ## 🎞️ Video tech
 - `hyperframes/lib/scenes3d.js`: 6 Three.js 3D models (planet, atom, DNA, molecule, galaxy, black hole).
+- `hyperframes/lib/composer3d.js`: builds each scene from the writer's plan: 12 worlds, ~40 animated objects, the presenter character, 8 camera moves, particles and background scenery.
+- `agent/scene3d.py`: checks and lays out each scene plan (nothing overlaps the character or captions), renders the scenes, and joins them with FFmpeg transitions.
+- `agent/sound.py`: makes the sound effects and the music bed (4 moods: upbeat, chill, epic, mysterious) and mixes them under the voice. Drop your own `.mp3` files in `assets/music` to use those instead.
+- Settings live in `config.yaml` under `video:` (`visual_mode`, `transition_seconds`, `render_workers`) and `audio:` (music on/off, volumes, effects on/off). A reel takes about 5–10 minutes to render.
 - HyperFrames 0.10.15, Three.js 0.187 and GSAP are pinned in `package.json`. If HyperFrames fails, a simpler FFmpeg edit is used automatically.
 
 ## 🆘 Troubleshooting
