@@ -108,5 +108,19 @@
     },
     "youtube_id": "VLvf9NSkE9o",
     "posted_utc": "2026-12-07T14:44Z"
+  },
+  {
+    "date": "2026-12-07",
+    "slot": "europe",
+    "slot_key": "europe@2026-12-07T19:48Z",
+    "release_tag": "20261207-1948-europe",
+    "topic": "Why the earliest sunset comes BEFORE the shortest day",
+    "title": "Earliest Sunset Before Solstice",
+    "status": "partly_posted",
+    "posted": {
+      "youtube": "https://youtube.com/shorts/DKNRoPfaCDk"
+    },
+    "youtube_id": "DKNRoPfaCDk",
+    "posted_utc": "2026-12-07T20:04Z"
   }
 ]
