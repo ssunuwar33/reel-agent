@@ -84,5 +84,15 @@
     },
     "youtube_id": "p6tqcAvFxjE",
     "posted_utc": "2026-12-07T13:37Z"
+  },
+  {
+    "date": "2026-12-07",
+    "slot": "south_asia",
+    "slot_key": "south_asia@2026-12-07T14:07Z",
+    "release_tag": "20261207-1407-south_asia",
+    "topic": "Giant space mirrors that could turn night into day",
+    "title": "Mirrors That Light Night",
+    "status": "made_not_posted",
+    "posted": {}
   }
 ]
