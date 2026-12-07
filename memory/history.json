@@ -46,5 +46,19 @@
     },
     "youtube_id": "uTF3fa_oPzE",
     "posted_utc": "2026-12-06T23:54Z"
+  },
+  {
+    "date": "2026-12-07",
+    "slot": "usa",
+    "slot_key": "usa@2026-12-07T00:40Z",
+    "release_tag": "20261207-0040-usa",
+    "topic": "Why an eggshell is easy to break from the inside but hard to break from the outside",
+    "title": "Why Eggs Break From Inside",
+    "status": "partly_posted",
+    "posted": {
+      "youtube": "https://youtube.com/shorts/5Ytfl4BkkTw"
+    },
+    "youtube_id": "5Ytfl4BkkTw",
+    "posted_utc": "2026-12-07T00:49Z"
   }
 ]
