@@ -11,27 +11,28 @@ SCRIPT_SCHEMA = """{
      "visual": "2-4 word stock-footage search, e.g. 'lightning storm night' (backup if 3D fails)",
      "scene3d": {"world": "one WORLD name", "particles": "optional PARTICLES name", "camera": "one CAMERA name",
                  "objects": [{"type": "OBJECT name", "x": -1..1, "y": -1..1, "scale": 0.5..1.4, "anim": "ANIM name",
-                              "color": "optional #hex", "text": "only for type label: max 3 words"}],
-                 "character": {"action": "ACTION name"} or null},
+                              "color": "optional #hex", "text": "only for type label: max 3 words"}]},
      "transition": "TRANSITION name (how this scene enters)",
      "sfx": "SFX name"}
   ],
   "music_mood": "upbeat | chill | epic | mysterious",
-  "youtube_title": "curiosity-driven title, main keyword in the first 40 characters, max 90 characters, no #Shorts",
-  "youtube_description": "line 1: hook that matches the video. Then 2-3 short sentences summarising the topic with natural search keywords. Then a CTA line (subscribe / comment). No hashtags, no sources.",
-  "youtube_hashtags": ["3-5 hashtags, no # sign, most relevant first (the first 3 show above the title)"],
+  "youtube_title": "a plain question-style title like 'How Blocks Balance Past A Table's Edge 🤔' or 'Why The Sky Is Blue 🤔': the main keyword in the first 40 characters, title case, ends with one fitting emoji, max 70 characters, no #Shorts",
+  "youtube_description": "ONE short sentence that says what the video shows, with natural search keywords. No CTA, no hashtags, no sources.",
+  "youtube_hashtags": ["EXACTLY 3 hashtags, no # sign, most relevant first"],
   "youtube_tags": ["10-15 search keywords/phrases people would type into YouTube search"],
   "instagram_caption": "line 1: scroll-stopping hook under 120 characters (it shows before 'more'). Then 2-4 short lines adding value or a bonus fact. End with a question that invites comments. Line breaks allowed. No hashtags.",
   "instagram_hashtags": ["EXACTLY 3-5 hashtags, no # sign: 1-2 broad (e.g. science) + 2-3 niche/topic-specific. Instagram allows max 5."],
-  "facebook_title": "short punchy title, max 60 characters",
-  "facebook_description": "written for Facebook's slightly older audience: hook line, 1-2 sentences of context, then a question or 'share this with someone who...' line. No hashtags.",
-  "facebook_hashtags": ["3-5 broad, popular hashtags, no # sign"]
+  "facebook_title": "the same plain question-style title, max 60 characters",
+  "facebook_description": "ONE short sentence that says what the video shows. No CTA, no hashtags.",
+  "facebook_hashtags": ["EXACTLY 3 relevant hashtags, no # sign"]
 }"""
 
 
-WRITER_SYSTEM = """You are an elite short-form scriptwriter (Reels/Shorts) known for hooks that
-stop the scroll and scripts with 70%+ retention. You write for the EAR: short sentences,
-simple words, rhythm, curiosity loops. The narrator is a crisp, engaging female narrator."""
+WRITER_SYSTEM = """You are an elite short-form scriptwriter (Reels/Shorts). Your style is the calm,
+matter-of-fact explainer: you drop the viewer straight into the problem, show the obvious way
+failing, then walk through the real answer one simple step at a time, and stop the moment it
+pays off. No hype, no selling, no outro. You write for the EAR. The narrator is a calm,
+conversational female voice, like a friend showing you a trick across a table."""
 
 REVIEWER_SYSTEM = """You are a fair, experienced short-form video editor and fact-checker. You
 score honestly against the rubric you are given: a script that does what the rubric describes for
@@ -39,10 +40,13 @@ a score gets that score, even if you could still polish it. You never invent pro
 strict, and you never let false, misleading, unsafe or policy-breaking content through."""
 
 RUBRIC = """SCORING RUBRIC: score each criterion 1-10 using these anchors.
-- hook (first line / 2 seconds): 9-10 = a viewer would stop scrolling (bold claim, surprise,
-  clear question). 7-8 = clearly interesting. 5-6 = generic opener. 1-4 = greeting or no hook.
-- retention (pacing, curiosity loop, payoff/twist): 9-10 = every line pulls to the next and the
-  ending pays off. 7-8 = good flow, small slow spots. 5-6 = list of facts. 1-4 = rambling.
+- hook (first line / 2 seconds): 9-10 = drops the viewer into the middle of the problem, talks to
+  "you", and makes them need the answer (e.g. shows the obvious way failing). 7-8 = clearly
+  interesting. 5-6 = generic opener or "did you know". 1-4 = greeting or no hook.
+- retention (flow and payoff): 9-10 = each line is the next clear step, one plain "why" line,
+  and it ends exactly on the payoff so it loops (no outro). 7-8 = good flow, small slow spots.
+  5-6 = list of facts, or ends with a CTA/outro. 1-4 = rambling. Hype words ("insane",
+  "mind-blowing"), exclamation marks or "follow for more" cost at least 1 point.
 - clarity (simple spoken English, easy for second-language viewers): 9-10 = effortless.
   7-8 = clear, a few long sentences. 5-6 = some jargon. 1-4 = confusing.
 - accuracy: 9-10 = every claim is supported by the research or is well-established textbook
@@ -87,15 +91,28 @@ AUDIENCE: {region['name']} ({', '.join(region['countries'])}). {region.get('audi
 def _rules() -> str:
     lo, hi = CFG["script"]["target_words"]
     return f"""SCRIPT RULES:
-- Total spoken words: {lo}-{hi} (about 45-60 seconds).
-- Scene 1 is the HOOK: max 12 words, creates instant curiosity or shock. No "Hey guys",
-  no "Did you know", no greetings. Start mid-action or with a bold claim/question.
-- 6-10 scenes. Each scene = 1-2 short sentences + its 3D scene plan.
-- Open a curiosity loop early and pay it off near the end. Add a mini twist.
+- Total spoken words: {lo}-{hi} (about 30-40 seconds).
+- FLOW (follow it for every format):
+  1. HOOK (scene 1, max 20 words): start in the middle of the problem and talk to "you".
+     Best: the obvious way failing. E.g. "If you try stacking them so the top block hangs off
+     the table, well, the whole pile just falls." / "Pull a stuck lid harder, and it only
+     grips tighter." Never "Hey guys", "Did you know", a greeting, or a question to the viewer
+     like "Have you ever wondered".
+  2. THE TURN: one short word or line that flips to the real answer: "Instead," / "But here's
+     the trick." / "So what's actually happening?"
+  3. STEPS: walk through it one simple step per sentence, in order. For "how to" topics use
+     plain commands ("push", "slide", "tap", "repeat"). For "how it works" and fact topics, the
+     steps are what physically happens, in order ("First, the air... Then... Now...").
+  4. ONE "WHY" LINE: the simple science reason in one plain sentence.
+  5. PAYOFF: end on the result itself ("...until the top block is completely off the table.").
+     Stop there: no CTA, no "follow", no question to the viewer, no summary, so the video loops.
+- TONE: calm, matter-of-fact and conversational. Small spoken words are good: "well,",
+  "instead,", "then", "now", "so". No hype words (insane, crazy, mind-blowing, incredible), no
+  exclamation marks, no rhetorical questions after the hook.
+- 6-9 scenes. Each scene = 1-2 short sentences (one step) + its 3D scene plan.
 - Specific numbers, records and quotes must come from the research facts. Well-established
   textbook knowledge is fine. Never invent numbers. No exaggeration.
-- Last scene: a quick payoff line + soft CTA (follow / comment), max 12 words.
-- VISUALS: every scene is an animated 3D cartoon scene (Three.js) that SHOWS what that line says.
+- VISUALS: every scene is an animated 3D scene (Three.js) that SHOWS what that line says.
   Plan "scene3d" for each scene using ONLY these names:
   WORLD: space, sky_day, sunset, night_city, ocean, desert, lab, forest, snow, storm, abstract, studio
   OBJECT: earth, sun, moon, planet, star, rocket, satellite, airplane, car, phone, lightbulb, brain,
@@ -104,17 +121,15 @@ def _rules() -> str:
   ANIM: pop_in, fly_in_left, fly_in_right, drop_in, grow, spin, bob, float, pulse, orbit, wobble
   CAMERA: dolly_in, dolly_out, orbit, pan_left, pan_right, rise, crane_down, shake
   PARTICLES: stars, dust, rain, snow, bubbles, sparks, fireflies, none
-  ACTION (the presenter character): explain, wave, point, walk, jump, think, surprised, idle
   TRANSITION: fade, slideup, slideleft, zoomin, circleopen, smoothup, wipeleft, radial, dissolve,
     coverup, revealleft, fadewhite, squeezev, diagtl, hlwind
   SFX: none, pop, ding, sparkle, riser, impact
   Rules: a DIFFERENT world in consecutive scenes; 1-3 objects that match the words (e.g. "your
   phone battery dies in the cold" = phone + battery + snowflake in snow); x/y are screen positions
-  (-1 left/bottom, 1 right/top) and the character stands bottom-left, so put objects right or top.
-  Use a "label" for a key number/word (max 3 words). The presenter character appears in 2-4 scenes
-  (always the hook with surprised/point, and the last scene with wave). Vary camera and transition
-  every scene; use "shake" + "impact" only for a shocking moment, "riser" just before the twist.
-  Pick music_mood to fit the topic (space/mystery = mysterious, records/history = epic).
+  (-1 left/bottom, 1 right/top). Use "arrow" to point at what the step is about, and a "label"
+  for a key number/word (max 3 words). Vary camera and transition every scene; use "shake" +
+  "impact" only for the failure in the hook, "riser" just before the payoff. Pick music_mood to
+  fit the topic (calm explainers = chill, space/mystery = mysterious, records/history = epic).
 - Plain spoken English. No emojis, hashtags or stage directions inside scene text.
 - Write numbers the way they are spoken naturally (e.g. "three hundred million").
 
@@ -122,7 +137,7 @@ POST TEXT RULES (titles, descriptions, captions, hashtags):
 - Must match the video honestly. Curiosity yes, false clickbait no.
 - Use words people actually search for. Hashtags must be relevant, no generic spam
   like #fyp #viral #explore.
-- Instagram: max 5 hashtags. YouTube and Facebook: 3-5 hashtags.
+- YouTube and Facebook: exactly 3 hashtags and a one-sentence description. Instagram: max 5 hashtags.
 {REGION_STYLE}"""
 
 

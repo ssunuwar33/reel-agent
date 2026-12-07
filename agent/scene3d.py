@@ -15,6 +15,7 @@ from .config import CFG, ROOT, log
 
 V = CFG["video"]
 W, H, FPS = V["width"], V["height"], V["fps"]
+CHARACTER = bool(V.get("character", False))   # cartoon presenter on/off
 HF_BIN = ROOT / "node_modules" / ".bin" / "hyperframes"
 NODE = ROOT / "node_modules"
 
@@ -163,7 +164,9 @@ def sanitize(scenes: list[dict], seed: int = 1) -> list[dict]:
             if typ == "character":
                 item["action"] = _pick(o.get("action"), ACTIONS, "explain")
             objs.append(item)
-        ch = raw.get("character")
+        ch = raw.get("character") if CHARACTER else None
+        if not CHARACTER:
+            objs = [o for o in objs if o["type"] != "character"]
         if isinstance(ch, dict) and ch.get("present", True) and not any(o["type"] == "character" for o in objs):
             c = {"type": "character", "action": _pick(ch.get("action"), ACTIONS, "explain"),
                  "x": _num(ch.get("x"), -1, 1, -0.5), "y": _num(ch.get("y"), -1, 1, -0.45), "scale": _num(ch.get("scale"), 0.5, 1.6, 1)}
@@ -172,6 +175,10 @@ def sanitize(scenes: list[dict], seed: int = 1) -> list[dict]:
                     c[k] = _hex(ch[k])
             objs.append(c)
         _spread(objs)
+        solo = [o for o in objs if o["type"] not in ("label", "character")]
+        if len(solo) == 1 and not any(o["type"] == "character" for o in objs) and solo[0]["type"] not in GROUNDED:
+            has_label = any(o["type"] == "label" for o in objs)
+            solo[0]["x"], solo[0]["y"] = 0.0, (-0.05 if has_label else 0.2)   # alone on screen → centre stage
         if not objs and not preset:
             objs = [{"type": _guess_object(sc.get("text", "") + " " + sc.get("visual", "")), "x": 0.25, "y": 0.2, "scale": 1.3, "anim": "pop_in"}]
         if preset and not objs:
@@ -184,7 +191,7 @@ def sanitize(scenes: list[dict], seed: int = 1) -> list[dict]:
         sc["transition"] = _pick(sc.get("transition"), TRANSITIONS, TRANSITIONS[(i * 3 + seed) % len(TRANSITIONS)])
         sc["sfx"] = _pick(sc.get("sfx"), SFX, "none")
     # make sure the presenter appears at least at the hook and the call to action
-    if specs and not any(o.get("type") == "character" for s in specs for o in s.get("objects", [])):
+    if CHARACTER and specs and not any(o.get("type") == "character" for s in specs for o in s.get("objects", [])):
         for idx, act in ((0, "surprised"), (len(specs) - 1, "wave")):
             if "preset" not in specs[idx]:
                 specs[idx]["objects"] = specs[idx]["objects"][:2] + [
