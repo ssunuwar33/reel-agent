@@ -70,5 +70,19 @@
     "title": "Grabbing Dust From Space",
     "status": "made_not_posted",
     "posted": {}
+  },
+  {
+    "date": "2026-12-07",
+    "slot": "south_asia",
+    "slot_key": "south_asia@2026-12-07T13:20Z",
+    "release_tag": "20261207-1320-south_asia",
+    "topic": "The Chernobyl fungus that seems to feed on radiation",
+    "title": "The Fungus That Loves Radiation",
+    "status": "partly_posted",
+    "posted": {
+      "youtube": "https://youtube.com/shorts/p6tqcAvFxjE"
+    },
+    "youtube_id": "p6tqcAvFxjE",
+    "posted_utc": "2026-12-07T13:37Z"
   }
 ]
