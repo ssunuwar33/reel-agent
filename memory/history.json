@@ -60,5 +60,15 @@
     },
     "youtube_id": "5Ytfl4BkkTw",
     "posted_utc": "2026-12-07T00:49Z"
+  },
+  {
+    "date": "2026-12-07",
+    "slot": "south_asia",
+    "slot_key": "south_asia@2026-12-07T12:59Z",
+    "release_tag": "20261207-1259-south_asia",
+    "topic": "How do you grab dust from an asteroid with almost no gravity? (Tianwen-2)",
+    "title": "Grabbing Dust From Space",
+    "status": "made_not_posted",
+    "posted": {}
   }
 ]
