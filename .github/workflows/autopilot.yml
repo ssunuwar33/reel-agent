@@ -10,7 +10,7 @@ on:
       region:
         description: "Region to make a reel for"
         type: choice
-        options: [south_asia, gulf, europe, usa]
+        options: [auto, south_asia, gulf, europe, usa]   # auto = whichever slot is due (used by the outside timer)
         default: south_asia
       post:
         description: "Really post it to YouTube + Facebook (off = make the video only)"
@@ -41,7 +41,7 @@ jobs:
           EVENT: ${{ github.event_name }}
           REGION: ${{ inputs.region }}
         run: |
-          if [ "$EVENT" = "workflow_dispatch" ]; then
+          if [ "$EVENT" = "workflow_dispatch" ] && [ "$REGION" != "auto" ]; then
             { echo "due=true"; echo "slot=$REGION"; echo "slot_time=$(date -u +%Y-%m-%dT%H:%M:00Z)"; } >> "$GITHUB_OUTPUT"
           else
             python3 agent/due.py
@@ -59,6 +59,7 @@ jobs:
       SLOT: ${{ needs.check.outputs.slot }}
       SLOT_TIME: ${{ needs.check.outputs.slot_time }}
       POST_FLAG: ${{ (github.event_name != 'schedule' && !inputs.post) && '--no-post' || '' }}
+      AUTO_SLOT: ${{ (github.event_name == 'schedule' || inputs.region == 'auto') && '1' || '' }}
       DEMO_FLAG: ${{ inputs.demo && '--demo' || '' }}
       # Fixed folders so GitHub can cache downloaded tools between runs
       TOOLS_DIR: /home/runner/.cache/reel-agent-tools
@@ -163,6 +164,23 @@ jobs:
           gh issue comment "$N" --body-file out/log.md
           git config user.name "reel-agent"
           git config user.email "reel-agent@users.noreply.github.com"
-          git add memory/history.json
-          git commit -m "memory: $SLOT $SLOT_TIME" || echo "nothing to save"
-          git pull --rebase && git push
+          # Save memory safely even if another run saved first: merge our entries into the latest copy.
+          cp memory/history.json /tmp/my-history.json
+          for i in 1 2 3 4; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            python3 - <<'PY'
+          import json
+          mine = json.load(open("/tmp/my-history.json"))
+          try:
+              theirs = json.load(open("memory/history.json"))
+          except Exception:
+              theirs = []
+          seen = {(h.get("slot_key"), h.get("release_tag")) for h in theirs}
+          theirs += [h for h in mine if (h.get("slot_key"), h.get("release_tag")) not in seen]
+          json.dump(theirs, open("memory/history.json", "w"), indent=2, ensure_ascii=False)
+          PY
+            git add memory/history.json
+            git commit -qm "memory: $SLOT $SLOT_TIME" || { echo "nothing new to save"; break; }
+            git push -q origin HEAD:main && { echo "memory saved"; break; }
+            echo "someone else saved first, retrying ($i)"; sleep $((i * 5))
+          done
