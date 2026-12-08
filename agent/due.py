@@ -11,7 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 EARLY = timedelta(minutes=75)   # make the reel up to 75 min before its slot…
-LATE = timedelta(minutes=45)    # …or up to 45 min after it, if GitHub started us late
+LATE = timedelta(minutes=150)   # …or up to 2.5 h after it: GitHub often starts or skips scheduled runs late
 
 
 def active_slots(strategy: dict, day) -> list[dict]:
@@ -33,14 +33,23 @@ def slot_key(slot_id: str, when: datetime) -> str:
 def find_due(now: datetime) -> tuple[dict, datetime] | None:
     strategy = json.loads((ROOT / "strategy" / "strategy.json").read_text(encoding="utf-8"))
     hist_file = ROOT / "memory" / "history.json"
-    done = {h.get("slot_key") for h in json.loads(hist_file.read_text() or "[]")} if hist_file.exists() else set()
+    history = json.loads(hist_file.read_text() or "[]") if hist_file.exists() else []
+    done = {h.get("slot_key") for h in history}
+    made = []   # (region, time) of every reel already made, including ones started by hand
+    for h in history:
+        try:
+            sid, t = h["slot_key"].split("@")
+            made.append((sid, datetime.strptime(t, "%Y-%m-%dT%H:%MZ").replace(tzinfo=timezone.utc)))
+        except (KeyError, ValueError):
+            pass
     candidates = []
     for offset in (-1, 0, 1):
         day = (now + timedelta(days=offset)).date()
         for s in active_slots(strategy, day):
             hh, mm = map(int, s["time_utc"].split(":"))
             when = datetime(day.year, day.month, day.day, hh, mm, tzinfo=timezone.utc)
-            if -LATE <= when - now <= EARLY and slot_key(s["id"], when) not in done:
+            near = any(sid == s["id"] and abs(t - when) <= timedelta(hours=3) for sid, t in made)
+            if -LATE <= when - now <= EARLY and slot_key(s["id"], when) not in done and not near:
                 candidates.append((when, s.get("priority", 9), s))
     if not candidates:
         return None

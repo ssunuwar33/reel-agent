@@ -119,6 +119,33 @@ Install the **GitHub mobile app** and subscribe to the **📢 Reel Agent log** i
 - Settings live in `config.yaml` under `video:` (`visual_mode`, `transition_seconds`, `render_workers`) and `audio:` (music on/off, volumes, effects on/off). A reel takes about 5–10 minutes to render.
 - HyperFrames 0.10.15, Three.js 0.187 and GSAP are pinned in `package.json`. If HyperFrames fails, a simpler FFmpeg edit is used automatically.
 
+## ⏰ If reels don't post on time (GitHub's timer)
+
+GitHub's built-in timer is "best effort": on busy days it starts scheduled runs late or skips them.
+The autopilot copes with this: it checks every hour, makes a slot up to 2.5 hours late rather than
+missing it, and never makes the same slot twice. For on-time posting, add a free outside timer
+that pings GitHub every hour (about 5 minutes, one time):
+
+1. **Make a GitHub token.** Go to GitHub → Settings → Developer settings → Fine-grained tokens →
+   Generate new token. Under Repository access, choose only `reel-agent`. Under Permissions, set
+   Actions to "Read and write". Set it to expire in a year and copy the token.
+2. **Make a free account at [cron-job.org](https://cron-job.org)** and create a cron job:
+   - URL: `https://api.github.com/repos/ssunuwar33/reel-agent/actions/workflows/autopilot.yml/dispatches`
+   - Schedule: every hour at minute 25
+   - Advanced → Request method: `POST`
+   - Headers: `Authorization: Bearer <your token>`, `Accept: application/vnd.github+json`,
+     `Content-Type: application/json`
+   - Request body: `{"ref":"main","inputs":{"region":"auto","post":true}}`
+3. Save it and use "Test run". You should see a new run in the Actions tab within a minute.
+
+`region: auto` means "make whichever slot is due, if any", exactly like the built-in timer. Both
+timers can run together safely.
+
+**GitHub minutes:** this repo is private, so GitHub counts minutes. A reel takes about 15-20 minutes
+and each hourly check about 1 minute, so 3 reels a day uses about 2,300 minutes a month. GitHub
+Free includes 2,000 and GitHub Pro includes 3,000. Making the repo public makes Actions minutes free
+(your secrets stay hidden, but the code, memory and strategy files become visible).
+
 ## 🆘 Troubleshooting
 - **Nothing posted at a slot:** check the 📢 log issue and the **Actions** tab. GitHub's scheduled runs can occasionally start late or be skipped at busy times. The agent still posts if it starts within 45 minutes after the slot.
 - **"Skipped" in the log:** no version of the script was good enough. The log shows the best score and the reviewer's main notes. Every reviewer reply is saved in **`review_debug.json`** inside that run's *Artifacts*. Settings in `config.yaml`: `min_review_score` (target, 7) and `fallback_min_score` (if nothing reaches the target, the best safe, fact-checked version still posts if it scores at least this; default 6). Fact errors and unsafe topics always block posting.

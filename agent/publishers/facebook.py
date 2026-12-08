@@ -16,7 +16,10 @@ def _status(graph: str, video_id: str, token: str) -> dict:
 def post(video_path: str, meta: dict) -> str:
     ver = CFG["posting"]["instagram_api_version"]  # same Meta Graph API version
     token = os.environ["FB_PAGE_ACCESS_TOKEN"]
-    page = os.environ["FB_PAGE_ID"]
+    page = os.environ.get("FB_PAGE_ID", "").strip()
+    if not page or not os.environ.get("FB_PAGE_ACCESS_TOKEN", "").strip():
+        raise RuntimeError("FB_PAGE_ID / FB_PAGE_ACCESS_TOKEN secret is missing or empty: add both in "
+                           "GitHub → Settings → Secrets and variables → Actions")
     graph = f"https://graph.facebook.com/{ver}"
 
     # 1) start an upload session

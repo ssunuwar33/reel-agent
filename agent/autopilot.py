@@ -3,6 +3,7 @@
 python -m agent.autopilot --slot south_asia --slot-time 2026-12-07T14:00:00Z [--no-post] [--demo]
 """
 import argparse
+import os
 import time
 import traceback
 from datetime import datetime, timezone
@@ -51,6 +52,10 @@ def _publish(meta: dict, tag: str) -> tuple[list[str], bool]:
 def run(slot_id: str, when: datetime, post: bool = True, demo: bool = False) -> None:
     region = strategy.slot(slot_id)
     key, tag = slot_key(slot_id, when), f"{when:%Y%m%d-%H%M}-{slot_id}"
+    if os.environ.get("AUTO_SLOT") and any(h.get("slot_key") == key for h in memory.load()):
+        log(f"{key} was already handled by another run, nothing to do.")
+        (OUT / "log.md").write_text(f"↩️ **{slot_id}** {when:%d %b %H:%M} UTC was already handled by another run.\n")
+        return
     log(f"Slot {region['name']} at {when:%Y-%m-%d %H:%M} UTC ({region.get('local_time_note', '')})")
     OUT.mkdir(exist_ok=True)
 
