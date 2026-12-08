@@ -136,5 +136,19 @@
     },
     "youtube_id": "iLsGbzLIfYY",
     "posted_utc": "2026-12-08T03:06Z"
+  },
+  {
+    "date": "2026-12-08",
+    "slot": "europe",
+    "slot_key": "europe@2026-12-08T16:53Z",
+    "release_tag": "20261208-1653-europe",
+    "topic": "Shooting stars aren't burning from friction: the air in front of them is cooking them",
+    "title": "Shooting Stars Aren't Friction",
+    "status": "partly_posted",
+    "posted": {
+      "youtube": "https://youtube.com/shorts/_D-i6qtzadg"
+    },
+    "youtube_id": "_D-i6qtzadg",
+    "posted_utc": "2026-12-08T17:07Z"
   }
 ]
