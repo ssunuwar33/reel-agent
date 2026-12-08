@@ -122,5 +122,19 @@
     },
     "youtube_id": "DKNRoPfaCDk",
     "posted_utc": "2026-12-07T20:04Z"
+  },
+  {
+    "date": "2026-12-08",
+    "slot": "usa",
+    "slot_key": "usa@2026-12-08T02:52Z",
+    "release_tag": "20261208-0252-usa",
+    "topic": "Why one dead bulb doesn't kill a whole string of Christmas lights",
+    "title": "Why One Dead Bulb Is Fine",
+    "status": "partly_posted",
+    "posted": {
+      "youtube": "https://youtube.com/shorts/iLsGbzLIfYY"
+    },
+    "youtube_id": "iLsGbzLIfYY",
+    "posted_utc": "2026-12-08T03:06Z"
   }
 ]
