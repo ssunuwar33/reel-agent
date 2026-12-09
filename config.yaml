@@ -86,5 +86,6 @@ posting:
   platforms: [youtube, facebook]   # instagram: code is ready, add it back here in the next update
   youtube_privacy: public          # public / unlisted / private
   youtube_category_id: "28"        # 28 = Science & Technology
+  youtube_default_hashtags: [fyp, goviral, viral]   # always added to every YouTube reel, after the topic ones
   disclose_ai: true                # tells YouTube the voice is AI-generated
   instagram_api_version: v25.0      # Meta Graph API version (Instagram + Facebook)
