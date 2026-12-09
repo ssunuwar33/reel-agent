@@ -10,12 +10,16 @@ SCRIPT_SCHEMA = """{
     {"text": "one or two spoken sentences",
      "visual": "2-4 word stock-footage search, e.g. 'lightning storm night' (backup if 3D fails)",
      "scene3d": {"world": "one WORLD name", "particles": "optional PARTICLES name", "camera": "one CAMERA name",
-                 "objects": [{"type": "OBJECT name", "x": -1..1, "y": -1..1, "scale": 0.5..1.4, "anim": "ANIM name",
+                 "objects": [{"type": "OBJECT name or model", "name": "only for type model: a key from models",
+                              "x": -1..1, "y": -1..1, "scale": 0.5..1.6, "anim": "ANIM name",
+                              "tilt": "models only, -90..90: lean it toward the camera (60 = bird's-eye view)",
+                              "turn": "models only, -180..180: spin it to show another side",
                               "color": "optional #hex", "text": "only for type label: max 3 words"}]},
      "transition": "TRANSITION name (how this scene enters)",
      "sfx": "SFX name"}
   ],
   "music_mood": "upbeat | chill | epic | mysterious",
+  "models": {"short_name": {"parts": [PART, ...], "spin": 0}},
   "youtube_title": "a plain question-style title like 'How Blocks Balance Past A Table's Edge 🤔' or 'Why The Sky Is Blue 🤔': the main keyword in the first 40 characters, title case, ends with one fitting emoji, max 70 characters, no #Shorts",
   "youtube_description": "ONE short sentence that says what the video shows, with natural search keywords. No CTA, no hashtags, no sources.",
   "youtube_hashtags": ["EXACTLY 3 hashtags, no # sign, most relevant first"],
@@ -115,21 +119,50 @@ def _rules() -> str:
 - VISUALS: every scene is an animated 3D scene (Three.js) that SHOWS what that line says.
   Plan "scene3d" for each scene using ONLY these names:
   WORLD: space, sky_day, sunset, night_city, ocean, desert, lab, forest, snow, storm, abstract, studio
-  OBJECT: earth, sun, moon, planet, star, rocket, satellite, airplane, car, phone, lightbulb, brain,
-    heart, cell, virus, drop, mountain, tree, city, cloud, lightning, fire, snowflake, magnet, gear,
-    coin, chart, arrow, clock, crystal, battery, chip, magnifier, cube, sphere, ring, pyramid, label
+  OBJECT (ready-made): earth, sun, moon, planet, star, rocket, satellite, airplane, car, phone,
+    lightbulb, brain, heart, cell, virus, drop, mountain, tree, city, cloud, lightning, fire,
+    snowflake, magnet, gear, coin, chart, arrow, clock, crystal, battery, chip, magnifier, cube,
+    sphere, ring, pyramid, label
   ANIM: pop_in, fly_in_left, fly_in_right, drop_in, grow, spin, bob, float, pulse, orbit, wobble
   CAMERA: dolly_in, dolly_out, orbit, pan_left, pan_right, rise, crane_down, shake
   PARTICLES: stars, dust, rain, snow, bubbles, sparks, fireflies, none
   TRANSITION: fade, slideup, slideleft, zoomin, circleopen, smoothup, wipeleft, radial, dissolve,
     coverup, revealleft, fadewhite, squeezev, diagtl, hlwind
   SFX: none, pop, ding, sparkle, riser, impact
-  Rules: a DIFFERENT world in consecutive scenes; 1-3 objects that match the words (e.g. "your
-  phone battery dies in the cold" = phone + battery + snowflake in snow); x/y are screen positions
-  (-1 left/bottom, 1 right/top). Use "arrow" to point at what the step is about, and a "label"
-  for a key number/word (max 3 words). Vary camera and transition every scene; use "shake" +
-  "impact" only for the failure in the hook, "riser" just before the payoff. Pick music_mood to
-  fit the topic (calm explainers = chill, space/mystery = mysterious, records/history = epic).
+- CUSTOM MODELS (most important): the viewer must SEE the actual thing the script talks about.
+  If it is not in the ready-made list (a stadium, a dam, a lock, a jet engine, a fridge, a
+  bridge, a pressure cooker…), DESIGN it in "models" and use {{"type": "model", "name": "..."}}.
+  Never stand in a random object (a cube or crystal) for the real thing. Design 1-4 models per
+  video and reuse them across scenes (wide shot, close-up from another tilt/turn, cutaway).
+  PART = {{"shape": box|cylinder|cone|sphere|hemisphere|torus|ring|plane|capsule|glow|flow,
+          "pos": [x,y,z], "rot": [deg,deg,deg], "size": [...], "scale": [sx,sy,sz],
+          "color": "#hex", "opacity": 0-1, "metal": 0-1, "rough": 0-1, "emissive": true,
+          "arc": degrees (cut part of a cylinder/cone/sphere/torus/ring away = CUTAWAY view),
+          "open": true (hollow cylinder/cone), "anim": none|spin|spin_x|bob|pulse|glow|blink,
+          "array": {{"count": n, "radius": r, "arc": deg, "squash": 0.7}} (repeat in a circle/oval)
+                   or {{"count": n, "step": [dx,dy,dz]}} (repeat in a row)}}
+  size: box [w,h,d]; cylinder [radiusTop, radiusBottom, height]; cone [r,h]; sphere/hemisphere/
+  glow [r]; torus [radius, tube]; ring [inner, outer] (flat); plane [w,h] (rot [-90,0,0] = floor);
+  capsule [r, length]. Y is up. Build at any size; it is auto-scaled to fit the frame.
+  FLOW = moving particles that show air, water, heat, electricity or signals travelling:
+  {{"shape": "flow", "from": [x,y,z], "to": [x,y,z], "curve": bend, "color": "#hex", "count": 20,
+   "speed": 0.6}}. Use flows and "glow" parts to show HOW it works, and arc cutaways to show inside.
+  Use 6-40 parts, real colours, and arrays for anything repeated (seats, windows, blades, bolts).
+  Example "stadium": {{"parts": [
+    {{"shape":"plane","size":[6,3.6],"rot":[-90,0,0],"color":"#2f9e44"}},
+    {{"shape":"cylinder","size":[5,4,1.3],"open":true,"pos":[0,0.65,0],"scale":[1,1,0.72],"color":"#8d99ae"}},
+    {{"shape":"box","size":[0.28,0.14,0.14],"pos":[0,0.8,0],"color":"#c1121f","array":{{"count":70,"radius":4.45,"squash":0.72}}}},
+    {{"shape":"box","size":[0.22,0.04,0.22],"pos":[0,0.22,0],"color":"#48cae4","emissive":true,"anim":"glow","array":{{"count":28,"radius":3.95,"squash":0.72}}}},
+    {{"shape":"flow","from":[3.9,0.3,0],"to":[0.6,0.4,0],"curve":-0.1,"color":"#90e0ef"}},
+    {{"shape":"hemisphere","size":[3.6],"scale":[1,0.45,0.72],"color":"#90e0ef","opacity":0.16}}]}}
+  Show a model with tilt 30-60 for an overview, 0-15 for a side/close-up view.
+- Pick worlds that FIT the topic and where it happens (a Qatar stadium = desert/sunset; a fridge
+  = studio/lab). Keeping the same world for a few scenes is fine: vary the camera, tilt/turn and
+  close-ups instead. 1-3 objects per scene; the hero object (usually your model) alone is best.
+  x/y are screen positions (-1 left/bottom, 1 right/top). Use "arrow" to point at what the step
+  is about and a "label" for a key number/word (max 3 words). Vary camera and transition every
+  scene; use "shake" + "impact" only for the failure in the hook, "riser" just before the payoff.
+  Pick music_mood to fit (calm explainers = chill, space/mystery = mysterious, records = epic).
 - Plain spoken English. No emojis, hashtags or stage directions inside scene text.
 - Write numbers the way they are spoken naturally (e.g. "three hundred million").
 
@@ -150,7 +183,7 @@ def write_script(topic: dict) -> dict:
 
 Write the reel script. Return JSON in this exact shape:
 {SCRIPT_SCHEMA}"""
-    return ask_json(WRITER_SYSTEM, prompt)
+    return ask_json(WRITER_SYSTEM, prompt, max_tokens=16000)
 
 
 WEIGHTS = {"hook": 0.30, "retention": 0.20, "clarity": 0.15, "accuracy": 0.20, "post_text": 0.15}
@@ -201,7 +234,7 @@ def _save_debug(entry: dict) -> None:
 
 def _for_review(script: dict) -> dict:
     """The reviewer judges words and post text; the 3D scene plans would only distract it."""
-    out = {k: v for k, v in script.items() if k != "music_mood"}
+    out = {k: v for k, v in script.items() if k not in ("music_mood", "models")}
     out["scenes"] = [{"text": sc.get("text", "")} for sc in script.get("scenes", [])]
     return out
 
@@ -282,7 +315,7 @@ that claim. Keep what already works and stay within the word limit.
 Return JSON in this exact shape:
 {SCRIPT_SCHEMA}"""
     try:
-        new = ask_json(WRITER_SYSTEM, prompt)
+        new = ask_json(WRITER_SYSTEM, prompt, max_tokens=16000)
         return new if new.get("scenes") else script
     except Exception as e:
         log(f"Rewrite failed ({str(e)[:120]}), keeping the current version")

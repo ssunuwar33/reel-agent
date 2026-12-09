@@ -114,6 +114,7 @@ Install the **GitHub mobile app** and subscribe to the **📢 Reel Agent log** i
 ## 🎞️ Video tech
 - `hyperframes/lib/scenes3d.js`: 6 Three.js 3D models (planet, atom, DNA, molecule, galaxy, black hole).
 - `hyperframes/lib/composer3d.js`: builds each scene from the writer's plan: 12 worlds, ~40 animated objects, the presenter character, 8 camera moves, particles and background scenery.
+- **Custom 3D models:** for each video the script writer designs the specific things the script talks about (a stadium, a dam, a jet engine…) from simple 3D parts, with cutaways, glowing parts and moving airflow/water particles to show how they work. The ready-made objects are a backup.
 - `agent/scene3d.py`: checks and lays out each scene plan (nothing overlaps the character or captions), renders the scenes, and joins them with FFmpeg transitions.
 - `agent/sound.py`: makes the sound effects and the music bed (4 moods: upbeat, chill, epic, mysterious) and mixes them under the voice. Drop your own `.mp3` files in `assets/music` to use those instead.
 - Settings live in `config.yaml` under `video:` (`visual_mode`, `transition_seconds`, `render_workers`) and `audio:` (music on/off, volumes, effects on/off). A reel takes about 5–10 minutes to render.

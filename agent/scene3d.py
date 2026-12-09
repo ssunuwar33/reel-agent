@@ -23,7 +23,7 @@ WORLDS = ["space", "sky_day", "sunset", "night_city", "ocean", "desert", "lab", 
 OBJECTS = ["earth", "sun", "moon", "planet", "star", "rocket", "satellite", "airplane", "car", "phone", "lightbulb",
            "brain", "heart", "cell", "virus", "drop", "mountain", "tree", "city", "cloud", "lightning", "fire",
            "snowflake", "magnet", "gear", "coin", "chart", "arrow", "clock", "crystal", "battery", "chip",
-           "magnifier", "cube", "sphere", "ring", "pyramid", "label", "character"]
+           "magnifier", "cube", "sphere", "ring", "pyramid", "label", "character", "model"]
 PRESETS = ["planet", "atom", "dna", "molecule", "galaxy", "blackhole"]
 ANIMS = ["pop_in", "fly_in_left", "fly_in_right", "drop_in", "grow", "spin", "bob", "float", "pulse", "orbit", "wobble", "none"]
 CAMERAS = ["dolly_in", "dolly_out", "orbit", "pan_left", "pan_right", "rise", "crane_down", "shake"]
@@ -67,6 +67,89 @@ def _num(v, lo, hi, default):
         return default
 
 
+
+# ── custom models designed by the writer (built from simple parts by composer3d.js) ──
+SHAPES = ["box", "cylinder", "cone", "sphere", "hemisphere", "torus", "ring", "plane", "capsule", "flow", "glow"]
+PART_ANIMS = ["none", "spin", "spin_x", "bob", "pulse", "glow", "blink"]
+MAX_PARTS, MAX_MESHES = 60, 700
+
+
+def _vec(v, lo=-20, hi=20, n=3, default=0.0):
+    v = v if isinstance(v, (list, tuple)) else []
+    return [_num(v[i] if i < len(v) else None, lo, hi, default) for i in range(n)]
+
+
+def clean_model(raw) -> dict | None:
+    """Makes a writer-designed model safe: known shapes only, sane sizes, capped part/repeat counts."""
+    if not isinstance(raw, dict) or not isinstance(raw.get("parts"), list):
+        return None
+    parts, meshes = [], 0
+    for p in raw["parts"][:MAX_PARTS]:
+        if not isinstance(p, dict):
+            continue
+        shape = _pick(p.get("shape"), SHAPES, None)
+        if not shape:
+            continue
+        q = {"shape": shape}
+        if shape == "flow":
+            q.update(**{"from": _vec(p.get("from")), "to": _vec(p.get("to"), default=1.0),
+                        "curve": _num(p.get("curve"), -10, 10, 0.6), "count": int(_num(p.get("count"), 4, 80, 24)),
+                        "speed": _num(p.get("speed"), 0.05, 3, 0.6), "size": [_num((p.get("size") or [0.07])[0], 0.01, 1, 0.07)]})
+        else:
+            q["pos"] = _vec(p.get("pos"))
+            q["size"] = [_num(x, 0.001, 30, 1) for x in (p.get("size") or [1])[:3]]
+            if shape != "glow":
+                q["rot"] = _vec(p.get("rot"), -360, 360)
+                if p.get("arc") is not None:
+                    q["arc"] = _num(p.get("arc"), 1, 360, 360)
+                if p.get("scale") is not None:
+                    q["scale"] = _vec(p.get("scale"), 0.05, 10, default=1.0)
+                if p.get("open"):
+                    q["open"] = True
+                for k, lo, hi in (("metal", 0, 1), ("rough", 0, 1)):
+                    if p.get(k) is not None:
+                        q[k] = _num(p.get(k), lo, hi, 0.5)
+                if p.get("emissive"):
+                    q["emissive"] = _hex(p.get("emissive")) or True
+                q["anim"] = _pick(p.get("anim"), PART_ANIMS, "none")
+                if p.get("speed") is not None:
+                    q["speed"] = _num(p.get("speed"), -10, 10, 1.5)
+        if p.get("opacity") is not None:
+            q["opacity"] = _num(p.get("opacity"), 0.05, 1, 1)
+        if _hex(p.get("color")):
+            q["color"] = _hex(p["color"])
+        n = 1
+        arr = p.get("array")
+        if isinstance(arr, dict) and shape not in ("flow", "glow"):
+            a = {"count": int(_num(arr.get("count"), 1, 120, 1))}
+            if arr.get("radius") is not None:
+                a.update(radius=_num(arr.get("radius"), 0.01, 30, 1), arc=_num(arr.get("arc"), 1, 360, 360),
+                         squash=_num(arr.get("squash"), 0.1, 3, 1))
+                if arr.get("face_center") is False:
+                    a["face_center"] = False
+            else:
+                a["step"] = _vec(arr.get("step"), -5, 5, default=0.0)
+            q["array"] = a
+            n = a["count"]
+        if meshes + n > MAX_MESHES:
+            break
+        meshes += n
+        parts.append(q)
+    if not parts:
+        return None
+    return {"parts": parts, "spin": _num(raw.get("spin"), -3, 3, 0)}
+
+
+def clean_models(raw) -> dict:
+    out = {}
+    if isinstance(raw, dict):
+        for name, m in list(raw.items())[:6]:
+            cm = clean_model(m)
+            if cm:
+                out[str(name).strip().lower()[:40]] = cm
+    return out
+
+
 def _guess_object(text: str) -> str:
     low = text.lower()
     for pat, obj in KEYWORDS:
@@ -89,7 +172,7 @@ def _box(o, x=None, y=None):
         return (x - 0.42 * s, x + 0.42 * s, y - 0.5 * s, y + 0.68 * s)
     if o["type"] == "label":
         return (x - 0.75, x + 0.75, y - 0.14, y + 0.14)
-    big = 1.25 if o["type"] in ("earth", "sun", "moon", "planet", "brain", "cell", "virus", "sphere", "cloud", "city", "mountain", "chart") else 1.0
+    big = 1.25 if o["type"] in ("model", "earth", "sun", "moon", "planet", "brain", "cell", "virus", "sphere", "cloud", "city", "mountain", "chart") else 1.0
     return (x - 0.5 * s * big, x + 0.5 * s * big, y - 0.37 * s * big, y + 0.37 * s * big)
 
 
@@ -109,7 +192,7 @@ def _spread(objs: list[dict]) -> None:
             o["y"] = 0.6 if not any(_overlap(_box(o, 0, 0.6), b) > 0.02 for b in placed) else 0.05
         elif o["type"] != "character":
             others = sum(1 for q in objs if q["type"] not in ("character", "label"))
-            cap = 1.4 if others == 1 else (1.15 if not placed or all(q["type"] in ("character", "label") for q in objs[:objs.index(o)]) else 0.85)
+            cap = (1.6 if o["type"] == "model" else 1.4) if others == 1 else (1.15 if not placed or all(q["type"] in ("character", "label") for q in objs[:objs.index(o)]) else 0.85)
             o["scale"] = min(o.get("scale", 1), cap)
             if o["type"] in GROUNDED:
                 o["y"] = -0.45
@@ -124,9 +207,10 @@ def _spread(objs: list[dict]) -> None:
         placed.append(_box(o))
 
 
-def sanitize(scenes: list[dict], seed: int = 1) -> list[dict]:
+def sanitize(scenes: list[dict], seed: int = 1, models: dict | None = None) -> list[dict]:
     """Returns one safe, complete spec per scene; also fixes transition/sfx fields on the scenes."""
     rnd = random.Random(seed)
+    models = clean_models(models)
     specs, prev_world = [], None
     for i, sc in enumerate(scenes):
         raw = sc.get("scene3d") if isinstance(sc.get("scene3d"), dict) else {}
@@ -135,8 +219,8 @@ def sanitize(scenes: list[dict], seed: int = 1) -> list[dict]:
         if not raw and sc.get("visual_type") == "3d":
             preset = _pick(sc.get("model"), PRESETS, None)
         world = _pick(raw.get("world"), WORLDS, None)
-        if not world or world == prev_world:
-            world = rnd.choice([w for w in WORLDS if w != prev_world])
+        if not world:
+            world = prev_world or rnd.choice(WORLDS)
         spec["world"] = world
         if _hex(raw.get("sky_top")) and _hex(raw.get("sky_bottom")):
             spec["sky_top"], spec["sky_bottom"] = _hex(raw["sky_top"]), _hex(raw["sky_bottom"])
@@ -149,10 +233,20 @@ def sanitize(scenes: list[dict], seed: int = 1) -> list[dict]:
         for o in (raw.get("objects") or [])[:4]:
             if not isinstance(o, dict):
                 continue
-            typ = _pick(o.get("type"), OBJECTS, None) or _guess_object(str(o.get("type", "")))
+            typ = _pick(o.get("type"), OBJECTS, None)
+            mdef = None
+            if typ == "model" or (typ is None and str(o.get("name") or o.get("type", "")).strip().lower() in models):
+                name = str(o.get("name") or o.get("type") or "").strip().lower()
+                mdef = models.get(name) or clean_model(o)          # by name, or parts given inline
+                typ = "model" if mdef else _guess_object(name)
+            typ = typ or _guess_object(str(o.get("type", "")))
             item = {"type": typ, "x": _num(o.get("x"), -1, 1, 0), "y": _num(o.get("y"), -1, 1, 0.15),
                     "z": _num(o.get("z"), -1, 1, 0), "scale": _num(o.get("scale"), 0.3, 2.2, 1),
                     "anim": _pick(o.get("anim"), ANIMS, "pop_in")}
+            if mdef:
+                item["def"] = mdef
+                item["tilt"] = _num(o.get("tilt"), -90, 90, 0)
+                item["turn"] = _num(o.get("turn"), -180, 180, 0)
             if _hex(o.get("color")):
                 item["color"] = _hex(o["color"])
             if _hex(o.get("accent")):
@@ -174,11 +268,16 @@ def sanitize(scenes: list[dict], seed: int = 1) -> list[dict]:
                 if _hex(ch.get(k)):
                     c[k] = _hex(ch[k])
             objs.append(c)
+        if not raw.get("ground") and any(o["type"] == "model" and abs(o.get("tilt", 0)) >= 25 for o in objs):
+            spec["ground"] = "none"           # looking down from above: no horizon, so the model doesn't "float"
         _spread(objs)
         solo = [o for o in objs if o["type"] not in ("label", "character")]
         if len(solo) == 1 and not any(o["type"] == "character" for o in objs) and solo[0]["type"] not in GROUNDED:
             has_label = any(o["type"] == "label" for o in objs)
             solo[0]["x"], solo[0]["y"] = 0.0, (-0.05 if has_label else 0.2)   # alone on screen → centre stage
+            if solo[0]["type"] == "model":
+                solo[0]["y"] = -0.15 if has_label else 0.0
+                solo[0]["scale"] = max(1.5, min(1.9, float(solo[0].get("scale", 1.6)) + 0.3))
         if not objs and not preset:
             objs = [{"type": _guess_object(sc.get("text", "") + " " + sc.get("visual", "")), "x": 0.25, "y": 0.2, "scale": 1.3, "anim": "pop_in"}]
         if preset and not objs:
@@ -289,7 +388,8 @@ def join_with_transitions(clip_files: list, durations: list[float], transitions:
     log(f"Joined {len(clip_files)} scenes with transitions: {', '.join(transitions[1:])}")
 
 
-def build_visual_track(scenes: list[dict], durations: list[float], clips: list, workdir, seed: int = 1):
+def build_visual_track(scenes: list[dict], durations: list[float], clips: list, workdir, seed: int = 1,
+                       models: dict | None = None):
     """Every scene → its own clip (3D world, or stock/gradient as a backup) → one video with transitions.
     Returns (visual_mp4_path, boundaries_in_seconds)."""
     from concurrent.futures import ThreadPoolExecutor
@@ -297,7 +397,7 @@ def build_visual_track(scenes: list[dict], durations: list[float], clips: list, 
 
     mode = V.get("visual_mode", "3d")            # 3d = every scene 3D; mixed = 3D only where the writer asked; stock
     T = float(V.get("transition_seconds", 0.45))
-    specs = sanitize(scenes, seed)
+    specs = sanitize(scenes, seed, models)
     lengths = clip_lengths(durations, T)
     files = [workdir / f"shot{i:02d}.mp4" for i in range(len(scenes))]
     kinds = []

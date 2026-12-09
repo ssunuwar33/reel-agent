@@ -366,6 +366,111 @@ function decor(scene, worldName, rnd) {
 }
 
 // ── animation wrapper for any object ─────────────────────────
+
+// ── custom models: the script writer designs topic-specific objects from simple parts ──
+const DEG = Math.PI / 180;
+const num = (v, d) => (Number.isFinite(+v) ? +v : d);
+const vec3 = (a, d = [0, 0, 0]) => [0, 1, 2].map((k) => num((a || [])[k], d[k]));
+
+function partGeometry(p) {
+  const sz = p.size || [], a = Math.max(1, Math.min(360, num(p.arc, 360))) * DEG;
+  switch (p.shape) {
+    case "box": return new THREE.BoxGeometry(num(sz[0], 1), num(sz[1], 1), num(sz[2], 1));
+    case "cylinder": return new THREE.CylinderGeometry(num(sz[0], 0.5), num(sz[1], num(sz[0], 0.5)), num(sz[2], 1), 40, 1, !!p.open, 0, a);
+    case "cone": return new THREE.ConeGeometry(num(sz[0], 0.5), num(sz[1], 1), 32, 1, !!p.open, 0, a);
+    case "sphere": return new THREE.SphereGeometry(num(sz[0], 0.5), 40, 24, 0, a);
+    case "hemisphere": return new THREE.SphereGeometry(num(sz[0], 0.5), 40, 16, 0, a, 0, Math.PI / 2);
+    case "torus": return new THREE.TorusGeometry(num(sz[0], 1), num(sz[1], 0.15), 16, 64, a);
+    case "ring": return new THREE.RingGeometry(num(sz[0], 0.5), num(sz[1], 1), 64, 1, 0, a);
+    case "plane": return new THREE.PlaneGeometry(num(sz[0], 1), num(sz[1], 1));
+    case "capsule": return new THREE.CapsuleGeometry(num(sz[0], 0.3), num(sz[1], 1), 8, 16);
+    default: return null;
+  }
+}
+
+function partMaterial(p) {
+  const c = p.color || "#cccccc";
+  const o = { roughness: num(p.rough, 0.5), metalness: num(p.metal, 0.05), side: THREE.DoubleSide };
+  if (p.opacity != null && +p.opacity < 1) Object.assign(o, { transparent: true, opacity: Math.max(0.05, +p.opacity), depthWrite: false });
+  if (p.emissive) Object.assign(o, { emissive: col(typeof p.emissive === "string" ? p.emissive : c), emissiveIntensity: 0.9 });
+  if (p.shape === "plane" || p.shape === "ring") o.roughness = num(p.rough, 0.8);
+  return std(c, o);
+}
+
+function arrayOffsets(arr) {   // repeat a part in a circle (seats round a stadium) or in a line (rows)
+  if (!arr) return [{ p: [0, 0, 0], ry: 0 }];
+  const n = Math.max(1, Math.min(120, Math.round(num(arr.count, 1)))), out = [];
+  if (arr.radius != null) {
+    const R = num(arr.radius, 1), sweep = Math.max(1, Math.min(360, num(arr.arc, 360))) * DEG, sy = num(arr.squash, 1);
+    for (let i = 0; i < n; i++) {
+      const ang = sweep >= 2 * Math.PI - 1e-3 ? (i / n) * sweep : (n === 1 ? 0 : (i / (n - 1)) * sweep) - sweep / 2;
+      out.push({ p: [Math.sin(ang) * R, 0, Math.cos(ang) * R * sy], ry: arr.face_center === false ? 0 : ang });
+    }
+  } else {
+    const st = vec3(arr.step, [0.3, 0, 0]);
+    for (let i = 0; i < n; i++) out.push({ p: [st[0] * (i - (n - 1) / 2), st[1] * (i - (n - 1) / 2), st[2] * (i - (n - 1) / 2)], ry: 0 });
+  }
+  return out;
+}
+
+function flowPart(p, rnd) {   // particles streaming along a curve from → to (airflow, water, heat, signals…)
+  const from = new THREE.Vector3(...vec3(p.from)), to = new THREE.Vector3(...vec3(p.to, [1, 0, 0]));
+  const mid = from.clone().lerp(to, 0.5); mid.y += num(p.curve, 0.6);
+  const curve = new THREE.QuadraticBezierCurve3(from, mid, to);
+  const n = Math.max(4, Math.min(80, Math.round(num(p.count, 24)))), speed = num(p.speed, 0.6), sz = num((p.size || [])[0], 0.07);
+  const g = new THREE.Group(), dots = [], c = p.color || "#7fd8ff";
+  const geo = new THREE.SphereGeometry(sz, 10, 8), mat = glowMat(c, 0.95);
+  for (let i = 0; i < n; i++) {
+    const m = new THREE.Mesh(geo, mat); g.add(m);
+    dots.push({ m, off: i / n, jitter: [(rnd() - 0.5) * 0.25, (rnd() - 0.5) * 0.25, (rnd() - 0.5) * 0.25] });
+  }
+  if (p.trail !== false) {   // faint guide line so the path reads even in a still frame
+    const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(curve.getPoints(32)),
+      new THREE.LineBasicMaterial({ color: col(c), transparent: true, opacity: 0.35 }));
+    g.add(line);
+  }
+  const update = (t) => {
+    for (const d of dots) {
+      const k = (d.off + t * speed) % 1, pt = curve.getPoint(k);
+      d.m.position.set(pt.x + d.jitter[0], pt.y + d.jitter[1], pt.z + d.jitter[2]);
+      d.m.scale.setScalar(Math.sin(k * Math.PI) * 0.8 + 0.2);
+    }
+  };
+  return { g, update };
+}
+
+function buildModel(def, rnd) {
+  const g = new THREE.Group(), inner = new THREE.Group(); g.add(inner);
+  const ups = [];
+  const geoCache = new Map();
+  for (const p of (def && def.parts) || []) {
+    if (p.shape === "flow") { const f = flowPart(p, rnd); inner.add(f.g); ups.push(f.update); continue; }
+    if (p.shape === "glow") { const s = glowSprite(p.color || "#ffffff", num((p.size || [])[0], 1), num(p.opacity, 0.7)); s.position.set(...vec3(p.pos)); inner.add(s); continue; }
+    const key = JSON.stringify([p.shape, p.size, p.arc, p.open]);
+    if (!geoCache.has(key)) geoCache.set(key, partGeometry(p));
+    const geo = geoCache.get(key); if (!geo) continue;
+    const mat = partMaterial(p), pos = vec3(p.pos), rot = vec3(p.rot).map((v) => v * DEG);
+    for (const o of arrayOffsets(p.array)) {
+      const holder = new THREE.Group(); holder.position.set(pos[0] + o.p[0], pos[1] + o.p[1], pos[2] + o.p[2]); holder.rotation.y = o.ry;
+      const m = new THREE.Mesh(geo, mat); m.rotation.set(rot[0], rot[1], rot[2]); holder.add(m); inner.add(holder);
+      if (p.scale) { const sc = vec3(p.scale, [1, 1, 1]); m.scale.set(sc[0], sc[1], sc[2]); }
+      if (p.anim === "spin") ups.push((t) => { m.rotation.y = rot[1] + t * num(p.speed, 1.5); });
+      if (p.anim === "spin_x") ups.push((t) => { m.rotation.x = rot[0] + t * num(p.speed, 1.5); });
+      if (p.anim === "bob") ups.push((t) => { m.position.y = Math.sin(t * 2.5 + o.ry * 3) * 0.08; });
+      if (p.anim === "pulse") { const b = m.scale.clone(); ups.push((t) => { m.scale.copy(b).multiplyScalar(1 + 0.08 * Math.sin(t * 5)); }); }
+    }
+    if (p.anim === "glow" || p.anim === "blink") {
+      mat.emissive = col(typeof p.emissive === "string" ? p.emissive : p.color || "#ffffff");
+      ups.push((t) => { mat.emissiveIntensity = p.anim === "blink" ? (Math.sin(t * 6) > 0 ? 1.2 : 0.1) : 0.5 + 0.5 * Math.sin(t * 3); });
+    }
+  }
+  // auto-fit: centre the model and scale its biggest side to ~2.4 units, like the built-in objects
+  const box = new THREE.Box3().setFromObject(inner), size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
+  const k = 2.4 / Math.max(0.001, size.x, size.y, size.z);
+  inner.position.set(-c.x * k, -c.y * k, -c.z * k); inner.scale.setScalar(k);
+  return { g, spin: num(def && def.spin, 0), update: (t) => { for (const u of ups) u(t); } };
+}
+
 function placeAnimated(obj, spec, i, D) {
   const holder = new THREE.Group(); holder.add(obj.g);
   // x/y are screen-relative (-1 = left/bottom edge area, 1 = right/top); visible half-width ≈ 3.3 units at z=0
@@ -389,7 +494,8 @@ function placeAnimated(obj, spec, i, D) {
     if (anim === "bob" || anim === "float" || anim === "spin" || anim === "pop_in") y += Math.sin(t * 2.2 + i) * 0.12;
     if (anim === "pulse") s *= 1 + 0.08 * Math.sin(t * 5);
     holder.position.set(x, y, z); holder.scale.setScalar(Math.max(0.0001, s));
-    obj.g.position.set(0, 0, 0); obj.g.scale.setScalar(1); obj.g.rotation.y = ry; obj.g.rotation.z = rz;
+    obj.g.position.set(0, 0, 0); obj.g.scale.setScalar(1); obj.g.rotation.y = ry + num(spec.turn, 0) * DEG; obj.g.rotation.z = rz;
+    holder.rotation.x = num(spec.tilt, 0) * DEG;
     if (obj.update) obj.update(t);
   } };
 }
@@ -432,8 +538,10 @@ export function buildScene(canvas, opts) {
 
   const updaters = [];
   updaters.push(particles(scene, spec.particles || world.particles, rnd));
-  updaters.push(ground(scene, spec.ground || world.ground, { top, bottom }));
-  if (!spec.sky_top) decor(scene, spec.world, rnd);
+  const terrain = new THREE.Group(); scene.add(terrain);   // ground + scenery, moved up to meet a model's base
+  updaters.push(ground(terrain, spec.ground || world.ground, { top, bottom }));
+  if (!spec.sky_top && spec.ground !== "none") decor(terrain, spec.world, rnd);
+  let standOn = null;
   const objs = (spec.objects || []).slice(0, 4);
   if (spec.character) objs.push({ type: "character", ...spec.character });
   scene.add(camera);
@@ -452,10 +560,17 @@ export function buildScene(canvas, opts) {
     let built;
     if (o.type === "character") built = character(o, rnd);
     else if (o.type === "label") built = { g: labelPlane(o.text || o.label, o.color, o.accent) };
+    else if (o.type === "model" && o.def) built = buildModel(o.def, rnd);
     else built = (OBJECTS[o.type] || OBJECTS.crystal)(o.color, o.accent, rnd);
     const placed = placeAnimated(built, o, i, D);
     scene.add(placed.holder); updaters.push(placed.update);
+    if (o.type === "model" && Math.abs(num(o.tilt, 0)) < 25 && !standOn) standOn = placed;
   });
+  if (standOn) {   // side view of a model: the ground meets its base so it stands instead of floating
+    standOn.update(D); standOn.holder.updateMatrixWorld(true);
+    const minY = new THREE.Box3().setFromObject(standOn.holder).min.y;
+    terrain.position.y = minY + 2.6 - 0.02;
+  }
   updaters.push(cameraMove(camera, spec.camera || "dolly_in", D, rnd));
   return (t) => { for (const u of updaters) u(t); renderer.render(scene, camera); };
 }
