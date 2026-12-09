@@ -150,5 +150,19 @@
     },
     "youtube_id": "_D-i6qtzadg",
     "posted_utc": "2026-12-08T17:07Z"
+  },
+  {
+    "date": "2026-12-09",
+    "slot": "usa",
+    "slot_key": "usa@2026-12-09T01:00Z",
+    "release_tag": "20261209-0100-usa",
+    "topic": "Why snow squeaks when you walk on it",
+    "title": "Why Snow Squeaks",
+    "status": "partly_posted",
+    "posted": {
+      "youtube": "https://youtube.com/shorts/dLaBBKIDk8A"
+    },
+    "youtube_id": "dLaBBKIDk8A",
+    "posted_utc": "2026-12-09T02:16Z"
   }
 ]
