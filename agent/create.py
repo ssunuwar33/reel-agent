@@ -12,7 +12,7 @@ import sys
 from . import memory
 from .config import OUT, log
 
-DEMO_TOPIC = {"topic": "Why the sky is blue", "angle": "Sunlight is every colour — so why blue?",
+DEMO_TOPIC = {"topic": "How Qatar cools a stadium in the desert", "angle": "Cool only the air around people, not the building",
               "why_now": "demo", "key_facts": []}
 _STADIUM = [
     {"shape": "plane", "size": [6.2, 3.6], "rot": [-90, 0, 0], "color": "#2f9e44"},
@@ -87,8 +87,12 @@ DEMO_SCRIPT = {
          "transition": "fadewhite", "sfx": "none"},
     ],
     "youtube_title": "How Qatar Cools A Stadium In The Desert 🤔",
-    "youtube_description": "How Qatar's stadiums cool only the air around people instead of the whole building.",
-    "youtube_hashtags": ["science", "engineering", "qatar"],
+    "youtube_description": ("How do you keep a football stadium cool in the middle of the desert? Qatar's World Cup "
+                            "stadiums don't cool the whole building. Small grilles under every seat and big nozzles by the "
+                            "pitch blow cold air only where people are, and the bowl shape of the stadium traps it like "
+                            "cold water in a cup. The idea came from how a car's air-conditioning cools just the people inside."),
+    "youtube_hashtags": ["stadiumcooling", "qatar", "airconditioning", "engineering", "science", "physics",
+                         "howitworks", "worldcup", "facts"],
     "youtube_tags": ["stadium cooling", "qatar stadium", "how it works", "engineering explained"],
     "instagram_caption": "How a stadium stays cool in the desert.",
     "instagram_hashtags": ["science", "engineering", "qatar"],
@@ -197,7 +201,7 @@ def make_reel(demo: bool = False, tag: str = "local", region: dict | None = None
         return out[:limit]
 
     ig_tags = clean(script.get("instagram_hashtags"), 5)      # Instagram hard limit = 5
-    yt_tags = clean(script.get("youtube_hashtags"), 3)
+    yt_tags = clean(script.get("youtube_hashtags"), 10)
     fb_tags = clean(script.get("facebook_hashtags"), 3)
     meta = {
         "release_tag": tag,

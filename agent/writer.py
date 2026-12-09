@@ -21,8 +21,8 @@ SCRIPT_SCHEMA = """{
   "music_mood": "upbeat | chill | epic | mysterious",
   "models": {"short_name": {"parts": [PART, ...], "spin": 0}},
   "youtube_title": "a plain question-style title like 'How Blocks Balance Past A Table's Edge 🤔' or 'Why The Sky Is Blue 🤔': the main keyword in the first 40 characters, title case, ends with one fitting emoji, max 70 characters, no #Shorts",
-  "youtube_description": "ONE short sentence that says what the video shows, with natural search keywords. No CTA, no hashtags, no sources.",
-  "youtube_hashtags": ["EXACTLY 3 hashtags, no # sign, most relevant first"],
+  "youtube_description": "3-5 short sentences (300-600 characters) in a calm, plain tone: line 1 restates the hook as a question or surprising fact; then 2-3 sentences explaining what the video shows and the simple science behind it, using natural search keywords people would type (the topic, the place, the thing); last line one fun related fact. No CTA, no hashtags, no links, no sources.",
+  "youtube_hashtags": ["8-10 hashtags, no # sign, most relevant first: 3 specific to the topic, 2-3 for the subject area (e.g. science, engineering, physics), 1-2 for the place or audience if relevant (e.g. qatar, india), and 1-2 broad discovery tags (e.g. facts, howitworks). No #shorts (added automatically)."],
   "youtube_tags": ["10-15 search keywords/phrases people would type into YouTube search"],
   "instagram_caption": "line 1: scroll-stopping hook under 120 characters (it shows before 'more'). Then 2-4 short lines adding value or a bonus fact. End with a question that invites comments. Line breaks allowed. No hashtags.",
   "instagram_hashtags": ["EXACTLY 3-5 hashtags, no # sign: 1-2 broad (e.g. science) + 2-3 niche/topic-specific. Instagram allows max 5."],
@@ -57,7 +57,8 @@ RUBRIC = """SCORING RUBRIC: score each criterion 1-10 using these anchors.
   knowledge, numbers are correct. 7-8 = correct but one claim could be hedged better.
   1-6 = contains a wrong or invented claim/number (also list it in fact_errors).
 - post_text (titles, descriptions, captions, hashtags): 9-10 = honest, click-worthy, searchable,
-  right hashtag counts. 7-8 = good. 5-6 = bland. 1-4 = misleading or broken.
+  right hashtag counts (YouTube 8-10, Facebook 3), a 3-5 sentence YouTube description with search
+  keywords and no sources. 7-8 = good. 5-6 = bland or too thin. 1-4 = misleading or broken.
 
 FACT ERRORS = only claims that are WRONG, or specific numbers/records/quotes that are neither in
 the research nor well-established common knowledge. Style notes, missing nuance, or wording you
@@ -170,7 +171,7 @@ POST TEXT RULES (titles, descriptions, captions, hashtags):
 - Must match the video honestly. Curiosity yes, false clickbait no.
 - Use words people actually search for. Hashtags must be relevant, no generic spam
   like #fyp #viral #explore.
-- YouTube and Facebook: exactly 3 hashtags and a one-sentence description. Instagram: max 5 hashtags.
+- YouTube: 8-10 hashtags and a 3-5 sentence description (no sources). Facebook: exactly 3 hashtags and a one-sentence description. Instagram: max 5 hashtags.
 {REGION_STYLE}"""
 
 

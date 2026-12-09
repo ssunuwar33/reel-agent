@@ -37,8 +37,6 @@ def post(video_path: str, meta: dict) -> str:
         title = f"{title} #Shorts"
     hashtags = " ".join("#" + h for h in meta["youtube_hashtags"])
     description = meta["youtube_description"]
-    if meta.get("sources"):
-        description += "\n\nSources:\n" + "\n".join(meta["sources"])
     description += "\n\n" + hashtags + " #Shorts"
 
     body = {
