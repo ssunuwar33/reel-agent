@@ -164,5 +164,19 @@
     },
     "youtube_id": "dLaBBKIDk8A",
     "posted_utc": "2026-12-09T02:16Z"
+  },
+  {
+    "date": "2026-12-09",
+    "slot": "south_asia",
+    "slot_key": "south_asia@2026-12-09T14:00Z",
+    "release_tag": "20261209-1400-south_asia",
+    "topic": "Why your phone dies at 30% in the cold",
+    "title": "Why Phones Die In Cold",
+    "status": "partly_posted",
+    "posted": {
+      "youtube": "https://youtube.com/shorts/iyoF-pHRjI4"
+    },
+    "youtube_id": "iyoF-pHRjI4",
+    "posted_utc": "2026-12-09T13:14Z"
   }
 ]
