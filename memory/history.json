@@ -178,5 +178,19 @@
     },
     "youtube_id": "iyoF-pHRjI4",
     "posted_utc": "2026-12-09T13:14Z"
+  },
+  {
+    "date": "2026-12-09",
+    "slot": "gulf",
+    "slot_key": "gulf@2026-12-09T17:00Z",
+    "release_tag": "20261209-1700-gulf",
+    "topic": "How Qatar's stadiums stay cool in the desert: spot cooling",
+    "title": "Cooling a Desert Stadium",
+    "status": "partly_posted",
+    "posted": {
+      "youtube": "https://youtube.com/shorts/mlsiK-VqgZ0"
+    },
+    "youtube_id": "mlsiK-VqgZ0",
+    "posted_utc": "2026-12-09T16:13Z"
   }
 ]
