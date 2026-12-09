@@ -192,5 +192,19 @@
     },
     "youtube_id": "mlsiK-VqgZ0",
     "posted_utc": "2026-12-09T16:13Z"
+  },
+  {
+    "date": "2026-12-09",
+    "slot": "gulf",
+    "slot_key": "gulf@2026-12-09T20:02Z",
+    "release_tag": "20261209-2002-gulf",
+    "topic": "Why the sky is blue",
+    "title": "How Qatar Cools A Stadium In The Desert 🤔",
+    "status": "partly_posted",
+    "posted": {
+      "youtube": "https://youtube.com/shorts/ttiInou0wdc"
+    },
+    "youtube_id": "ttiInou0wdc",
+    "posted_utc": "2026-12-09T20:15Z"
   }
 ]
