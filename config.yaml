@@ -58,6 +58,7 @@ voice:
 
 video:
   renderer: hyperframes            # "hyperframes" (HTML video editing + Three.js 3D) or "ffmpeg" (simple fallback)
+  engine: blender                  # blender = realistic Cycles scenes written by Claude Code (Three.js as backup); threejs = old look
   visual_mode: 3d                  # 3d = every scene is its own animated Three.js world (objects + presenter character)
                                    # mixed = 3D only where the writer asks, stock footage elsewhere; stock = no 3D
   render_scale: 0.667              # 3D is drawn at 720x1280 then sharpened up to 1080x1920 (much faster)
@@ -89,3 +90,13 @@ posting:
   youtube_default_hashtags: [fyp, goviral, viral]   # always added to every YouTube reel, after the topic ones
   disclose_ai: true                # tells YouTube the voice is AI-generated
   instagram_api_version: v25.0      # Meta Graph API version (Instagram + Facebook)
+
+blender:                           # realistic 3D scenes (headless Blender / Cycles)
+  enabled: true
+  polyhaven: true                  # free CC0 sky photos, textures and props from polyhaven.com
+  resolution: [540, 960]           # rendered size, then sharpened up to 1080x1920
+  fps: 15                          # rendered frames per second, smoothed to 30
+  samples: 6                       # Cycles samples (denoised); higher = cleaner but slower
+  smooth: true                     # motion-interpolate 15 → 30 fps
+  time_budget_min: 40              # max Blender time per reel; scenes beyond it use Three.js
+  est_sec_per_frame: 3.0           # used to plan the budget

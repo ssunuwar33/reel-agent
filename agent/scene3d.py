@@ -388,8 +388,57 @@ def join_with_transitions(clip_files: list, durations: list[float], transitions:
     log(f"Joined {len(clip_files)} scenes with transitions: {', '.join(transitions[1:])}")
 
 
+def _blender_pass(script, scenes, lengths, files, workdir, seed) -> list[bool]:
+    """Renders as many scenes as possible in Blender; returns which ones succeeded."""
+    import time
+    from . import blender_scene as bs, director
+    done = [False] * len(scenes)
+    if not script or not bs.available():
+        if V.get("engine", "blender") == "blender":
+            log("Blender not available here → Three.js scenes")
+        return done
+    B = CFG.get("blender", {})
+    t_start, budget = time.time(), float(B.get("time_budget_min", 40)) * 60
+    try:
+        plan = script.get("blender_plan") or director.plan(script, scenes, lengths)
+    except Exception as e:
+        log(f"Director failed ({str(e)[:300]}) → Three.js scenes")
+        return done
+    assets = bs.fetch_assets(plan.get("assets") or {})
+    errors = {}
+    for i in range(len(scenes)):
+        e = bs.check(director.full_code(plan, i), lengths[i], workdir, assets, seed * 100 + i + 1)
+        if e:
+            errors[i] = e
+    if errors:
+        log(f"{len(errors)} Blender scene(s) had errors, asking the director to fix them…")
+        try:
+            plan = director.fix(plan, errors)
+            errors = {i: e for i in errors
+                      if (e := bs.check(director.full_code(plan, i), lengths[i], workdir, assets, seed * 100 + i + 1))}
+        except Exception as e:
+            log(f"Director fix failed ({str(e)[:200]})")
+        for i, e in errors.items():
+            log(f"Scene {i + 1}: Blender still failing ({e[:200]}) → Three.js")
+    (workdir / "blender_scenes.json").write_text(json.dumps(plan, indent=1, ensure_ascii=False), encoding="utf-8")
+    fps = int(B.get("fps", 15))
+    for i in range(len(scenes)):
+        if i in errors:
+            continue
+        left = budget - (time.time() - t_start)
+        need = lengths[i] * fps * float(B.get("est_sec_per_frame", 3.0))
+        if left < need:
+            log(f"Scene {i + 1}: Blender time budget used up → Three.js")
+            continue
+        timeout = int(min(left, max(240, need * 3)))
+        done[i] = bs.render_scene(director.full_code(plan, i), lengths[i], files[i], workdir, assets,
+                                  seed * 100 + i + 1, timeout)
+    log(f"Blender rendered {sum(done)}/{len(scenes)} scenes in {(time.time() - t_start) / 60:.1f} min")
+    return done
+
+
 def build_visual_track(scenes: list[dict], durations: list[float], clips: list, workdir, seed: int = 1,
-                       models: dict | None = None):
+                       models: dict | None = None, script: dict | None = None):
     """Every scene → its own clip (3D world, or stock/gradient as a backup) → one video with transitions.
     Returns (visual_mp4_path, boundaries_in_seconds)."""
     from concurrent.futures import ThreadPoolExecutor
@@ -409,7 +458,13 @@ def build_visual_track(scenes: list[dict], durations: list[float], clips: list, 
             return scenes[i].get("visual_type") == "3d" or bool(scenes[i].get("scene3d")) or not clips[i]
         return False
 
+    blender_done = [False] * len(scenes)
+    if mode != "stock" and V.get("engine", "blender") == "blender":
+        blender_done = _blender_pass(script, scenes, lengths, files, workdir, seed)
+
     def make(i):
+        if blender_done[i]:
+            return "blender"
         if want_3d(i):
             try:
                 render_scene(specs[i], lengths[i], files[i], workdir, seed=seed * 100 + i + 1)

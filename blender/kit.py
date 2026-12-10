@@ -1,0 +1,807 @@
+"""Reel Agent Blender toolkit: short, safe building blocks for Claude-written scene scripts.
+
+A scene script looks like:
+
+    import kit
+    from kit import *            # box, cyl, sphere, mat, sky, ground, camera, flow, ...
+    sky("sunset")
+    ground("sand")
+    st = stadium_bowl = cyl(r=5, h=1.4, hollow=0.6, m=mat("concrete"))
+    ...
+    camera(target=(0, 0, 1), distance="auto", move="orbit")
+
+Everything is in metres, Z is up, times are in SECONDS. The runner calls kit.init(...) before the
+script and kit.finish() + kit.render_frames(...) after it.
+"""
+import math
+import random
+
+import bpy
+from mathutils import Euler, Matrix, Vector
+
+FPS = 15
+DURATION = 4.0
+ASSETS = {"hdri": None, "textures": {}, "models": {}}
+_cam = None
+_labels = []
+_physics = False
+_rng = random.Random(1)
+
+
+# ── setup ────────────────────────────────────────────────────────────────────
+def init(duration=4.0, fps=15, res=(540, 960), samples=6, seed=1, assets=None):
+    global FPS, DURATION, ASSETS, _cam, _labels, _physics, _rng
+    FPS, DURATION = int(fps), float(duration)
+    ASSETS = {"hdri": None, "textures": {}, "models": {}, **(assets or {})}
+    _cam, _labels, _physics, _rng = None, [], False, random.Random(seed)
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    sc = bpy.context.scene
+    sc.render.engine = "CYCLES"
+    sc.cycles.device = "CPU"
+    sc.cycles.samples = int(samples)
+    sc.cycles.use_adaptive_sampling = True
+    sc.cycles.use_denoising = True
+    sc.cycles.max_bounces, sc.cycles.diffuse_bounces, sc.cycles.glossy_bounces = 4, 2, 2
+    sc.cycles.transmission_bounces, sc.cycles.volume_bounces = 4, 0
+    sc.cycles.use_fast_gi = True
+    sc.render.use_persistent_data = True
+    sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = res[0], res[1], 100
+    sc.render.fps = FPS
+    sc.frame_start, sc.frame_end = 1, max(2, round(DURATION * FPS))
+    sc.view_settings.view_transform = "AgX"
+    sc.render.image_settings.file_format = "PNG"
+    sc.render.film_transparent = False
+    sc.world = bpy.data.worlds.new("World")
+    random.seed(seed)
+
+
+def frames(t):
+    """Seconds → frame number."""
+    return 1 + round(max(0.0, float(t)) * FPS)
+
+
+# ── materials ────────────────────────────────────────────────────────────────
+PRESETS = {
+    "concrete": dict(color="#9a9a96", rough=0.85), "asphalt": dict(color="#2b2b2c", rough=0.9),
+    "steel": dict(color="#c9ccd1", rough=0.28, metal=1.0), "aluminium": dict(color="#e3e5e8", rough=0.2, metal=1.0),
+    "chrome": dict(color="#f2f2f2", rough=0.05, metal=1.0), "gold": dict(color="#e6b54a", rough=0.2, metal=1.0),
+    "copper": dict(color="#c8714a", rough=0.25, metal=1.0), "iron": dict(color="#5c5f63", rough=0.6, metal=1.0),
+    "glass": dict(color="#ffffff", rough=0.02, glass=1.0), "water": dict(color="#3d8fb8", rough=0.05, glass=0.9),
+    "ice": dict(color="#d6f1ff", rough=0.1, glass=0.7), "plastic": dict(color="#e63946", rough=0.4),
+    "rubber": dict(color="#1d1d1f", rough=0.9), "wood": dict(color="#9c6b3f", rough=0.6),
+    "grass": dict(color="#3b8a2e", rough=0.9), "sand": dict(color="#d9b77e", rough=0.95),
+    "snow": dict(color="#f4f8fb", rough=0.7), "rock": dict(color="#7d7469", rough=0.9),
+    "brick": dict(color="#a0442c", rough=0.85), "fabric": dict(color="#3a5a8c", rough=0.95),
+    "paper": dict(color="#f5f1e8", rough=0.9), "skin": dict(color="#d9a07a", rough=0.55),
+    "white": dict(color="#f2f2f2", rough=0.5), "black": dict(color="#111111", rough=0.5),
+    "screen": dict(color="#0d1b2a", rough=0.15, emit="#4cc9f0", emit_strength=1.5),
+}
+_mats = {}
+
+
+def _rgb(c):
+    if isinstance(c, (list, tuple)):
+        return tuple(float(x) for x in c[:3])
+    c = str(c).lstrip("#")
+    if len(c) != 6:
+        return (0.8, 0.8, 0.8)
+    srgb = [int(c[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+    return tuple(x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in srgb)   # sRGB → linear
+
+
+def mat(kind="white", color=None, rough=None, metal=None, glass=None, emit=None, emit_strength=None,
+        alpha=None, texture=None):
+    """A material. kind = a preset name (see PRESETS) or a hex colour. texture = a Poly Haven texture key."""
+    base = dict(PRESETS.get(kind, {})) if isinstance(kind, str) and not str(kind).startswith("#") else {}
+    if isinstance(kind, str) and str(kind).startswith("#"):
+        base["color"] = kind
+    for k, v in dict(color=color, rough=rough, metal=metal, glass=glass, emit=emit,
+                     emit_strength=emit_strength, alpha=alpha).items():
+        if v is not None:
+            base[k] = v
+    key = repr(sorted(base.items())) + repr(texture)
+    if key in _mats:
+        return _mats[key]
+    m = bpy.data.materials.new(f"m{len(_mats)}")
+    nt = m.node_tree
+    b = nt.nodes.get("Principled BSDF")
+    b.inputs["Base Color"].default_value = (*_rgb(base.get("color", "#cccccc")), 1)
+    b.inputs["Roughness"].default_value = float(base.get("rough", 0.5))
+    b.inputs["Metallic"].default_value = float(base.get("metal", 0.0))
+    if base.get("glass"):
+        b.inputs["Transmission Weight"].default_value = float(base["glass"])
+        b.inputs["IOR"].default_value = 1.33 if kind == "water" else 1.45
+    if base.get("emit"):
+        b.inputs["Emission Color"].default_value = (*_rgb(base["emit"]), 1)
+        b.inputs["Emission Strength"].default_value = float(base.get("emit_strength", 4))
+    if base.get("alpha") is not None and float(base["alpha"]) < 1:
+        b.inputs["Alpha"].default_value = float(base["alpha"])
+    tex = ASSETS.get("textures", {}).get(texture) if texture else None
+    if tex:
+        coord = nt.nodes.new("ShaderNodeTexCoord")
+        mapn = nt.nodes.new("ShaderNodeMapping")
+        mapn.inputs["Scale"].default_value = (tex.get("scale", 1),) * 3
+        nt.links.new(coord.outputs["UV"], mapn.inputs["Vector"])
+
+        def img(path, colour):
+            n = nt.nodes.new("ShaderNodeTexImage")
+            n.image = bpy.data.images.load(path, check_existing=True)
+            if not colour:
+                n.image.colorspace_settings.name = "Non-Color"
+            nt.links.new(mapn.outputs["Vector"], n.inputs["Vector"])
+            return n
+        if tex.get("diffuse"):
+            nt.links.new(img(tex["diffuse"], True).outputs["Color"], b.inputs["Base Color"])
+        if tex.get("rough"):
+            nt.links.new(img(tex["rough"], False).outputs["Color"], b.inputs["Roughness"])
+        if tex.get("normal"):
+            nm = nt.nodes.new("ShaderNodeNormalMap")
+            nt.links.new(img(tex["normal"], False).outputs["Color"], nm.inputs["Color"])
+            nt.links.new(nm.outputs["Normal"], b.inputs["Normal"])
+    _mats[key] = m
+    return m
+
+
+def glow(obj, color="#7fd8ff", strength=6, pulse=0.0):
+    """Makes an object shine (its own copy of the material). pulse = flashes per second (0 = steady)."""
+    m = mat(color, emit=color, emit_strength=strength).copy()
+    _assign(obj, m)
+    if pulse:
+        inp = m.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"]
+        step = max(1, round(FPS / (pulse * 4)))
+        for f in range(1, frames(DURATION) + 1, step):
+            inp.default_value = strength * (0.35 + 0.65 * (0.5 + 0.5 * math.sin((f / FPS) * pulse * 2 * math.pi)))
+            inp.keyframe_insert("default_value", frame=f)
+    return obj
+
+
+def _assign(obj, m):
+    if obj is None or m is None:
+        return
+    objs = [obj] + [c for c in obj.children_recursive] if obj.type == "EMPTY" else [obj]
+    for o in objs:
+        if getattr(o, "data", None) is not None and hasattr(o.data, "materials"):
+            o.data.materials.clear()
+            o.data.materials.append(m)
+
+
+# ── lighting & world ─────────────────────────────────────────────────────────
+def sky(kind="day", strength=1.0, sun_angle=None, turn=0.0, hdri=True):
+    """kind: day | sunset | sunrise | overcast | night | studio | space | indoor.
+    Uses the real sky photo from Poly Haven when one was fetched for this scene (hdri=True)."""
+    w = bpy.context.scene.world
+    nt = w.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputWorld")
+    bg = nt.nodes.new("ShaderNodeBackground")
+    nt.links.new(bg.outputs[0], out.inputs[0])
+    elev = {"day": 40, "sunset": 4, "sunrise": 6, "overcast": 50, "night": -10, "studio": 50, "space": 25,
+            "indoor": 60}.get(kind, 40) if sun_angle is None else sun_angle
+    hdr = ASSETS.get("hdri") if hdri and kind not in ("space", "studio") else None
+    if hdr:
+        env = nt.nodes.new("ShaderNodeTexEnvironment")
+        env.image = bpy.data.images.load(hdr, check_existing=True)
+        mp = nt.nodes.new("ShaderNodeMapping")
+        mp.inputs["Rotation"].default_value = (0, 0, math.radians(turn))
+        tc = nt.nodes.new("ShaderNodeTexCoord")
+        nt.links.new(tc.outputs["Generated"], mp.inputs["Vector"])
+        nt.links.new(mp.outputs["Vector"], env.inputs["Vector"])
+        nt.links.new(env.outputs["Color"], bg.inputs["Color"])
+        bg.inputs["Strength"].default_value = 1.0 * strength
+        if kind in ("day", "sunset", "sunrise"):
+            _sun(elev, turn + 30, 2.0 if kind == "day" else 1.2, "#fff1dc" if kind == "day" else "#ffb36b")
+    elif kind in ("day", "sunset", "sunrise", "overcast"):
+        s = nt.nodes.new("ShaderNodeTexSky")
+        try:
+            s.sky_type = "MULTIPLE_SCATTERING"
+        except TypeError:
+            pass
+        s.sun_disc = False
+        s.sun_elevation = math.radians(max(1, elev))
+        s.sun_rotation = math.radians(turn + 30)
+        nt.links.new(s.outputs[0], bg.inputs["Color"])
+        bg.inputs["Strength"].default_value = {"day": 0.3, "overcast": 0.45}.get(kind, 0.5) * strength
+        if kind != "overcast":
+            _sun(elev, turn + 30, 4.0 if kind == "day" else 4.5, "#fff1dc" if kind == "day" else "#ffb070")
+    elif kind == "night":
+        bg.inputs["Color"].default_value = (*_rgb("#0b1530"), 1)
+        bg.inputs["Strength"].default_value = 0.6 * strength
+        _sun(35, turn + 200, 0.25, "#9fb6ff")
+    elif kind == "space":
+        bg.inputs["Color"].default_value = (*_rgb("#02030a"), 1)
+        bg.inputs["Strength"].default_value = 1.0
+        _sun(20, turn + 40, 4.0, "#ffffff")
+        stars(400)
+    else:   # studio / indoor: soft neutral backdrop with key, fill and rim lights
+        bg.inputs["Color"].default_value = (*_rgb("#d9dde3" if kind == "studio" else "#efe6da"), 1)
+        bg.inputs["Strength"].default_value = 0.35 * strength
+        area((4, -5, 6), 900, "#fff4e6", 4)
+        area((-6, -3, 3), 300, "#e6f0ff", 4)
+        area((0, 6, 5), 500, "#ffffff", 3)
+
+
+def _sun(elev_deg, azim_deg, energy, color):
+    d = bpy.data.lights.new("Sun", "SUN")
+    d.energy, d.color, d.angle = energy, _rgb(color), math.radians(1.5)
+    o = bpy.data.objects.new("Sun", d)
+    bpy.context.scene.collection.objects.link(o)
+    o.rotation_euler = Euler((math.radians(90 - elev_deg), 0, math.radians(azim_deg)))
+    return o
+
+
+def area(loc, power=500, color="#ffffff", size=3):
+    d = bpy.data.lights.new("Area", "AREA")
+    d.energy, d.color, d.size = power, _rgb(color), size
+    o = bpy.data.objects.new("Area", d)
+    bpy.context.scene.collection.objects.link(o)
+    o.location = loc
+    _look_at(o, (0, 0, 0.5))
+    return o
+
+
+def point_light(loc, power=200, color="#ffffff", radius=0.2):
+    d = bpy.data.lights.new("Point", "POINT")
+    d.energy, d.color, d.shadow_soft_size = power, _rgb(color), radius
+    o = bpy.data.objects.new("Point", d)
+    bpy.context.scene.collection.objects.link(o)
+    o.location = loc
+    return o
+
+
+def stars(n=400, radius=80):
+    m = mat("#ffffff", emit="#ffffff", emit_strength=20)
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=0.08)
+    proto = bpy.context.object
+    _assign(proto, m)
+    for _ in range(n):
+        o = proto.copy()
+        bpy.context.scene.collection.objects.link(o)
+        v = Vector((_rng.uniform(-1, 1), _rng.uniform(-1, 1), _rng.uniform(-0.2, 1))).normalized() * radius
+        o.location = v
+        o.scale = (_rng.uniform(0.5, 2),) * 3
+    proto.hide_render = True
+
+
+def ground(kind="sand", size=400, color=None, texture=None, z=0.0):
+    """kind: sand | grass | concrete | asphalt | snow | water | rock | floor | studio | none."""
+    if kind in (None, "none"):
+        return None
+    if kind == "studio":   # seamless curved backdrop
+        bpy.ops.mesh.primitive_plane_add(size=1)
+        o = bpy.context.object
+        o.scale = (40, 30, 1)
+        o.location = (0, 0, z)
+        bev = o.modifiers.new("curve", "SIMPLE_DEFORM")
+        _assign(o, mat("#e9ecef", rough=0.8))
+        bpy.ops.mesh.primitive_plane_add(size=1, location=(0, 15, 10 + z), rotation=(math.radians(90), 0, 0))
+        wall = bpy.context.object
+        wall.scale = (40, 20, 1)
+        _assign(wall, mat("#e9ecef", rough=0.8))
+        o.modifiers.remove(bev)
+        return o
+    bpy.ops.mesh.primitive_plane_add(size=size, location=(0, 0, z))
+    o = bpy.context.object
+    preset = {"floor": "concrete"}.get(kind, kind)
+    if kind == "water":
+        m = mat("water", color=color or "#2f7fa8")
+        nt = m.node_tree
+        noise = nt.nodes.new("ShaderNodeTexNoise")
+        noise.inputs["Scale"].default_value = 6
+        bump = nt.nodes.new("ShaderNodeBump")
+        bump.inputs["Strength"].default_value = 0.25
+        nt.links.new(noise.outputs["Fac"], bump.inputs["Height"])
+        nt.links.new(bump.outputs["Normal"], nt.nodes["Principled BSDF"].inputs["Normal"])
+        _assign(o, m)
+    else:
+        _assign(o, mat(preset, color=color, texture=texture))
+    return o
+
+
+# ── shapes ───────────────────────────────────────────────────────────────────
+def _place(o, loc, rot, m, smooth=True):
+    o.location = loc
+    o.rotation_euler = Euler([math.radians(a) for a in rot])
+    if m is not None:
+        _assign(o, m)
+    if smooth and o.type == "MESH":
+        for p in o.data.polygons:
+            p.use_smooth = True
+    return o
+
+
+def box(size=(1, 1, 1), loc=(0, 0, 0), rot=(0, 0, 0), m=None, bevel=0.02):
+    """A box. size = (x, y, z) in metres; loc = centre."""
+    if isinstance(size, (int, float)):
+        size = (size, size, size)
+    bpy.ops.mesh.primitive_cube_add(size=1)
+    o = bpy.context.object
+    o.scale = size
+    bpy.ops.object.transform_apply(scale=True)
+    if bevel:
+        mod = o.modifiers.new("bevel", "BEVEL")
+        mod.width, mod.segments, mod.limit_method = min(bevel, min(size) * 0.45), 3, "ANGLE"
+    return _place(o, loc, rot, m, smooth=bool(bevel))
+
+
+def cyl(r=0.5, h=1.0, loc=(0, 0, 0), rot=(0, 0, 0), m=None, r_top=None, hollow=0.0, verts=64, arc=360,
+        hole=None):
+    """Cylinder standing on Z (loc = centre). r_top makes a cone/frustum. hollow = wall thickness (makes a
+    tube/ring). hole = (inner radius at bottom, inner radius at top) cuts a custom hole, e.g. a sloped
+    stadium stand or a bowl: cyl(r=9, h=1.6, hole=(6, 8)). arc < 360 cuts a slice away (cutaway view)."""
+    rt = r if r_top is None else r_top
+    if rt == r:
+        bpy.ops.mesh.primitive_cylinder_add(radius=r, depth=h, vertices=verts)
+    else:
+        bpy.ops.mesh.primitive_cone_add(radius1=r, radius2=rt, depth=h, vertices=verts)
+    o = bpy.context.object
+    if hole:
+        _hole(o, hole[0], hole[1], h, verts)
+    elif hollow:
+        _hollow(o, r, rt, h, hollow, verts)
+    if arc < 360:
+        _cut_slice(o, max(r, rt) * 1.5, h * 1.5, arc)
+    o2 = _place(o, loc, rot, m)
+    _auto_smooth(o2)
+    return o2
+
+
+def _hollow(o, r, rt, h, wall, verts):
+    bpy.ops.mesh.primitive_cone_add(radius1=max(0.01, r - wall), radius2=max(0.01, rt - wall), depth=h * 1.2,
+                                    vertices=verts, location=o.location)
+    inner = bpy.context.object
+    mod = o.modifiers.new("hollow", "BOOLEAN")
+    mod.object, mod.operation = inner, "DIFFERENCE"
+    bpy.context.view_layer.objects.active = o
+    bpy.ops.object.modifier_apply(modifier=mod.name)
+    bpy.data.objects.remove(inner, do_unlink=True)
+
+
+def _hole(o, rb, rtop, h, verts):
+    """Cuts a hole whose radius goes from rb (bottom) to rtop (top), extended past both caps."""
+    ext = h * 0.1
+    k = (rtop - rb) / h
+    bpy.ops.mesh.primitive_cone_add(radius1=max(0.01, rb - k * ext), radius2=max(0.01, rtop + k * ext),
+                                    depth=h + 2 * ext, vertices=verts, location=o.location)
+    inner = bpy.context.object
+    mod = o.modifiers.new("hole", "BOOLEAN")
+    mod.object, mod.operation = inner, "DIFFERENCE"
+    bpy.context.view_layer.objects.active = o
+    bpy.ops.object.modifier_apply(modifier=mod.name)
+    bpy.data.objects.remove(inner, do_unlink=True)
+
+
+def _cut_slice(o, R, h, arc):
+    """Removes a pie slice of (360 - arc) degrees, facing -Y (towards the default camera side)."""
+    gap = math.radians(360 - arc)
+    pts = [(0, 0)]
+    for i in range(17):
+        a = -math.pi / 2 - gap / 2 + gap * i / 16
+        pts.append((math.cos(a) * R * 1.2, math.sin(a) * R * 1.2))
+    mesh = bpy.data.meshes.new("cut")
+    vs = [(x, y, -h) for x, y in pts] + [(x, y, h) for x, y in pts]
+    n = len(pts)
+    faces = [list(range(n))[::-1], list(range(n, 2 * n))] + [[i, (i + 1) % n, (i + 1) % n + n, i + n] for i in range(n)]
+    mesh.from_pydata(vs, [], faces)
+    cutter = bpy.data.objects.new("cut", mesh)
+    bpy.context.scene.collection.objects.link(cutter)
+    cutter.location = o.location
+    mod = o.modifiers.new("cut", "BOOLEAN")
+    mod.object, mod.operation = cutter, "DIFFERENCE"
+    bpy.context.view_layer.objects.active = o
+    bpy.ops.object.modifier_apply(modifier=mod.name)
+    bpy.data.objects.remove(cutter, do_unlink=True)
+
+
+def _auto_smooth(o):
+    try:
+        bpy.context.view_layer.objects.active = o
+        bpy.ops.object.shade_auto_smooth(angle=math.radians(40))
+    except Exception:
+        pass
+
+
+def sphere(r=0.5, loc=(0, 0, 0), m=None, scale=(1, 1, 1), half=False):
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=r, segments=48, ring_count=24)
+    o = bpy.context.object
+    o.scale = scale
+    if half:
+        _cut_box(o, (0, 0, -r), (r * 3, r * 3, r * 2))
+    return _place(o, loc, (0, 0, 0), m)
+
+
+def _cut_box(o, centre, size):
+    bpy.ops.mesh.primitive_cube_add(size=1, location=Vector(o.location) + Vector(centre))
+    c = bpy.context.object
+    c.scale = size
+    mod = o.modifiers.new("cut", "BOOLEAN")
+    mod.object, mod.operation = c, "DIFFERENCE"
+    bpy.context.view_layer.objects.active = o
+    bpy.ops.object.modifier_apply(modifier=mod.name)
+    bpy.data.objects.remove(c, do_unlink=True)
+
+
+def cone(r=0.5, h=1.0, loc=(0, 0, 0), rot=(0, 0, 0), m=None):
+    return cyl(r=r, h=h, loc=loc, rot=rot, m=m, r_top=0.0001)
+
+
+def torus(R=1.0, r=0.15, loc=(0, 0, 0), rot=(0, 0, 0), m=None, scale=(1, 1, 1)):
+    bpy.ops.mesh.primitive_torus_add(major_radius=R, minor_radius=r, major_segments=96, minor_segments=16)
+    o = bpy.context.object
+    o.scale = scale
+    return _place(o, loc, rot, m)
+
+
+def plane(size=(1, 1), loc=(0, 0, 0), rot=(0, 0, 0), m=None):
+    if isinstance(size, (int, float)):
+        size = (size, size)
+    bpy.ops.mesh.primitive_plane_add(size=1)
+    o = bpy.context.object
+    o.scale = (size[0], size[1], 1)
+    return _place(o, loc, rot, m, smooth=False)
+
+
+def tube(points, radius=0.05, m=None, closed=False):
+    """A pipe/cable/wire through a list of (x, y, z) points."""
+    cu = bpy.data.curves.new("tube", "CURVE")
+    cu.dimensions, cu.bevel_depth, cu.bevel_resolution = "3D", radius, 4
+    sp = cu.splines.new("BEZIER")
+    sp.bezier_points.add(len(points) - 1)
+    for bp, p in zip(sp.bezier_points, points):
+        bp.co = p
+        bp.handle_left_type = bp.handle_right_type = "AUTO"
+    sp.use_cyclic_u = closed
+    o = bpy.data.objects.new("tube", cu)
+    bpy.context.scene.collection.objects.link(o)
+    if m is not None:
+        cu.materials.append(m)
+    return o
+
+
+def text(body, size=0.6, loc=(0, 0, 0), rot=(90, 0, 0), m=None, depth=0.05, face_camera=True):
+    """3D text (centred). With face_camera it always turns to the camera."""
+    cu = bpy.data.curves.new("txt", "FONT")
+    cu.body, cu.size, cu.extrude, cu.align_x, cu.align_y = str(body)[:40], size, depth, "CENTER", "CENTER"
+    o = bpy.data.objects.new("txt", cu)
+    bpy.context.scene.collection.objects.link(o)
+    o.location, o.rotation_euler = loc, Euler([math.radians(a) for a in rot])
+    cu.materials.append(m or mat("#ffffff", emit="#ffffff", emit_strength=2))
+    if face_camera:
+        _labels.append(o)
+    return o
+
+
+def arrow(start, end, color="#ffd60a", thickness=0.08, m=None):
+    """A solid 3D arrow from start to end."""
+    a, b = Vector(start), Vector(end)
+    d = b - a
+    L = d.length
+    if L < 1e-4:
+        return None
+    m = m or mat(color, emit=color, emit_strength=1.5)
+    head = min(L * 0.35, thickness * 6)
+    shaft = cyl(r=thickness, h=L - head, m=m, verts=24)
+    tip = cyl(r=thickness * 2.6, h=head, m=m, r_top=0.0001, verts=24)
+    shaft.location = (0, 0, (L - head) / 2)
+    tip.location = (0, 0, L - head / 2)
+    g = group("arrow", shaft, tip)
+    g.location = a
+    g.rotation_euler = d.to_track_quat("Z", "Y").to_euler()
+    return g
+
+
+def group(name="group", *objs):
+    """Parents objects to one handle you can move/rotate/scale/animate together."""
+    e = bpy.data.objects.new(name, None)
+    bpy.context.scene.collection.objects.link(e)
+    for o in objs:
+        if o is not None:
+            o.parent = e
+    return e
+
+
+def copy(o, loc=None, rot=None, scale=None):
+    c = o.copy()
+    if o.data is not None:
+        c.data = o.data   # linked: cheap
+    bpy.context.scene.collection.objects.link(c)
+    if loc is not None:
+        c.location = loc
+    if rot is not None:
+        c.rotation_euler = Euler([math.radians(a) for a in rot])
+    if scale is not None:
+        c.scale = scale
+    return c
+
+
+def ring_of(o, count=24, radius=3.0, z=None, squash=1.0, face_center=True, start=0.0, arc=360.0):
+    """Repeats an object around a circle/oval (seats in a stadium, bolts on a wheel, fan blades)."""
+    out = []
+    n = max(1, min(400, int(count)))
+    for i in range(n):
+        a = math.radians(start + (arc * i / n if arc >= 360 else arc * i / max(1, n - 1)))
+        loc = (math.cos(a) * radius, math.sin(a) * radius * squash, o.location.z if z is None else z)
+        c = o if i == 0 else copy(o)
+        c.location = loc
+        if face_center:
+            c.rotation_euler.z = a + math.pi / 2
+        out.append(c)
+    return out
+
+
+def row_of(o, count=10, step=(0.5, 0, 0)):
+    """Repeats an object in a straight line."""
+    out = []
+    base = Vector(o.location)
+    for i in range(max(1, min(400, int(count)))):
+        c = o if i == 0 else copy(o)
+        c.location = base + Vector(step) * i
+        out.append(c)
+    return out
+
+
+def model(name, loc=(0, 0, 0), rot=(0, 0, 0), size=1.0):
+    """Imports a real 3D model fetched from Poly Haven for this scene (see the scene's "assets").
+    size = its largest side in metres. Returns a handle, or None if it wasn't available."""
+    path = ASSETS.get("models", {}).get(name)
+    if not path:
+        return None
+    before = set(bpy.data.objects)
+    try:
+        if path.endswith(".blend"):
+            with bpy.data.libraries.load(path) as (src, dst):
+                dst.objects = src.objects
+            for o in dst.objects:
+                if o is not None:
+                    bpy.context.scene.collection.objects.link(o)
+        else:
+            bpy.ops.import_scene.gltf(filepath=path)
+    except Exception:
+        return None
+    new = [o for o in bpy.data.objects if o not in before and o.parent is None]
+    g = group(name, *new)
+    bpy.context.view_layer.update()
+    lo, hi = _bounds([o for o in bpy.data.objects if o not in before])
+    big = max(hi - lo) or 1
+    for o in new:
+        o.location -= Vector(((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, lo.z))
+    g.scale = (size / big,) * 3
+    g.location = loc
+    g.rotation_euler = Euler([math.radians(a) for a in rot])
+    return g
+
+
+# ── motion ───────────────────────────────────────────────────────────────────
+def key(o, t, loc=None, rot=None, scale=None, ease=True):
+    """Keyframe at time t (s). rot in degrees."""
+    f = frames(t)
+    if loc is not None:
+        o.location = loc
+        o.keyframe_insert("location", frame=f)
+    if rot is not None:
+        o.rotation_euler = Euler([math.radians(a) for a in rot])
+        o.keyframe_insert("rotation_euler", frame=f)
+    if scale is not None:
+        o.scale = scale if isinstance(scale, (list, tuple)) else (scale,) * 3
+        o.keyframe_insert("scale", frame=f)
+    if not ease:
+        _linear(o)
+
+
+def _linear(o):
+    ad = o.animation_data
+    if not ad or not ad.action:
+        return
+    fcurves = getattr(ad.action, "fcurves", None)
+    if fcurves is None:   # Blender 5 layered actions
+        fcurves = [fc for layer in ad.action.layers for strip in layer.strips
+                   for bag in strip.channelbags for fc in bag.fcurves]
+    for fc in fcurves:
+        for kp in fc.keyframe_points:
+            kp.interpolation = "LINEAR"
+
+
+def pop_in(o, t=0.0, dur=0.5):
+    """Grows from nothing with a little bounce."""
+    s = Vector(o.scale)
+    key(o, t, scale=(0.001,) * 3)
+    key(o, t + dur * 0.7, scale=tuple(s * 1.08))
+    key(o, t + dur, scale=tuple(s))
+
+
+def move(o, to, t0=0.0, t1=1.0, frm=None):
+    key(o, t0, loc=tuple(frm) if frm else tuple(o.location))
+    key(o, t1, loc=tuple(to))
+
+
+def spin(o, rate=90.0, axis="z", t0=0.0, t1=None):
+    """Turns steadily (degrees per second)."""
+    t1 = DURATION if t1 is None else t1
+    i = "xyz".index(axis)
+    r0 = [math.degrees(a) for a in o.rotation_euler]
+    r1 = list(r0)
+    r1[i] += rate * (t1 - t0)
+    key(o, t0, rot=r0, ease=False)
+    key(o, t1, rot=r1, ease=False)
+
+
+def bob(o, height=0.15, period=2.0):
+    base = Vector(o.location)
+    t = 0.0
+    while t <= DURATION + 0.01:
+        key(o, t, loc=tuple(base + Vector((0, 0, height * math.sin(t / period * 2 * math.pi)))))
+        t += period / 4
+
+
+def physics(o, active=True, mass=1.0, shape="BOX", bounce=0.1, friction=0.6):
+    """Real rigid-body physics: active objects fall/tip/collide; passive ones (floor, table) stay put."""
+    global _physics
+    sc = bpy.context.scene
+    if sc.rigidbody_world is None:
+        bpy.ops.rigidbody.world_add()
+        sc.rigidbody_world.point_cache.frame_start = 1
+        sc.rigidbody_world.point_cache.frame_end = frames(DURATION) + 1
+    bpy.context.view_layer.objects.active = o
+    o.select_set(True)
+    bpy.ops.rigidbody.object_add(type="ACTIVE" if active else "PASSIVE")
+    rb = o.rigid_body
+    rb.mass, rb.collision_shape, rb.restitution, rb.friction = mass, shape, bounce, friction
+    _physics = True
+    return o
+
+
+def flow(start, end, color="#7fd8ff", count=24, speed=0.6, curve=0.5, size=0.1, spread=0.15, t0=0.0):
+    """Glowing particles streaming along a curve: air, water, heat, electricity, signals, blood…"""
+    a, b = Vector(start), Vector(end)
+    mid = (a + b) / 2 + Vector((0, 0, curve))
+    m = mat(color, emit=color, emit_strength=14)
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=size, segments=12, ring_count=8)
+    proto = bpy.context.object
+    _assign(proto, m)
+    n = max(3, min(120, int(count)))
+    nf = frames(DURATION)
+    step = 1
+    for i in range(n):
+        o = proto if i == 0 else copy(proto)
+        off = i / n
+        jit = Vector((_rng.uniform(-1, 1), _rng.uniform(-1, 1), _rng.uniform(-1, 1))) * spread
+        for f in range(1, nf + 1, step):
+            t = (f - 1) / FPS
+            if t < t0:
+                o.location = a + jit
+                o.scale = (0.001,) * 3
+            else:
+                k = (off + (t - t0) * speed) % 1.0
+                p = (1 - k) ** 2 * a + 2 * (1 - k) * k * mid + k ** 2 * b
+                o.location = p + jit
+                s = 0.25 + 0.75 * math.sin(k * math.pi)
+                o.scale = (s, s, s)
+            o.keyframe_insert("location", frame=f)
+            o.keyframe_insert("scale", frame=f)
+    return proto
+
+
+# ── camera ───────────────────────────────────────────────────────────────────
+def _look_at(o, target):
+    d = Vector(target) - Vector(o.location)
+    o.rotation_euler = d.to_track_quat("-Z", "Y").to_euler()
+
+
+def _bounds(objs):
+    lo, hi = Vector((1e9,) * 3), Vector((-1e9,) * 3)
+    for o in objs:
+        if o.type not in ("MESH", "CURVE", "FONT"):
+            continue
+        for c in o.bound_box:
+            w = o.matrix_world @ Vector(c)
+            lo = Vector(map(min, lo, w))
+            hi = Vector(map(max, hi, w))
+    if lo.x > hi.x:
+        return Vector((-1, -1, 0)), Vector((1, 1, 2))
+    return lo, hi
+
+
+def camera(target=(0, 0, 1), distance="auto", height=0.18, move="orbit", angle=-60.0, sweep=35.0,
+           lens=30, subject=None):
+    """Adds the camera and its move. target = what it looks at; distance "auto" frames everything (or
+    `subject`, a list of objects). height = 0 (eye level) … 1 (overhead). move: orbit | dolly_in |
+    dolly_out | pan_left | pan_right | crane_up | crane_down | static | push_orbit.
+    angle = where the camera starts around the subject (degrees, -90 = front)."""
+    global _cam
+    sc = bpy.context.scene
+    cd = bpy.data.cameras.new("Cam")
+    cd.lens, cd.sensor_fit = lens, "VERTICAL"
+    cd.shift_y = -0.1            # keep the subject above the captions
+    cd.clip_end = 2000
+    _cam = bpy.data.objects.new("Cam", cd)
+    sc.collection.objects.link(_cam)
+    sc.camera = _cam
+    bpy.context.view_layer.update()
+    objs = subject or [o for o in sc.objects if o.type in ("MESH", "CURVE", "FONT") and o.dimensions.length < 150
+                       and not o.hide_render]
+    lo, hi = _bounds(objs)
+    centre = Vector(target) if target is not None else (lo + hi) / 2
+    radius = max(0.5, (hi - lo).length / 2)
+    if distance == "auto":
+        hfov = 2 * math.atan(cd.sensor_height * (sc.render.resolution_x / sc.render.resolution_y) / 2 / lens)
+        distance = radius / math.sin(hfov / 2) * 0.95
+    distance = float(distance)
+    tgt = bpy.data.objects.new("CamTarget", None)
+    sc.collection.objects.link(tgt)
+    tgt.location = centre
+    c = _cam.constraints.new("TRACK_TO")
+    c.target, c.track_axis, c.up_axis = tgt, "TRACK_NEGATIVE_Z", "UP_Y"
+    el = math.radians(5 + 80 * max(0.0, min(1.0, height)))
+
+    def pos(az, dist, elev):
+        a = math.radians(az)
+        return centre + Vector((math.cos(a) * math.cos(elev), math.sin(a) * math.cos(elev), math.sin(elev))) * dist
+
+    D = DURATION
+    plan = {
+        "orbit": [(0, angle, distance, el), (D, angle + sweep, distance, el)],
+        "push_orbit": [(0, angle, distance * 1.15, el), (D, angle + sweep, distance * 0.85, el)],
+        "dolly_in": [(0, angle, distance * 1.25, el), (D, angle + 5, distance * 0.8, el)],
+        "dolly_out": [(0, angle, distance * 0.8, el), (D, angle - 5, distance * 1.2, el)],
+        "pan_left": [(0, angle + sweep / 2, distance, el), (D, angle - sweep / 2, distance, el)],
+        "pan_right": [(0, angle - sweep / 2, distance, el), (D, angle + sweep / 2, distance, el)],
+        "crane_up": [(0, angle, distance, el * 0.4), (D, angle + 8, distance, min(1.4, el * 1.6 + 0.2))],
+        "crane_down": [(0, angle, distance, min(1.4, el * 1.6 + 0.2)), (D, angle - 8, distance, el * 0.5)],
+        "static": [(0, angle, distance, el), (D, angle + 2, distance * 0.98, el)],
+    }.get(move, None) or [(0, angle, distance, el), (D, angle + sweep, distance, el)]
+    for t, az, dist, e in plan:
+        key(_cam, t, loc=tuple(pos(az, dist, e)))
+    return _cam
+
+
+# ── finish & render (called by the runner) ───────────────────────────────────
+def finish():
+    sc = bpy.context.scene
+    if _cam is None:
+        camera()
+    for o in _labels:
+        c = o.constraints.new("TRACK_TO")
+        c.target, c.track_axis, c.up_axis = _cam, "TRACK_Z", "UP_Y"
+    _fit_labels(sc)
+    if _physics and sc.rigidbody_world is not None:
+        try:
+            bpy.ops.ptcache.bake_all(bake=True)
+        except Exception:
+            pass
+    sc.frame_end = max(2, round(DURATION * FPS))
+
+
+def _fit_labels(sc):
+    """Shrinks any label wider than ~75% of the view (checked at the closest camera moment)."""
+    if not _labels or _cam is None:
+        return
+    cd = _cam.data
+    aspect = sc.render.resolution_x / sc.render.resolution_y
+    half_w = math.tan(math.atan(cd.sensor_height / 2 / cd.lens)) * aspect
+    for o in _labels:
+        widest = 0.0
+        for f in (sc.frame_start, (sc.frame_start + sc.frame_end) // 2, sc.frame_end):
+            sc.frame_set(f)
+            dist = max(0.1, (_cam.matrix_world.translation - o.matrix_world.translation).length)
+            widest = max(widest, o.dimensions.x / (2 * dist * half_w))
+        if widest > 0.75:
+            k = 0.75 / widest
+            o.scale = tuple(v * k for v in o.scale)
+            ad = o.animation_data
+            if ad and ad.action:   # scale keyframes from pop_in: shrink them too
+                fcs = getattr(ad.action, "fcurves", None)
+                if fcs is None:
+                    fcs = [fc for layer in ad.action.layers for strip in layer.strips
+                           for bag in strip.channelbags for fc in bag.fcurves]
+                for fc in fcs:
+                    if fc.data_path == "scale":
+                        for kp in fc.keyframe_points:
+                            kp.co.y *= k
+                            kp.handle_left.y *= k
+                            kp.handle_right.y *= k
+    sc.frame_set(sc.frame_start)
+
+
+def render_frames(out_dir):
+    sc = bpy.context.scene
+    sc.render.filepath = str(out_dir).rstrip("/") + "/f_"
+    bpy.ops.render.render(animation=True)
