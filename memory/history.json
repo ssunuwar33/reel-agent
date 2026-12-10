@@ -234,5 +234,19 @@
     },
     "youtube_id": "QCVs7fzAzoA",
     "posted_utc": "2026-12-10T16:17Z"
+  },
+  {
+    "date": "2026-12-10",
+    "slot": "europe",
+    "slot_key": "europe@2026-12-10T19:00Z",
+    "release_tag": "20261210-1900-europe",
+    "topic": "Why meteor showers are best after midnight (Geminids this weekend)",
+    "title": "Why Meteors Peak After Midnight",
+    "status": "partly_posted",
+    "posted": {
+      "youtube": "https://youtube.com/shorts/HMwLQk4cYWU"
+    },
+    "youtube_id": "HMwLQk4cYWU",
+    "posted_utc": "2026-12-10T18:16Z"
   }
 ]
