@@ -3,6 +3,11 @@ import json
 
 from .config import log
 from .llm import ask_json
+try:
+    from .llm import set_step
+except ImportError:          # older llm.py without token tracking
+    def set_step(_name):
+        pass
 
 HEADER = "from kit import *\nimport kit, math, random\nfrom mathutils import Vector\n"
 
@@ -93,6 +98,7 @@ OBJECT DESIGNS FROM THE WRITER (hints only; rebuild them properly in Blender):
 {json.dumps(script.get('models') or {}, ensure_ascii=False)[:5000]}
 
 Write the Blender scenes now. Exactly {len(scenes)} entries in "scenes"."""
+    set_step("director")
     out = ask_json(DIRECTOR_SYSTEM, prompt, max_tokens=20000)
     sc = out.get("scenes") or []
     if not isinstance(sc, list) or len(sc) != len(scenes):
@@ -115,6 +121,7 @@ FAILING SCENES:
 {json.dumps(items, ensure_ascii=False)[:14000]}
 
 OUTPUT JSON ONLY: {{"shared": "fixed shared code (or the same)", "scenes": [{{"scene": n, "code": "..."}}]}}"""
+    set_step("director-fix")
     out = ask_json(DIRECTOR_SYSTEM, prompt, max_tokens=16000)
     new = dict(plan_)
     new["scenes"] = [dict(s) for s in plan_["scenes"]]
