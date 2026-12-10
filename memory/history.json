@@ -220,5 +220,19 @@
     },
     "youtube_id": "UxqM4yelWW0",
     "posted_utc": "2026-12-10T13:17Z"
+  },
+  {
+    "date": "2026-12-10",
+    "slot": "gulf",
+    "slot_key": "gulf@2026-12-10T17:00Z",
+    "release_tag": "20261210-1700-gulf",
+    "topic": "How pearl divers held their breath: the diving reflex",
+    "title": "The Body's Dive Mode",
+    "status": "partly_posted",
+    "posted": {
+      "youtube": "https://youtube.com/shorts/QCVs7fzAzoA"
+    },
+    "youtube_id": "QCVs7fzAzoA",
+    "posted_utc": "2026-12-10T16:17Z"
   }
 ]
