@@ -2,7 +2,7 @@
 from datetime import date
 
 from . import memory
-from .llm import ask_json
+from .llm import ask_json, set_step
 from .config import CFG, log
 
 SYSTEM = """You are a viral short-form video researcher for Instagram Reels and YouTube Shorts.
@@ -77,6 +77,7 @@ most-read, YouTube popular). Use them as your main evidence of what is trending 
 
 YOUR JOB:""", 1)
     log("Researching trends…")
+    set_step("research")
     result = ask_json(SYSTEM, prompt, web_search=True, max_tokens=12000)
     log(f"Topic chosen ({result.get('format', 'fact')}): {result['topic']} — {result['angle']}")
     return result

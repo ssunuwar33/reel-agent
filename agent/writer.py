@@ -1,7 +1,7 @@
 """Steps 2 + 3 — write the script with a strong hook, then have a strict reviewer improve it."""
 import json
 
-from .llm import ask_json
+from .llm import ask_json, set_step
 from .config import CFG, OUT, log
 
 SCRIPT_SCHEMA = """{
@@ -184,6 +184,7 @@ def write_script(topic: dict) -> dict:
 
 Write the reel script. Return JSON in this exact shape:
 {SCRIPT_SCHEMA}"""
+    set_step("writing")
     return ask_json(WRITER_SYSTEM, prompt, max_tokens=16000)
 
 
@@ -269,6 +270,7 @@ or medical/financial advice, or could offend viewers in South Asia, the Gulf, Eu
     review, scores = {}, {}
     for attempt in (1, 2):  # ask again once if the reply can't be read
         try:
+            set_step("review")
             review = ask_json(REVIEWER_SYSTEM, prompt, max_tokens=2500)
         except Exception as e:
             _save_debug({"error": str(e)[:500]})
@@ -316,6 +318,7 @@ that claim. Keep what already works and stay within the word limit.
 Return JSON in this exact shape:
 {SCRIPT_SCHEMA}"""
     try:
+        set_step("rewrite")
         new = ask_json(WRITER_SYSTEM, prompt, max_tokens=16000)
         return new if new.get("scenes") else script
     except Exception as e:

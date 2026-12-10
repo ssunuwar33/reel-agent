@@ -144,6 +144,7 @@ jobs:
             out/script.md
             out/video-project.zip
             out/review_debug.json
+            out/ai_usage.json
           retention-days: 5
           if-no-files-found: ignore
 
