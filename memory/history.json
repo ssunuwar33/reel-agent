@@ -206,5 +206,19 @@
     },
     "youtube_id": "ttiInou0wdc",
     "posted_utc": "2026-12-09T20:15Z"
+  },
+  {
+    "date": "2026-12-10",
+    "slot": "south_asia",
+    "slot_key": "south_asia@2026-12-10T14:00Z",
+    "release_tag": "20261210-1400-south_asia",
+    "topic": "Why high beams make fog worse (how fog blinds you)",
+    "title": "Why High Beams Fail in Fog",
+    "status": "partly_posted",
+    "posted": {
+      "youtube": "https://youtube.com/shorts/UxqM4yelWW0"
+    },
+    "youtube_id": "UxqM4yelWW0",
+    "posted_utc": "2026-12-10T13:17Z"
   }
 ]
