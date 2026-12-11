@@ -61,9 +61,30 @@ and from well-known platform and regional viewing habits when there isn't, and y
 You protect the channel: no politics, religion debates or cross-border tensions."""
 
 
+def _usage_last_week(today) -> str:
+    """AI token use over the last 7 days, from the agent's memory (no AI call needed)."""
+    from datetime import timedelta
+    from . import memory
+    since = (today - timedelta(days=7)).isoformat()
+    recs = [h for h in memory.load() if h.get("date", "") >= since and h.get("ai_tokens")]
+    if not recs:
+        return ""
+    tin = sum(h["ai_tokens"]["in"] for h in recs)
+    tout = sum(h["ai_tokens"]["out"] for h in recs)
+    steps: dict = {}
+    for h in recs:
+        for k, v in (h["ai_tokens"].get("steps") or {}).items():
+            st = steps.setdefault(k, [0, 0])
+            st[0] += v["in"]
+            st[1] += v["out"]
+    rows = "\n".join(f"| {k} | {a:,} | {b:,} |" for k, (a, b) in sorted(steps.items(), key=lambda x: -x[1][0] - x[1][1]))
+    return (f"\n## AI usage, last 7 days\n{len(recs)} reels · {tin:,} tokens in · {tout:,} out "
+            f"(≈ {(tin + tout) // max(1, len(recs)):,} per reel)\n\n| step | tokens in | tokens out |\n|---|---|---|\n{rows}\n")
+
+
 def weekly() -> None:
     from .analytics import collect
-    from .llm import ask_json
+    from .llm import ask_json, set_step
 
     s = load()
     hist = [h for h in memory.load() if h.get("slot")][-60:]
@@ -101,6 +122,7 @@ Return JSON:
   "report_markdown": "## This week in numbers ... ## What worked ... ## Changes for next week ... ## Upcoming moments ..."
 }}"""
     log("Strategy Agent: reviewing the week…")
+    set_step("strategy")
     new = ask_json(SYSTEM, prompt, web_search=True, max_tokens=16000)
 
     allowed = set(s["allowed_hours_utc"])
@@ -134,6 +156,7 @@ Return JSON:
                         f"themes: {', '.join(x.get('themes', [])[:4])}"
                         for x in sorted(s["slots"], key=lambda x: x.get("priority", 9))) +
               f"\n\nReels per day: **{s['reels_per_day']}**\n")
+    report += _usage_last_week(today)
     (REPORTS / f"{today.isoformat()}.md").write_text(report, encoding="utf-8")
     (ROOT / "out").mkdir(exist_ok=True)
     (ROOT / "out" / "report.md").write_text(report, encoding="utf-8")

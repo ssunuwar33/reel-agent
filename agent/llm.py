@@ -30,6 +30,46 @@ class AIError(RuntimeError):
     pass
 
 
+# ── token usage, per step ──────────────────────────────────────
+USAGE: list[dict] = []     # one entry per AI call
+_STEP = "other"
+
+
+def set_step(name: str) -> None:
+    """Label the following AI calls (research, writing, review, rewrite, director, director-fix, strategy…)."""
+    global _STEP
+    _STEP = name
+
+
+def _record(prov: str, inp=0, out=0, cache_read=0, cache_write=0, searches=0, api_usd=0.0) -> None:
+    e = {"step": _STEP, "provider": prov, "input": int(inp or 0), "output": int(out or 0),
+         "cache_read": int(cache_read or 0), "cache_write": int(cache_write or 0), "searches": int(searches or 0),
+         "api_usd": float(api_usd or 0)}
+    USAGE.append(e)
+    total_in = e["input"] + e["cache_read"] + e["cache_write"]
+    log(f"Tokens [{_STEP}] {total_in:,} in ({e['cache_read']:,} from cache) · {e['output']:,} out")
+
+
+def usage_summary() -> dict:
+    """{"steps": {step: {...}}, "total": {...}} for everything recorded since the last reset."""
+    keys = ("input", "output", "cache_read", "cache_write", "searches", "api_usd")
+    steps: dict = {}
+    for e in USAGE:
+        s_ = steps.setdefault(e["step"], {k: 0 for k in keys} | {"calls": 0})
+        s_["calls"] += 1
+        for k in keys:
+            s_[k] += e[k]
+    total = {k: sum(v[k] for v in steps.values()) for k in keys + ("calls",)}
+    for d in list(steps.values()) + [total]:
+        d["all_in"] = d["input"] + d["cache_read"] + d["cache_write"]
+        d["api_usd"] = round(d["api_usd"], 4)
+    return {"steps": steps, "total": total}
+
+
+def reset_usage() -> None:
+    USAGE.clear()
+
+
 def provider() -> str:
     p = AI.get("provider", "auto")
     if p == "auto":  # use the best brain you've connected
@@ -61,17 +101,25 @@ def _ask_claude(system: str, prompt: str, web_search: bool, max_tokens: int) -> 
               "max_uses": c.get("max_searches", 15)}] if web_search else []
     messages = [{"role": "user", "content": prompt}]
     resp = None
+    u = {"in": 0, "out": 0, "cr": 0, "cw": 0}
     for _ in range(8):  # long searches can pause; let Claude continue
         kw = dict(model=c.get("model", "claude-sonnet-5-5"), max_tokens=max_tokens, system=system, messages=messages)
         if tools:
             kw["tools"] = tools
         resp = _claude.messages.create(**kw)
+        us = getattr(resp, "usage", None)
+        if us is not None:
+            u["in"] += getattr(us, "input_tokens", 0) or 0
+            u["out"] += getattr(us, "output_tokens", 0) or 0
+            u["cr"] += getattr(us, "cache_read_input_tokens", 0) or 0
+            u["cw"] += getattr(us, "cache_creation_input_tokens", 0) or 0
         if resp.stop_reason != "pause_turn":
             break
         messages = messages + [{"role": "assistant", "content": resp.content}]
     n = sum(1 for b in resp.content if getattr(b, "type", "") == "server_tool_use")
     if n:
         log(f"Claude ran {n} web searches")
+    _record("claude", u["in"], u["out"], u["cr"], u["cw"], n)
     return "".join(b.text for b in resp.content if getattr(b, "type", "") == "text")
 
 
@@ -101,9 +149,12 @@ def _ask_claude_code(system: str, prompt: str, web_search: bool) -> str:
     if data.get("is_error") or res.returncode != 0:
         raise AIError(f"Claude Code error ({data.get('api_error') or data.get('terminal_reason')}): "
                       f"{str(data.get('result'))[:400]}")
-    n = ((data.get("usage") or {}).get("server_tool_use") or {}).get("web_search_requests", 0)
+    us = data.get("usage") or {}
+    n = (us.get("server_tool_use") or {}).get("web_search_requests", 0)
     if n:
         log(f"Claude (your plan) ran {n} web searches")
+    _record("claude_code", us.get("input_tokens"), us.get("output_tokens"), us.get("cache_read_input_tokens"),
+            us.get("cache_creation_input_tokens"), n, data.get("total_cost_usd"))
     return data.get("result") or ""
 
 
@@ -128,6 +179,9 @@ def _gemini_call(model: str, system: str, prompt: str, search: bool, max_tokens:
     gm = cands[0].get("groundingMetadata") or {}
     if gm.get("webSearchQueries"):
         log(f"Gemini searched Google {len(gm['webSearchQueries'])}x")
+    um = data.get("usageMetadata") or {}
+    _record("gemini", um.get("promptTokenCount"), (um.get("candidatesTokenCount") or 0) + (um.get("thoughtsTokenCount") or 0),
+            um.get("cachedContentTokenCount"), 0, len(gm.get("webSearchQueries") or []))
     if not text.strip():
         raise AIError(f"{model}: blank text (finishReason={cands[0].get('finishReason')})")
     return text
