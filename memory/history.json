@@ -290,5 +290,54 @@
     },
     "youtube_id": "jrESu_Dvbrw",
     "posted_utc": "2026-12-11T16:16Z"
+  },
+  {
+    "date": "2026-12-11",
+    "slot": "europe",
+    "slot_key": "europe@2026-12-11T21:56Z",
+    "release_tag": "20261211-2156-europe",
+    "topic": "Voyager 1 is now one light-day away: how do you fix a spacecraft with a 2-day delay?",
+    "title": "Fixing Voyager 1",
+    "status": "partly_posted",
+    "posted": {
+      "youtube": "https://youtube.com/shorts/yXqWwXFw8kU"
+    },
+    "ai_tokens": {
+      "in": 45944,
+      "out": 14602,
+      "cache_read": 8858,
+      "calls": 5,
+      "searches": 0,
+      "api_usd": 0.33,
+      "steps": {
+        "research": {
+          "in": 22564,
+          "out": 2297,
+          "calls": 1
+        },
+        "writing": {
+          "in": 6896,
+          "out": 4267,
+          "calls": 1
+        },
+        "review": {
+          "in": 6611,
+          "out": 486,
+          "calls": 1
+        },
+        "director": {
+          "in": 5817,
+          "out": 3430,
+          "calls": 1
+        },
+        "director-fix": {
+          "in": 4056,
+          "out": 4122,
+          "calls": 1
+        }
+      }
+    },
+    "youtube_id": "yXqWwXFw8kU",
+    "posted_utc": "2026-12-11T22:27Z"
   }
 ]
