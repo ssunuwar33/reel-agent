@@ -276,5 +276,19 @@
     },
     "youtube_id": "1zYNojptEOM",
     "posted_utc": "2026-12-11T13:10Z"
+  },
+  {
+    "date": "2026-12-11",
+    "slot": "gulf",
+    "slot_key": "gulf@2026-12-11T17:00Z",
+    "release_tag": "20261211-1700-gulf",
+    "topic": "How the Gulf turns seawater into drinking water (reverse osmosis)",
+    "title": "Seawater To Drinking Water",
+    "status": "partly_posted",
+    "posted": {
+      "youtube": "https://youtube.com/shorts/jrESu_Dvbrw"
+    },
+    "youtube_id": "jrESu_Dvbrw",
+    "posted_utc": "2026-12-11T16:16Z"
   }
 ]
