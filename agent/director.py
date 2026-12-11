@@ -35,6 +35,14 @@ Arranging
   group(name, *objs) → one handle to move/rotate/scale together    copy(obj, loc, rot, scale)
   ring_of(obj, count, radius, z=None, squash=1, face_center=True, start=0, arc=360)  (seats, bolts, blades)
   row_of(obj, count, step=(dx,dy,dz))       obj.scale = (sx, sy, sz) to squash circles into ovals
+Storytelling (use these to ACT OUT what the line says)
+  person(loc, pose, color, skin, rot=0, scale=1)   pose: stand|point|wave|cheer|think|type (seated, typing)|walk|sit
+        a simple 1.75 m person facing -Y; returns a handle you can move()/follow()/rotate
+  screen(text_, loc, size=(1.6,0.9), rot=0, color, text_color)   glowing monitor/phone/display with short text
+  signal(start, end, t0, dur, color, size=0.2, arc=0)   a glowing pulse travelling A→B (radio, message, data, a throw)
+  counter(start, end, t0, t1, loc, size, decimals=0, prefix="", suffix="")   a number counting up/down on screen
+  show(obj, t) / hide(obj, t)   make something appear / disappear at time t (before → after)
+  follow(obj, points, t0, t1)   move along a path (car, plane, ball, person walking)
 Motion
   key(obj, t, loc=None, rot=None, scale=None)   pop_in(obj, t, dur=0.5)   move(obj, to, t0, t1)
   spin(obj, rate_deg_per_s, axis="z")   bob(obj, height, period)
@@ -46,17 +54,40 @@ Camera (call exactly once, LAST)
   camera(target=(x,y,z), distance="auto", height=0.18, move="orbit", angle=-60, sweep=35, lens=30, subject=None)
         move: orbit|push_orbit|dolly_in|dolly_out|pan_left|pan_right|crane_up|crane_down|static
         height 0 = eye level … 1 = overhead. angle -90 = from the front (-Y). subject=[objs] frames just those.
+ALWAYS pass loc=, rot=, m= as KEYWORDS (e.g. box((1,2,1), loc=(0,0,0.5), m=mat("steel"))).
 You may also use bpy and mathutils directly for anything else (modifiers, extra keyframes).
 NOT allowed: other imports, files, network, open/exec/eval/getattr, bpy.ops.wm/render/import/export, bpy.app.'''
 
-DIRECTOR_SYSTEM = """You are a 3D animation director and technical artist. You turn a short explainer script into
-Blender scenes that look like a polished, realistic 3D explainer (think high-quality YouTube Shorts
-science animations). Every scene must SHOW exactly what its line says, with the real objects the
-script talks about, modelled recognisably. You write compact, correct Python using a small toolkit."""
+DIRECTOR_SYSTEM = """You are a 3D animation director and storyboard artist. You turn a short explainer script into
+Blender scenes that look like a polished, colourful 3D explainer (think the best science YouTube Shorts).
+The viewer should understand the story with the sound OFF: every scene ACTS OUT what its line says (who
+does what, and what happens because of it), with the real objects modelled recognisably. A scene that
+just shows an object while the camera circles it is a failure. You write compact, correct Python using
+a small toolkit."""
 
 
 def _rules() -> str:
     return f"""{KIT_MANUAL}
+
+STORYBOARD FIRST
+- For every scene write a "shot": one sentence saying WHO/WHAT does WHAT and what CHANGES on screen,
+  taken from the verbs of the line. Examples: "Engineers at a desk type a command; a pulse leaves the
+  dish antenna" / "The pulse crosses from Earth to Voyager while a clock counts 0 → 23 h" / "The top
+  block slides past the edge and the stack tips and falls".
+- Then build exactly that. Every scene needs at least one ACTION that matches the line's verb (move,
+  travel, fall, open, spin, send, grow, cool, light up, appear/disappear). Use person() whenever people
+  do something, signal() for any message/communication, counter() for every number the line says,
+  show()/hide() for before → after, follow() for journeys, physics() for falling/tipping, flow() for
+  air/water/heat, arc= cutaways to see inside.
+- The first scene shows the hook (the problem / the obvious way failing). The last shows the payoff.
+- The frame is TALL and NARROW (9:16 phone screen). Lay things out VERTICALLY (bottom → top) or front →
+  back, never far apart left → right: e.g. Earth at the bottom and the spacecraft at the top with the
+  signal travelling upwards. Keep the whole action within about 4 m left-right of the target.
+- Keep continuity: the same places, objects and colours come back across scenes (build them once in
+  "shared"), so the video plays like one story, not unrelated renders.
+- Make it vivid: clear saturated colours, a bright subject against a darker background, glowing
+  details (screens, signals, lights). In space scenes always add a glowing element and some light on
+  the subject.
 
 RULES
 - One script per scene. Each runs on its own in a fresh empty Blender file: build everything it needs
@@ -83,7 +114,8 @@ RULES
 OUTPUT JSON ONLY:
 {{"assets": {{"hdri": "...", "textures": {{}}, "models": {{}}}},
  "shared": "python defining helper functions used by several scenes (may be empty)",
- "scenes": [{{"code": "python for scene 1"}}, ...]}}   (exactly one entry per scene, same order)"""
+ "scenes": [{{"shot": "one-sentence storyboard", "code": "python for scene 1"}}, ...]}}
+   (exactly one entry per scene, same order)"""
 
 
 def plan(script: dict, scenes: list[dict], lengths: list[float]) -> dict:

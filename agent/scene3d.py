@@ -404,6 +404,9 @@ def _blender_pass(script, scenes, lengths, files, workdir, seed) -> list[bool]:
     except Exception as e:
         log(f"Director failed ({str(e)[:300]}) → Three.js scenes")
         return done
+    for i, sc_ in enumerate(plan.get("scenes") or []):
+        if sc_.get("shot"):
+            log(f"Shot {i + 1}: {str(sc_['shot'])[:160]}")
     assets = bs.fetch_assets(plan.get("assets") or {})
     errors = {}
     for i in range(len(scenes)):
