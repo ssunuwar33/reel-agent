@@ -339,5 +339,54 @@
     },
     "youtube_id": "yXqWwXFw8kU",
     "posted_utc": "2026-12-11T22:27Z"
+  },
+  {
+    "date": "2026-12-11",
+    "slot": "europe",
+    "slot_key": "europe@2026-12-11T23:06Z",
+    "release_tag": "20261211-2306-europe",
+    "topic": "Horses run on 'fart gas': the hydrogen sulfide stamina trick",
+    "title": "Horses Run On Fart Gas",
+    "status": "partly_posted",
+    "posted": {
+      "youtube": "https://youtube.com/shorts/ZMA3qClUCb8"
+    },
+    "ai_tokens": {
+      "in": 42819,
+      "out": 14603,
+      "cache_read": 9024,
+      "calls": 5,
+      "searches": 0,
+      "api_usd": 0.2938,
+      "steps": {
+        "research": {
+          "in": 19456,
+          "out": 1904,
+          "calls": 1
+        },
+        "writing": {
+          "in": 6714,
+          "out": 4368,
+          "calls": 1
+        },
+        "review": {
+          "in": 6347,
+          "out": 576,
+          "calls": 1
+        },
+        "director": {
+          "in": 5883,
+          "out": 4376,
+          "calls": 1
+        },
+        "director-fix": {
+          "in": 4419,
+          "out": 3379,
+          "calls": 1
+        }
+      }
+    },
+    "youtube_id": "ZMA3qClUCb8",
+    "posted_utc": "2026-12-11T23:55Z"
   }
 ]
