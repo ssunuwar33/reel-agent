@@ -156,6 +156,7 @@ jobs:
             out/script.md
             out/video-project.zip
             out/review_debug.json
+            out/ai_usage.json
             out/blender_scenes.json
             out/scenes3d.json
           retention-days: 5
