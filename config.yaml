@@ -84,7 +84,7 @@ audio:
   sfx_volume: 1.0
 
 posting:
-  platforms: [youtube, facebook]   # instagram: code is ready, add it back here in the next update
+  platforms: [youtube]             # facebook paused for now (add it back when FB_PAGE_ID / FB_PAGE_ACCESS_TOKEN are set)
   youtube_privacy: public          # public / unlisted / private
   youtube_category_id: "28"        # 28 = Science & Technology
   youtube_default_hashtags: [fyp, goviral, viral]   # always added to every YouTube reel, after the topic ones

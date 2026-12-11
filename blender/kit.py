@@ -49,10 +49,34 @@ def init(duration=4.0, fps=15, res=(540, 960), samples=6, seed=1, assets=None):
     sc.render.fps = FPS
     sc.frame_start, sc.frame_end = 1, max(2, round(DURATION * FPS))
     sc.view_settings.view_transform = "AgX"
+    try:
+        sc.view_settings.look = "AgX - Punchy"      # livelier colour and contrast than plain AgX
+    except TypeError:
+        pass
+    _bloom(sc)
     sc.render.image_settings.file_format = "PNG"
     sc.render.film_transparent = False
     sc.world = bpy.data.worlds.new("World")
     random.seed(seed)
+
+
+def _bloom(sc, strength=0.45):
+    """Soft glow around bright things (screens, lights, glowing parts) via the compositor."""
+    try:
+        ng = bpy.data.node_groups.new("Bloom", "CompositorNodeTree")
+        rl = ng.nodes.new("CompositorNodeRLayers")
+        gl = ng.nodes.new("CompositorNodeGlare")
+        gl.inputs["Type"].default_value = "Bloom"
+        gl.inputs["Quality"].default_value = "Medium"
+        gl.inputs["Strength"].default_value = strength
+        gl.inputs["Threshold"].default_value = 1.0
+        out = ng.nodes.new("NodeGroupOutput")
+        ng.interface.new_socket("Image", in_out="OUTPUT", socket_type="NodeSocketColor")
+        ng.links.new(rl.outputs["Image"], gl.inputs["Image"])
+        ng.links.new(gl.outputs["Image"], out.inputs[0])
+        sc.compositing_node_group = ng
+    except Exception:
+        pass
 
 
 def frames(t):
@@ -155,7 +179,16 @@ def glow(obj, color="#7fd8ff", strength=6, pulse=0.0):
     return obj
 
 
+def _as_mat(m):
+    if m is None or isinstance(m, bpy.types.Material):
+        return m
+    if isinstance(m, str):
+        return mat(m)
+    return None
+
+
 def _assign(obj, m):
+    m = _as_mat(m)
     if obj is None or m is None:
         return
     objs = [obj] + [c for c in obj.children_recursive] if obj.type == "EMPTY" else [obj]
@@ -208,10 +241,21 @@ def sky(kind="day", strength=1.0, sun_angle=None, turn=0.0, hdri=True):
         bg.inputs["Strength"].default_value = 0.6 * strength
         _sun(35, turn + 200, 0.25, "#9fb6ff")
     elif kind == "space":
-        bg.inputs["Color"].default_value = (*_rgb("#02030a"), 1)
-        bg.inputs["Strength"].default_value = 1.0
-        _sun(20, turn + 40, 4.0, "#ffffff")
-        stars(400)
+        grad = nt.nodes.new("ShaderNodeTexGradient")
+        ramp = nt.nodes.new("ShaderNodeValToRGB")
+        ramp.color_ramp.elements[0].color = (*_rgb("#0b1236"), 1)
+        ramp.color_ramp.elements[1].color = (*_rgb("#3a2a8a"), 1)
+        tc = nt.nodes.new("ShaderNodeTexCoord")
+        sep = nt.nodes.new("ShaderNodeMapping")
+        sep.inputs["Rotation"].default_value = (0, math.radians(-90), math.radians(turn))
+        nt.links.new(tc.outputs["Generated"], sep.inputs["Vector"])
+        nt.links.new(sep.outputs["Vector"], grad.inputs["Vector"])
+        nt.links.new(grad.outputs["Fac"], ramp.inputs["Fac"])
+        nt.links.new(ramp.outputs["Color"], bg.inputs["Color"])
+        bg.inputs["Strength"].default_value = 1.6
+        _sun(20, turn + 40, 5.0, "#fff6e8")
+        rim = _sun(10, turn + 220, 2.5, "#7aa2ff")      # cool rim light so objects stand out from space
+        stars(500)
     else:   # studio / indoor: soft neutral backdrop with key, fill and rim lights
         bg.inputs["Color"].default_value = (*_rgb("#d9dde3" if kind == "studio" else "#efe6da"), 1)
         bg.inputs["Strength"].default_value = 0.35 * strength
@@ -249,12 +293,14 @@ def point_light(loc, power=200, color="#ffffff", radius=0.2):
 
 
 def stars(n=400, radius=80):
-    m = mat("#ffffff", emit="#ffffff", emit_strength=20)
-    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=0.08)
+    m = mat("#ffffff", emit="#ffffff", emit_strength=30)
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=0.1)
     proto = bpy.context.object
+    proto["kit_bg"] = True
     _assign(proto, m)
     for _ in range(n):
         o = proto.copy()
+        o["kit_bg"] = True
         bpy.context.scene.collection.objects.link(o)
         v = Vector((_rng.uniform(-1, 1), _rng.uniform(-1, 1), _rng.uniform(-0.2, 1))).normalized() * radius
         o.location = v
@@ -298,9 +344,22 @@ def ground(kind="sand", size=400, color=None, texture=None, z=0.0):
 
 
 # ── shapes ───────────────────────────────────────────────────────────────────
+def _vec3(v, default=(0, 0, 0)):
+    if v is None or isinstance(v, (bpy.types.Material, str)):
+        return tuple(default)
+    if isinstance(v, (int, float)):
+        return (0, 0, float(v))           # a single number = turn around Z
+    v = list(v)[:3]
+    return tuple(float(x) for x in v + [0] * (3 - len(v)))
+
+
 def _place(o, loc, rot, m, smooth=True):
-    o.location = loc
-    o.rotation_euler = Euler([math.radians(a) for a in rot])
+    # be forgiving: a material passed in the loc/rot slot is used as the material
+    for v in (loc, rot):
+        if isinstance(v, bpy.types.Material) and m is None:
+            m = v
+    o.location = _vec3(loc)
+    o.rotation_euler = Euler([math.radians(a) for a in _vec3(rot)])
     if m is not None:
         _assign(o, m)
     if smooth and o.type == "MESH":
@@ -452,6 +511,7 @@ def tube(points, radius=0.05, m=None, closed=False):
     sp.use_cyclic_u = closed
     o = bpy.data.objects.new("tube", cu)
     bpy.context.scene.collection.objects.link(o)
+    m = _as_mat(m) or (radius if isinstance(radius, bpy.types.Material) else None)
     if m is not None:
         cu.materials.append(m)
     return o
@@ -463,8 +523,8 @@ def text(body, size=0.6, loc=(0, 0, 0), rot=(90, 0, 0), m=None, depth=0.05, face
     cu.body, cu.size, cu.extrude, cu.align_x, cu.align_y = str(body)[:40], size, depth, "CENTER", "CENTER"
     o = bpy.data.objects.new("txt", cu)
     bpy.context.scene.collection.objects.link(o)
-    o.location, o.rotation_euler = loc, Euler([math.radians(a) for a in rot])
-    cu.materials.append(m or mat("#ffffff", emit="#ffffff", emit_strength=2))
+    o.location, o.rotation_euler = _vec3(loc), Euler([math.radians(a) for a in _vec3(rot, (90, 0, 0))])
+    cu.materials.append(_as_mat(m) or mat("#ffffff", emit="#ffffff", emit_strength=2))
     if face_camera:
         _labels.append(o)
     return o
@@ -477,7 +537,9 @@ def arrow(start, end, color="#ffd60a", thickness=0.08, m=None):
     L = d.length
     if L < 1e-4:
         return None
-    m = m or mat(color, emit=color, emit_strength=1.5)
+    if isinstance(color, bpy.types.Material):
+        m, color = color, "#ffd60a"
+    m = _as_mat(m) or mat(color, emit=color, emit_strength=1.5)
     head = min(L * 0.35, thickness * 6)
     shaft = cyl(r=thickness, h=L - head, m=m, verts=24)
     tip = cyl(r=thickness * 2.6, h=head, m=m, r_top=0.0001, verts=24)
@@ -491,11 +553,17 @@ def arrow(start, end, color="#ffd60a", thickness=0.08, m=None):
 
 def group(name="group", *objs):
     """Parents objects to one handle you can move/rotate/scale/animate together."""
-    e = bpy.data.objects.new(name, None)
+    e = bpy.data.objects.new(str(name), None)
     bpy.context.scene.collection.objects.link(e)
-    for o in objs:
-        if o is not None:
-            o.parent = e
+
+    def flat(items):
+        for o in items:
+            if isinstance(o, (list, tuple, set)):
+                yield from flat(o)
+            elif isinstance(o, bpy.types.Object):
+                yield o
+    for o in flat(objs):
+        o.parent = e
     return e
 
 
@@ -680,6 +748,187 @@ def flow(start, end, color="#7fd8ff", count=24, speed=0.6, curve=0.5, size=0.1, 
     return proto
 
 
+# ── storytelling ─────────────────────────────────────────────────────────────
+def _limb(parent_pos, length, radius, m, name):
+    pivot = bpy.data.objects.new(name, None)
+    bpy.context.scene.collection.objects.link(pivot)
+    pivot.location = parent_pos
+    seg = cyl(r=radius, h=length, loc=(0, 0, -length / 2), m=m, verts=16)
+    seg.parent = pivot
+    return pivot, seg
+
+
+def person(loc=(0, 0, 0), pose="stand", color="#3a86ff", skin="#d9a07a", rot=0.0, scale=1.0, pants="#1d3557",
+           t0=0.0):
+    """A simple 1.75 m person facing -Y (towards a front camera). pose: stand | point | wave | cheer | think |
+    type (seated at a desk, hands moving) | walk (legs and arms swing; move it with move()/follow()) | sit.
+    rot = turn in degrees. Returns a handle (group) you can move/rotate."""
+    shirt, legs_m, skin_m = mat("fabric", color=color), mat("fabric", color=pants), mat("skin", color=skin)
+    seated = pose in ("type", "sit")
+    hip_z = 0.55 if seated else 0.95
+    parts = []
+    torso = sphere(r=0.21, loc=(0, 0, hip_z + 0.32), scale=(1, 0.65, 1.55), m=shirt)
+    head = sphere(r=0.125, loc=(0, 0, hip_z + 0.74), m=skin_m)
+    parts += [torso, head]
+    legs, arms = [], []
+    for sx in (-1, 1):
+        lp, ls = _limb((0.1 * sx, 0, hip_z), 0.9 if not seated else 0.5, 0.075, legs_m, "leg")
+        ap, as_ = _limb((0.27 * sx, 0, hip_z + 0.55), 0.62, 0.055, shirt, "arm")
+        legs.append(lp)
+        arms.append(ap)
+        parts += [lp, ls, ap, as_]
+        ap.rotation_euler.y = math.radians(8 * sx)
+    R, L = arms[1], arms[0]          # right arm is +X
+    if seated:
+        for lp in legs:
+            lp.rotation_euler.x = math.radians(-90)
+    if pose == "point":
+        R.rotation_euler = Euler((math.radians(-85), 0, math.radians(-10)))
+    elif pose in ("wave", "cheer"):
+        R.rotation_euler.y = math.radians(-150)
+        if pose == "cheer":
+            L.rotation_euler.y = math.radians(150)
+        t = 0.0
+        while t <= DURATION:
+            R.rotation_euler.y = math.radians(-150 + (12 if int(t / 0.25) % 2 else -12))
+            R.keyframe_insert("rotation_euler", frame=frames(t))
+            t += 0.25
+    elif pose == "think":
+        R.rotation_euler = Euler((math.radians(-150), 0, math.radians(25)))
+    elif pose == "type":
+        for a in arms:
+            a.rotation_euler.x = math.radians(-65)
+        t = 0.0
+        while t <= DURATION:
+            for i, a in enumerate(arms):
+                a.rotation_euler.x = math.radians(-65 + (6 if (int(t / 0.15) + i) % 2 else -2))
+                a.keyframe_insert("rotation_euler", frame=frames(t))
+            t += 0.15
+    elif pose == "walk":
+        t = 0.0
+        while t <= DURATION:
+            ph = math.sin(t / 0.9 * 2 * math.pi)
+            for i, (lp, ap) in enumerate(zip(legs, arms)):
+                sgn = 1 if i else -1
+                lp.rotation_euler.x = math.radians(25 * ph * sgn)
+                ap.rotation_euler.x = math.radians(-22 * ph * sgn)
+                lp.keyframe_insert("rotation_euler", frame=frames(t))
+                ap.keyframe_insert("rotation_euler", frame=frames(t))
+            t += 0.15
+    g = group("person", torso, head, legs, arms)
+    g.location = _vec3(loc)
+    g.rotation_euler.z = math.radians(float(rot) if isinstance(rot, (int, float)) else _vec3(rot)[2])
+    g.scale = (scale,) * 3
+    return g
+
+
+def screen(text_="", loc=(0, 0, 1.2), size=(1.6, 0.9), rot=0.0, color="#4cc9f0", text_color="#ffffff",
+           text_size=None):
+    """A monitor / display / phone screen facing -Y, glowing, with optional text on it."""
+    w, h = size
+    frame = box((w + 0.08, 0.06, h + 0.08), loc=(0, 0, 0), m=mat("black", rough=0.3))
+    panel = plane((w, h), loc=(0, -0.035, 0), rot=(90, 0, 0), m=mat(color, emit=color, emit_strength=2.5))
+    parts = [frame, panel]
+    if text_:
+        tx = text(text_, size=text_size or h * 0.22, loc=(0, -0.045, 0), rot=(90, 0, 0), face_camera=False,
+                  m=mat(text_color, emit=text_color, emit_strength=4))
+        parts.append(tx)
+    g = group("screen", *parts)
+    g.location = _vec3(loc)
+    g.rotation_euler.z = math.radians(float(rot) if isinstance(rot, (int, float)) else _vec3(rot)[2])
+    return g
+
+
+def signal(start, end, t0=0.0, dur=1.5, color="#ffd60a", size=0.2, arc=0.0, trail=6):
+    """A glowing pulse that travels from start to end between t0 and t0+dur (radio signal, message, data,
+    a ball being thrown…). arc lifts the middle of the path."""
+    a, b = Vector(_vec3(start)), Vector(_vec3(end))
+    mid = (a + b) / 2 + Vector((0, 0, arc))
+    m = mat(color, emit=color, emit_strength=25)
+    out = []
+    for i in range(int(trail) + 1):
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=size * (1 - i / (trail + 2)), segments=16, ring_count=8)
+        o = bpy.context.object
+        _assign(o, m)
+        lag = i * 0.035 * dur
+        for f in range(1, frames(DURATION) + 1):
+            t = (f - 1) / FPS
+            k = (t - t0 - lag) / max(0.01, dur)
+            if 0 <= k <= 1:
+                o.location = (1 - k) ** 2 * a + 2 * (1 - k) * k * mid + k ** 2 * b
+                o.scale = (1, 1, 1)
+            else:
+                o.location = a if k < 0 else b
+                o.scale = (0.001,) * 3
+            o.keyframe_insert("location", frame=f)
+            o.keyframe_insert("scale", frame=f)
+        out.append(o)
+    return out[0]
+
+
+def counter(start, end, t0=0.0, t1=None, loc=(0, 0, 2), size=0.6, decimals=0, prefix="", suffix="",
+            color="#ffffff", steps=30):
+    """A number that counts from start to end on screen (distance, time, temperature, money…)."""
+    t1 = DURATION if t1 is None else t1
+    n = max(2, min(int(steps), 60))
+    m = mat(color, emit=color, emit_strength=4)
+    objs = []
+    for i in range(n):
+        k = i / (n - 1)
+        k = 1 - (1 - k) ** 3        # ease out: fast at first, settles on the final value
+        v = start + (end - start) * k
+        o = text(f"{prefix}{v:,.{int(decimals)}f}{suffix}", size=size, loc=loc, m=m)
+        f_on = frames(t0 + (t1 - t0) * i / (n - 1)) if i else 1
+        f_off = frames(t0 + (t1 - t0) * (i + 1) / (n - 1)) if i < n - 1 else frames(DURATION) + 1
+        for f, hidden in ((1, True), (f_on, False), (f_off, True)):
+            if i == 0 and f == 1:
+                hidden = False
+            o.hide_render = hidden
+            o.keyframe_insert("hide_render", frame=f)
+        objs.append(o)
+    return objs[-1]
+
+
+def _vis(o, t, visible_after):
+    for x in [o] + list(o.children_recursive):
+        x.hide_render = visible_after
+        x.keyframe_insert("hide_render", frame=1)
+        x.hide_render = not visible_after
+        x.keyframe_insert("hide_render", frame=max(1, frames(t)))
+
+
+def show(o, t):
+    """o is invisible until time t (s), then appears."""
+    _vis(o, t, True)
+
+
+def hide(o, t):
+    """o is visible until time t (s), then disappears."""
+    _vis(o, t, False)
+
+
+def follow(o, points, t0=0.0, t1=None, turn=True):
+    """Moves o along a path of (x, y, z) points between t0 and t1 (a car driving, a plane flying, a ball…)."""
+    t1 = DURATION if t1 is None else t1
+    pts = [Vector(_vec3(p)) for p in points]
+    if len(pts) < 2:
+        return o
+    seg = [(pts[i + 1] - pts[i]).length for i in range(len(pts) - 1)]
+    total = sum(seg) or 1
+    acc = 0.0
+    for i, p in enumerate(pts):
+        t = t0 + (t1 - t0) * (acc / total)
+        o.location = p
+        o.keyframe_insert("location", frame=frames(t))
+        if turn and i < len(pts) - 1:
+            d = pts[i + 1] - p
+            o.rotation_euler.z = math.atan2(d.y, d.x) + math.pi / 2
+            o.keyframe_insert("rotation_euler", frame=frames(t))
+        if i < len(seg):
+            acc += seg[i]
+    return o
+
+
 # ── camera ───────────────────────────────────────────────────────────────────
 def _look_at(o, target):
     d = Vector(target) - Vector(o.location)
@@ -717,7 +966,7 @@ def camera(target=(0, 0, 1), distance="auto", height=0.18, move="orbit", angle=-
     sc.camera = _cam
     bpy.context.view_layer.update()
     objs = subject or [o for o in sc.objects if o.type in ("MESH", "CURVE", "FONT") and o.dimensions.length < 150
-                       and not o.hide_render]
+                       and not o.hide_render and not o.get("kit_bg") and o.location.length < 60]
     lo, hi = _bounds(objs)
     centre = Vector(target) if target is not None else (lo + hi) / 2
     radius = max(0.5, (hi - lo).length / 2)

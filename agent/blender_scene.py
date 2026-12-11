@@ -162,7 +162,17 @@ sys.path.insert(0, {kit!r})
 import kit
 kit.init(duration={dur}, fps={fps}, res=({rw}, {rh}), samples={samples}, seed={seed}, assets=json.loads({assets!r}))
 SCENE_CODE = {code!r}
-exec(compile(SCENE_CODE, "scene", "exec"), {{"__name__": "scene"}})
+try:
+    exec(compile(SCENE_CODE, "scene", "exec"), {{"__name__": "scene"}})
+except Exception as _e:
+    import traceback
+    _lines = SCENE_CODE.splitlines()
+    _where = [f for f in traceback.extract_tb(_e.__traceback__) if f.filename == "scene"]
+    _src = _lines[_where[-1].lineno - 1].strip() if _where and _where[-1].lineno <= len(_lines) else "?"
+    _inkit = [f for f in traceback.extract_tb(_e.__traceback__) if f.filename.endswith("kit.py")]
+    _kit = f" (inside kit.{{_inkit[-1].name}})" if _inkit else ""
+    print(f"SCENE_ERROR: this line failed{{_kit}}: {{_src}} | {{type(_e).__name__}}: {{_e}}", file=sys.stderr)
+    sys.exit(3)
 kit.finish()
 if {render}:
     kit.render_frames({out!r})
@@ -191,6 +201,8 @@ def _run(code: str, dur: float, out_dir: Path, assets: dict, seed: int, render: 
 
 
 def _short_error(text: str) -> str:
+    if "SCENE_ERROR:" in text:
+        return text[text.index("SCENE_ERROR:"):][:900]
     lines = [l for l in text.splitlines() if l.strip() and not l.startswith(("EGL", "Read prefs", "Warning"))]
     tb = [l for l in lines if 'File "scene"' in l or "Error" in l or "error" in l]
     return "\n".join((tb or lines)[-6:])[-900:]
