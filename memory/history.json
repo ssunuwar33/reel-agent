@@ -262,5 +262,19 @@
     },
     "youtube_id": "dU8OIMOtK-w",
     "posted_utc": "2026-12-11T00:12Z"
+  },
+  {
+    "date": "2026-12-11",
+    "slot": "south_asia",
+    "slot_key": "south_asia@2026-12-11T14:00Z",
+    "release_tag": "20261211-1400-south_asia",
+    "topic": "The exam trick that beats re-reading: the testing effect",
+    "title": "Stop Re-Reading Your Notes",
+    "status": "partly_posted",
+    "posted": {
+      "youtube": "https://youtube.com/shorts/1zYNojptEOM"
+    },
+    "youtube_id": "1zYNojptEOM",
+    "posted_utc": "2026-12-11T13:10Z"
   }
 ]
