@@ -3,6 +3,7 @@
 Run:  python -m agent.create          (real run, needs API keys)
       python -m agent.create --demo   (free test: no API calls, sample script, silent audio)
 """
+from pathlib import Path
 import json
 import os
 import shutil
@@ -100,6 +101,10 @@ DEMO_SCRIPT = {
     "facebook_description": "How Qatar's stadiums cool only the air around people.",
     "facebook_hashtags": ["science", "engineering", "qatar"],
 }
+try:   # hand-written Blender scenes for the demo, so the demo needs no AI calls
+    DEMO_SCRIPT["blender_plan"] = json.loads((Path(__file__).resolve().parent.parent / "blender" / "demo_stadium.json").read_text())
+except Exception:
+    pass
 
 
 def _demo_voice(text: str, out_path) -> list[dict]:
@@ -164,7 +169,7 @@ def make_reel(demo: bool = False, tag: str = "local", region: dict | None = None
         try:
             from .scene3d import build_visual_track
             visual, boundaries = build_visual_track(script["scenes"], durations, clips, OUT, seed=seed,
-                                                    models=script.get("models"))
+                                                    models=script.get("models"), script=script)
         except Exception as e:
             log(f"3D scene builder failed, using the older edit:\n{str(e)[:1500]}")
     if not boundaries:
