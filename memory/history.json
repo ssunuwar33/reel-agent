@@ -481,5 +481,49 @@
     },
     "youtube_id": "2wuz56wpbh4",
     "posted_utc": "2026-12-12T17:00Z"
+  },
+  {
+    "date": "2026-12-12",
+    "slot": "europe",
+    "slot_key": "europe@2026-12-12T19:00Z",
+    "release_tag": "20261212-1900-europe",
+    "topic": "How do you spot a moon around a planet light-years away? (exomoon hunting)",
+    "title": "Finding Moons Light-Years Away",
+    "status": "posted",
+    "posted": {
+      "youtube": "https://youtube.com/shorts/JEchoLYpmAk"
+    },
+    "ai_tokens": {
+      "in": 28285,
+      "out": 14041,
+      "cache_read": 0,
+      "calls": 4,
+      "searches": 0,
+      "api_usd": 0.2535,
+      "steps": {
+        "research": {
+          "in": 9169,
+          "out": 1948,
+          "calls": 1
+        },
+        "writing": {
+          "in": 6545,
+          "out": 3840,
+          "calls": 1
+        },
+        "review": {
+          "in": 6259,
+          "out": 490,
+          "calls": 1
+        },
+        "director": {
+          "in": 6312,
+          "out": 7763,
+          "calls": 1
+        }
+      }
+    },
+    "youtube_id": "JEchoLYpmAk",
+    "posted_utc": "2026-12-12T18:18Z"
   }
 ]
