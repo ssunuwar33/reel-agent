@@ -388,5 +388,49 @@
     },
     "youtube_id": "ZMA3qClUCb8",
     "posted_utc": "2026-12-11T23:55Z"
+  },
+  {
+    "date": "2026-12-12",
+    "slot": "south_asia",
+    "slot_key": "south_asia@2026-12-12T14:00Z",
+    "release_tag": "20261212-1400-south_asia",
+    "topic": "How fog is born on a clear winter night (radiation fog over the Indo-Gangetic Plain)",
+    "title": "How Fog Is Born",
+    "status": "posted",
+    "posted": {
+      "youtube": "https://youtube.com/shorts/ki1QNXhpkpA"
+    },
+    "ai_tokens": {
+      "in": 27419,
+      "out": 9825,
+      "cache_read": 0,
+      "calls": 4,
+      "searches": 0,
+      "api_usd": 0.2079,
+      "steps": {
+        "research": {
+          "in": 8119,
+          "out": 1901,
+          "calls": 1
+        },
+        "writing": {
+          "in": 6508,
+          "out": 4274,
+          "calls": 1
+        },
+        "review": {
+          "in": 6226,
+          "out": 456,
+          "calls": 1
+        },
+        "director": {
+          "in": 6566,
+          "out": 3194,
+          "calls": 1
+        }
+      }
+    },
+    "youtube_id": "ki1QNXhpkpA",
+    "posted_utc": "2026-12-12T14:00Z"
   }
 ]
