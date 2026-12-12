@@ -432,5 +432,54 @@
     },
     "youtube_id": "ki1QNXhpkpA",
     "posted_utc": "2026-12-12T14:00Z"
+  },
+  {
+    "date": "2026-12-12",
+    "slot": "gulf",
+    "slot_key": "gulf@2026-12-12T17:00Z",
+    "release_tag": "20261212-1700-gulf",
+    "topic": "How the Burj Khalifa 'confuses' the wind so it doesn't sway itself apart",
+    "title": "Confusing The Wind",
+    "status": "posted",
+    "posted": {
+      "youtube": "https://youtube.com/shorts/2wuz56wpbh4"
+    },
+    "ai_tokens": {
+      "in": 32411,
+      "out": 15969,
+      "cache_read": 0,
+      "calls": 5,
+      "searches": 0,
+      "api_usd": 0.2893,
+      "steps": {
+        "research": {
+          "in": 7130,
+          "out": 2108,
+          "calls": 1
+        },
+        "writing": {
+          "in": 6502,
+          "out": 4372,
+          "calls": 1
+        },
+        "review": {
+          "in": 6321,
+          "out": 1544,
+          "calls": 1
+        },
+        "director": {
+          "in": 6882,
+          "out": 5223,
+          "calls": 1
+        },
+        "director-fix": {
+          "in": 5576,
+          "out": 2722,
+          "calls": 1
+        }
+      }
+    },
+    "youtube_id": "2wuz56wpbh4",
+    "posted_utc": "2026-12-12T17:00Z"
   }
 ]
