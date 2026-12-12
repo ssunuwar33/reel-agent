@@ -389,7 +389,9 @@ def join_with_transitions(clip_files: list, durations: list[float], transitions:
 
 
 def _blender_pass(script, scenes, lengths, files, workdir, seed) -> list[bool]:
-    """Renders as many scenes as possible in Blender; returns which ones succeeded."""
+    """Renders as many scenes as possible in Blender; returns which ones succeeded.
+    references → director (models from the photos) → build check + fix → preview stills → art review →
+    render with a fair time budget (fast mode instead of giving up)."""
     import time
     from . import blender_scene as bs, director
     done = [False] * len(scenes)
@@ -398,9 +400,24 @@ def _blender_pass(script, scenes, lengths, files, workdir, seed) -> list[bool]:
             log("Blender not available here → Three.js scenes")
         return done
     B = CFG.get("blender", {})
-    t_start, budget = time.time(), float(B.get("time_budget_min", 40)) * 60
+    t_start, budget = time.time(), float(B.get("time_budget_min", 60)) * 60
+    n = len(scenes)
+    sid = lambda i: seed * 100 + i + 1          # noqa: E731
+
+    # 1) reference photos
+    refs, ref_images, photos = [], [], {}
+    if CFG.get("references", {}).get("enabled", True) and not script.get("blender_plan"):
+        try:
+            from . import references
+            refs = references.fetch(references.cast(script, scenes), workdir)
+            ref_images = references.images_for_director(refs)
+            photos = references.photos_for_kit(refs)
+        except Exception as e:
+            log(f"Reference photos unavailable ({str(e)[:200]}); modelling from knowledge")
+
+    # 2) director
     try:
-        plan = script.get("blender_plan") or director.plan(script, scenes, lengths)
+        plan = script.get("blender_plan") or director.plan(script, scenes, lengths, refs, ref_images)
     except Exception as e:
         log(f"Director failed ({str(e)[:300]}) → Three.js scenes")
         return done
@@ -408,35 +425,85 @@ def _blender_pass(script, scenes, lengths, files, workdir, seed) -> list[bool]:
         if sc_.get("shot"):
             log(f"Shot {i + 1}: {str(sc_['shot'])[:160]}")
     assets = bs.fetch_assets(plan.get("assets") or {})
-    errors = {}
-    for i in range(len(scenes)):
-        e = bs.check(director.full_code(plan, i), lengths[i], workdir, assets, seed * 100 + i + 1)
-        if e:
-            errors[i] = e
+    assets["photos"] = photos
+
+    # 3) build check + one fix round
+    def check_all(idx):
+        return {i: e for i in idx if (e := bs.check(director.full_code(plan, i), lengths[i], workdir, assets, sid(i)))}
+    errors = check_all(range(n))
     if errors:
         log(f"{len(errors)} Blender scene(s) had errors, asking the director to fix them…")
+        for i, e in errors.items():
+            log(f"  scene {i + 1}: {e[:200]}")
         try:
             plan = director.fix(plan, errors)
-            errors = {i: e for i in errors
-                      if (e := bs.check(director.full_code(plan, i), lengths[i], workdir, assets, seed * 100 + i + 1))}
+            errors = check_all(list(errors))
         except Exception as e:
             log(f"Director fix failed ({str(e)[:200]})")
-        for i, e in errors.items():
-            log(f"Scene {i + 1}: Blender still failing ({e[:200]}) → Three.js")
+
+    # 4) preview stills (also tell us how slow each scene is)
+    def previews_for(idx):
+        pv, est = {}, {}
+        for i in idx:
+            if i in errors:
+                continue
+            png, sec, err = bs.preview(director.full_code(plan, i), lengths[i], workdir, assets, sid(i))
+            if png:
+                pv[i], est[i] = str(png), sec * bs.cost_factor("full") * lengths[i]
+            else:
+                errors[i] = err
+        return pv, est
+    previews, est = previews_for(range(n))
+    share = budget / max(1, n)
+    slow = {i: t for i, t in est.items() if t > share * 1.2}
+    log("Estimated render: " + ", ".join(f"{i + 1}:{t / 60:.1f}m" for i, t in sorted(est.items())))
+
+    # 5) art review: Claude compares the test frames with the reference photos and fixes what's off
+    if B.get("review", True) and previews and not script.get("blender_plan"):
+        try:
+            reviewed = director.review(plan, scenes, previews, refs, ref_images, slow)
+            changed = reviewed.pop("_changed", [])
+            if changed:
+                trial = dict(reviewed)
+                bad = {i: e for i in changed
+                       if (e := bs.check(director.full_code(trial, i), lengths[i], workdir, assets, sid(i)))}
+                for i in bad:                       # keep the old (working) version of a scene the review broke
+                    trial["scenes"][i] = plan["scenes"][i]
+                if reviewed.get("shared") != plan.get("shared") and bad:
+                    trial["shared"] = plan.get("shared")
+                plan = trial
+                log(f"Art review improved scene(s) {', '.join(str(i + 1) for i in changed if i not in bad)}"
+                    + (f"; kept the old version of {', '.join(str(i + 1) for i in bad)}" if bad else ""))
+                errors = {i: e for i, e in errors.items() if i not in changed or i in bad}
+                p2, e2 = previews_for([i for i in changed if i not in bad])
+                previews.update(p2)
+                est.update(e2)
+        except Exception as e:
+            log(f"Art review skipped ({str(e)[:200]})")
     (workdir / "blender_scenes.json").write_text(json.dumps(plan, indent=1, ensure_ascii=False), encoding="utf-8")
-    fps = int(B.get("fps", 15))
-    for i in range(len(scenes)):
-        if i in errors:
-            continue
+    for i, e in errors.items():
+        log(f"Scene {i + 1}: Blender still failing ({e[:200]}) → Three.js")
+
+    # 6) render, sharing the remaining time fairly; too slow → fast mode, never give up on the story
+    todo = [i for i in range(n) if i not in errors]
+    for k, i in enumerate(todo):
         left = budget - (time.time() - t_start)
-        need = lengths[i] * fps * float(B.get("est_sec_per_frame", 3.0))
-        if left < need:
-            log(f"Scene {i + 1}: Blender time budget used up → Three.js")
-            continue
-        timeout = int(min(left, max(240, need * 3)))
-        done[i] = bs.render_scene(director.full_code(plan, i), lengths[i], files[i], workdir, assets,
-                                  seed * 100 + i + 1, timeout)
-    log(f"Blender rendered {sum(done)}/{len(scenes)} scenes in {(time.time() - t_start) / 60:.1f} min")
+        fair = left / max(1, len(todo) - k)
+        full_t = est.get(i, lengths[i] * B.get("fps", 15) * float(B.get("est_sec_per_frame", 3.0)))
+        fast_t = full_t * bs.cost_factor("fast") / bs.cost_factor("full")
+        mode = "full" if full_t <= fair * 1.2 else "fast"
+        if mode == "fast":
+            log(f"Scene {i + 1}: would take {full_t / 60:.1f} min → fast mode")
+        t_mode = full_t if mode == "full" else fast_t
+        timeout = int(max(180, min(left, t_mode * 2.5 + 60)))
+        ok = bs.render_scene(director.full_code(plan, i), lengths[i], files[i], workdir, assets, sid(i), timeout, mode)
+        if not ok and mode == "full":
+            left = budget - (time.time() - t_start)
+            log(f"Scene {i + 1}: retrying in fast mode")
+            ok = bs.render_scene(director.full_code(plan, i), lengths[i], files[i], workdir, assets, sid(i),
+                                 int(max(180, min(left + 300, fast_t * 3 + 60))), "fast")
+        done[i] = ok
+    log(f"Blender rendered {sum(done)}/{n} scenes in {(time.time() - t_start) / 60:.1f} min")
     return done
 
 

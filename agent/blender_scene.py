@@ -160,7 +160,8 @@ RUNNER = '''
 import sys, json, time
 sys.path.insert(0, {kit!r})
 import kit
-kit.init(duration={dur}, fps={fps}, res=({rw}, {rh}), samples={samples}, seed={seed}, assets=json.loads({assets!r}))
+kit.init(duration={dur}, fps={fps}, res=({rw}, {rh}), samples={samples}, seed={seed}, assets=json.loads({assets!r}),
+         bloom={bloom})
 SCENE_CODE = {code!r}
 try:
     exec(compile(SCENE_CODE, "scene", "exec"), {{"__name__": "scene"}})
@@ -176,15 +177,41 @@ except Exception as _e:
 kit.finish()
 if {render}:
     kit.render_frames({out!r})
+if {preview_t} is not None:          # one still frame, timed (used to check the look and estimate render time)
+    import bpy
+    _sc = bpy.context.scene
+    _sc.frame_set(max(1, kit.frames({preview_t}) - 2))        # warm-up frame: pays the one-off start-up cost
+    _sc.render.filepath = {out!r} + "/warmup.png"
+    bpy.ops.render.render(write_still=False)
+    _sc.frame_set(kit.frames({preview_t}))
+    _sc.render.filepath = {out!r} + "/preview.png"
+    _t0 = time.time()
+    bpy.ops.render.render(write_still=True)
+    print(f"PREVIEW_SECONDS {{time.time() - _t0:.3f}}")
 print("SCENE_OK")
 '''
 
 
-def _run(code: str, dur: float, out_dir: Path, assets: dict, seed: int, render: bool, timeout: int) -> tuple[bool, str]:
-    rw, rh = B.get("resolution", [540, 960])
-    script = RUNNER.format(kit=str(KIT_DIR), dur=round(dur, 3), fps=int(B.get("fps", 15)), rw=rw, rh=rh,
-                           samples=int(B.get("samples", 6)), seed=seed, assets=json.dumps(assets), code=code,
-                           render=render, out=str(out_dir))
+MODES = {   # resolution, samples, fps, bloom
+    "full": (tuple(B.get("resolution", [540, 960])), int(B.get("samples", 6)), int(B.get("fps", 15)), True),
+    "fast": ((360, 640), 3, 12, False),
+    "preview": ((270, 480), 4, int(B.get("fps", 15)), True),
+}
+
+
+def cost_factor(mode: str) -> float:
+    """Relative render time per second of video vs. the preview settings."""
+    (w, h), smp, fps, _ = MODES[mode]
+    (pw, ph), psmp, _, _ = MODES["preview"]
+    return (w * h) / (pw * ph) * (0.4 + 0.6 * smp / psmp) * fps
+
+
+def _run(code: str, dur: float, out_dir: Path, assets: dict, seed: int, render: bool, timeout: int,
+         mode: str = "full", preview_t=None) -> tuple[bool, str]:
+    (rw, rh), samples, fps, bloom = MODES[mode]
+    script = RUNNER.format(kit=str(KIT_DIR), dur=round(dur, 3), fps=fps, rw=rw, rh=rh, samples=samples, seed=seed,
+                           assets=json.dumps(assets), code=code, render=render, out=str(out_dir), bloom=bloom,
+                           preview_t=None if preview_t is None else round(float(preview_t), 3))
     f = out_dir.parent / f"_run_{seed}.py"
     f.write_text(script, encoding="utf-8")
     env = {k: v for k, v in os.environ.items() if not k.startswith(("CLAUDE", "ANTHROPIC", "YT_", "FB_", "GEMINI",
@@ -197,6 +224,9 @@ def _run(code: str, dur: float, out_dir: Path, assets: dict, seed: int, render: 
         f.unlink(missing_ok=True)
     ok = r.returncode == 0 and "SCENE_OK" in r.stdout
     err = "" if ok else _short_error(r.stderr or r.stdout)
+    m = re.search(r"PREVIEW_SECONDS ([0-9.]+)", r.stdout)
+    if ok and m:
+        return ok, f"preview:{m.group(1)}"
     return ok, err
 
 
@@ -218,11 +248,44 @@ def available() -> bool:
         return False
 
 
+SLOW = [(re.compile(r"Volume|volume_|ShaderNodeVolume|smoke|fluid", re.I),
+         "real Blender volumes/smoke/fluids are far too slow here: use fog() or flow() instead"),
+        (re.compile(r"levels\s*=\s*([3-9])|render_levels\s*=\s*([3-9])"),
+         "subdivision level 3+ is too slow: use level 1-2 or bevel"),
+        (re.compile(r"particle_systems|ParticleSettings"), "particle systems are too slow: use flow()")]
+
+
+def too_slow(code: str) -> str | None:
+    for pat, why in SLOW:
+        if pat.search(code):
+            return why
+    return None
+
+
+def preview(code: str, dur: float, workdir: Path, assets: dict, seed: int) -> tuple[Path | None, float, str]:
+    """Builds the scene and renders ONE small still from its middle. → (png, seconds for that frame, error)"""
+    tmp = workdir / f"pv_{seed}"
+    shutil.rmtree(tmp, ignore_errors=True)
+    tmp.mkdir(parents=True, exist_ok=True)
+    ok, info = _run(code, dur, tmp, assets, seed, render=False, timeout=300, mode="preview", preview_t=dur * 0.6)
+    png = tmp / "preview.png"
+    if ok and png.exists():
+        keep = workdir / f"preview_{seed}.png"
+        shutil.move(str(png), keep)
+        shutil.rmtree(tmp, ignore_errors=True)
+        return keep, float(info.split(":")[1]) if info.startswith("preview:") else 1.0, ""
+    shutil.rmtree(tmp, ignore_errors=True)
+    return None, 0.0, info or "preview failed"
+
+
 def check(code: str, dur: float, workdir: Path, assets: dict, seed: int) -> str | None:
     """None if the scene builds fine, else a short error for Claude to fix."""
     why = unsafe(code)
     if why:
         return f"not allowed: {why}"
+    slow = too_slow(code)
+    if slow:
+        return f"too slow: {slow}"
     tmp = workdir / f"chk_{seed}"
     tmp.mkdir(parents=True, exist_ok=True)
     ok, err = _run(code, dur, tmp, assets, seed, render=False, timeout=180)
@@ -231,17 +294,17 @@ def check(code: str, dur: float, workdir: Path, assets: dict, seed: int) -> str 
 
 
 def render_scene(code: str, dur: float, out_mp4: Path, workdir: Path, assets: dict, seed: int,
-                 timeout: int) -> bool:
+                 timeout: int, mode: str = "full") -> bool:
     frames_dir = workdir / f"bl_{seed}"
     shutil.rmtree(frames_dir, ignore_errors=True)
     frames_dir.mkdir(parents=True)
     t0 = time.time()
-    ok, err = _run(code, dur, frames_dir, assets, seed, render=True, timeout=timeout)
+    ok, err = _run(code, dur, frames_dir, assets, seed, render=True, timeout=timeout, mode=mode)
     pngs = sorted(frames_dir.glob("f_*.png"))
     if not ok or len(pngs) < 2:
         log(f"Blender scene failed ({err[:300]})")
         return False
-    fps_in = int(B.get("fps", 15))
+    fps_in = MODES[mode][2]
     smooth = f"minterpolate=fps={FPS}:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1," if B.get("smooth", True) else f"fps={FPS},"
     r = subprocess.run(["ffmpeg", "-y", "-v", "error", "-framerate", str(fps_in), "-i", str(frames_dir / "f_%04d.png"),
                         "-vf", f"{smooth}scale={W}:{H}:flags=lanczos,unsharp=5:5:0.6,setsar=1,format=yuv420p",
@@ -251,5 +314,5 @@ def render_scene(code: str, dur: float, out_mp4: Path, workdir: Path, assets: di
     if r.returncode != 0:
         log(f"Encoding Blender frames failed: {r.stderr[-300:]}")
         return False
-    log(f"Blender scene {seed}: {len(pngs)} frames in {time.time() - t0:.0f}s")
+    log(f"Blender scene {seed} ({mode}): {len(pngs)} frames in {time.time() - t0:.0f}s")
     return True

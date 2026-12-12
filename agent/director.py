@@ -1,5 +1,6 @@
 """The director: Claude Code writes a short Blender script for every scene of an approved script."""
 import json
+from pathlib import Path
 
 from .config import log
 from .llm import ask_json
@@ -31,6 +32,11 @@ Shapes (all return the object; loc = centre; rot = degrees; m = material)
   plane(size=(x,y), loc, rot, m)   tube(points, radius, m)  (pipes, cables, rails)   arrow(start, end, color)
   text(body, size, loc, m)   (3D label that turns to face the camera; keep to 1-3 words)
   model(key, loc, rot, size)  a real Poly Haven model you requested in assets.models (may return None → build it yourself)
+Real photos (only those listed as FREE TO SHOW; each may be missing → returns None / plain colour)
+  photo_material(key, rough=0.6, emit=0)   wrap a real photo on a model (Earth map on a sphere, a facade on a box)
+  backdrop(key, distance=40)   a real photo (skyline, landscape) on a big card far behind the scene
+  screen(text_, ..., image=key)   show a real photo on a screen
+  fog(height=1.2, size=60, density=0.5, color)   cheap ground fog/mist (NEVER use real volumes/smoke: too slow)
 Arranging
   group(name, *objs) → one handle to move/rotate/scale together    copy(obj, loc, rot, scale)
   ring_of(obj, count, radius, z=None, squash=1, face_center=True, start=0, arc=360)  (seats, bolts, blades)
@@ -104,6 +110,10 @@ RULES
   (size ~1% of the subject's width). One clear
   subject per scene; vary camera moves and angles between scenes. Keep the same look (sky, materials,
   colours) across scenes of one video so it feels like one world.
+- MODEL FROM THE REFERENCE PHOTOS: you are given real photos of the key objects. Match their real
+  silhouette, proportions, characteristic parts and colours (e.g. the Burj Khalifa's Y-shaped base and
+  stepped setbacks tapering to a spire; Voyager's big white dish, ten-sided bus and long booms). Build
+  them in "shared" with enough detail to be recognised instantly (often 20-80 parts), and reuse them.
 - Render budget: keep scenes light (no high subdivision, no volumetrics, max ~3 flows of ~40 particles,
   max ~400 copies in rings/rows).
 - Asset requests (free Poly Haven, optional): "hdri": a few words for a real sky/location photo that
@@ -118,7 +128,22 @@ OUTPUT JSON ONLY:
    (exactly one entry per scene, same order)"""
 
 
-def plan(script: dict, scenes: list[dict], lengths: list[float]) -> dict:
+def _ref_text(refs: list[dict] | None, shown: list[str]) -> str:
+    if not refs:
+        return "(no reference photos available: model from your knowledge)"
+    out = []
+    for it in refs:
+        imgs = it.get("images") or []
+        names = [Path(c["path"]).name for c in imgs if c["path"] in shown]
+        free = any(c.get("free_to_show") for c in imgs)
+        out.append(f"- {it['key']} ({it['use']}; scenes {it.get('scenes')}): look for {it.get('look_for', '')}. "
+                   f"Photos: {', '.join(names) or 'none found'}."
+                   + (f" FREE TO SHOW as photo('{it['key']}')." if free else " Reference only (do not show it)."))
+    return "\n".join(out)
+
+
+def plan(script: dict, scenes: list[dict], lengths: list[float], refs: list[dict] | None = None,
+         images: list[str] | None = None) -> dict:
     lines = [{"n": i + 1, "seconds": round(lengths[i], 2), "text": sc.get("text", ""),
               "plan_hint": sc.get("scene3d", {})} for i, sc in enumerate(scenes)]
     prompt = f"""{_rules()}
@@ -126,12 +151,14 @@ def plan(script: dict, scenes: list[dict], lengths: list[float]) -> dict:
 VIDEO: {script.get('title', '')}
 SCENES (seconds = exact length of that scene's animation):
 {json.dumps(lines, indent=1, ensure_ascii=False)[:9000]}
-OBJECT DESIGNS FROM THE WRITER (hints only; rebuild them properly in Blender):
-{json.dumps(script.get('models') or {}, ensure_ascii=False)[:5000]}
+REFERENCE PHOTOS (look at them; image files are listed at the end):
+{_ref_text(refs, images or [])}
+OBJECT DESIGNS FROM THE WRITER (rough hints only; the photos win):
+{json.dumps(script.get('models') or {}, ensure_ascii=False)[:3000]}
 
 Write the Blender scenes now. Exactly {len(scenes)} entries in "scenes"."""
     set_step("director")
-    out = ask_json(DIRECTOR_SYSTEM, prompt, max_tokens=20000)
+    out = ask_json(DIRECTOR_SYSTEM, prompt, max_tokens=24000, images=images or None)
     sc = out.get("scenes") or []
     if not isinstance(sc, list) or len(sc) != len(scenes):
         raise ValueError(f"director returned {len(sc) if isinstance(sc, list) else 'no'} scenes for {len(scenes)}")
@@ -171,3 +198,64 @@ OUTPUT JSON ONLY: {{"shared": "fixed shared code (or the same)", "scenes": [{{"s
 
 def full_code(plan_: dict, i: int) -> str:
     return HEADER + (plan_.get("shared") or "") + "\n\n" + (plan_["scenes"][i].get("code") or "")
+
+
+REVIEW_SYSTEM = """You are the art director checking test renders of a 3D explainer against its storyboard and the
+real reference photos. You are strict about two things: does each frame clearly SHOW what its line says, and do
+the key objects look like the real thing? You fix problems by editing the Blender code."""
+
+
+def review(plan_: dict, scenes: list[dict], previews: dict[int, str], refs: list[dict] | None,
+           ref_images: list[str], slow: dict[int, float]) -> dict:
+    """One look-and-fix round: Claude sees each scene's test frame next to the reference photos and returns
+    corrected code for the scenes that need it (and lighter versions of scenes that are too slow)."""
+    shown = list(previews.values()) + [p for p in ref_images if p not in previews.values()]
+    shown = shown[:20]
+    items = []
+    for i, sc in enumerate(scenes):
+        items.append({"scene": i + 1, "line": sc.get("text", ""), "shot": plan_["scenes"][i].get("shot", ""),
+                      "test_frame": Path(previews[i]).name if i in previews else "(no preview)",
+                      "too_slow": f"estimated {slow[i]:.0f}s to render: make it at least 2x lighter" if i in slow else ""})
+    prompt = f"""{KIT_MANUAL}
+
+Look at every test frame (small, low quality is expected) and the reference photos. For each scene decide:
+1. Does the frame clearly show what the line says (the action, not just an object)? Is the subject in frame,
+   big enough, lit, not cut off, not hidden behind something?
+2. Do the key objects look like the real thing in the photos (silhouette, proportions, parts, colours)?
+3. If "too_slow" is set: fewer objects/copies/particles, no glass, simpler shapes.
+Only rewrite scenes that need it; leave good scenes out. Keep the same story and camera idea.
+
+REFERENCES:
+{_ref_text(refs, ref_images)}
+
+SCENES:
+{json.dumps(items, ensure_ascii=False, indent=1)[:6000]}
+
+SHARED CODE (prepended to every scene):
+{(plan_.get('shared') or '')[:9000]}
+
+SCENE CODE:
+{json.dumps([{'scene': i + 1, 'code': s_.get('code', '')} for i, s_ in enumerate(plan_['scenes'])], ensure_ascii=False)[:14000]}
+
+OUTPUT JSON ONLY: {{"notes": "one line per scene: what is wrong or ok",
+ "shared": "corrected shared code, or empty string if unchanged",
+ "scenes": [{{"scene": n, "code": "full corrected code for that scene"}}]}}"""
+    set_step("director-review")
+    out = ask_json(REVIEW_SYSTEM, prompt, max_tokens=24000, images=shown)
+    if out.get("notes"):
+        log("Art review: " + str(out["notes"])[:600].replace("\n", " | "))
+    new = dict(plan_)
+    new["scenes"] = [dict(x) for x in plan_["scenes"]]
+    if isinstance(out.get("shared"), str) and out["shared"].strip():
+        new["shared"] = out["shared"]
+    changed = []
+    for x in out.get("scenes") or []:
+        try:
+            i = int(x["scene"]) - 1
+            if 0 <= i < len(new["scenes"]) and isinstance(x.get("code"), str) and x["code"].strip():
+                new["scenes"][i]["code"] = x["code"]
+                changed.append(i)
+        except (KeyError, ValueError, TypeError):
+            pass
+    new["_changed"] = changed
+    return new

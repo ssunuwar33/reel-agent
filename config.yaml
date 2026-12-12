@@ -98,5 +98,12 @@ blender:                           # realistic 3D scenes (headless Blender / Cyc
   fps: 15                          # rendered frames per second, smoothed to 30
   samples: 6                       # Cycles samples (denoised); higher = cleaner but slower
   smooth: true                     # motion-interpolate 15 → 30 fps
-  time_budget_min: 40              # max Blender time per reel; scenes beyond it use Three.js
+  time_budget_min: 60              # Blender time per reel, shared fairly between scenes (slow ones use fast mode)
+  review: true                     # Claude compares test frames with the reference photos and fixes scenes once
   est_sec_per_frame: 3.0           # used to plan the budget
+
+references:                        # real photos so Claude models objects that look like the real thing
+  enabled: true
+  max_items: 8                     # objects/photos to look up per video
+  images_per_item: 3
+  sources: [commons, nasa, openverse]   # Wikimedia Commons, NASA Image Library, Openverse (no keys needed)
