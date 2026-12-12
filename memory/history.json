@@ -525,5 +525,60 @@
     },
     "youtube_id": "JEchoLYpmAk",
     "posted_utc": "2026-12-12T18:18Z"
+  },
+  {
+    "date": "2026-12-12",
+    "slot": "gulf",
+    "slot_key": "gulf@2026-12-12T20:27Z",
+    "release_tag": "20261212-2027-gulf",
+    "topic": "How an oyster builds a pearl, and why it shimmers (Bahrain's pearling heritage)",
+    "title": "How A Pearl Is Built",
+    "status": "made_not_posted",
+    "posted": {},
+    "ai_tokens": {
+      "in": 88746,
+      "out": 33107,
+      "cache_read": 22426,
+      "calls": 8,
+      "searches": 0,
+      "api_usd": 0.5986,
+      "steps": {
+        "research": {
+          "in": 7156,
+          "out": 2269,
+          "calls": 1
+        },
+        "writing": {
+          "in": 6595,
+          "out": 5098,
+          "calls": 1
+        },
+        "review": {
+          "in": 6414,
+          "out": 1391,
+          "calls": 1
+        },
+        "references": {
+          "in": 1190,
+          "out": 691,
+          "calls": 1
+        },
+        "director": {
+          "in": 37202,
+          "out": 16443,
+          "calls": 2
+        },
+        "director-fix": {
+          "in": 4339,
+          "out": 1345,
+          "calls": 1
+        },
+        "director-review": {
+          "in": 25850,
+          "out": 5870,
+          "calls": 1
+        }
+      }
+    }
   }
 ]
