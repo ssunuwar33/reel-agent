@@ -21,7 +21,9 @@ from mathutils import Euler, Matrix, Vector
 
 FPS = 15
 DURATION = 4.0
-ASSETS = {"hdri": None, "textures": {}, "models": {}}
+ASSETS = {"hdri": None, "textures": {}, "models": {}, "photos": {}}
+_budget = {"particles": 0, "copies": 0}
+MAX_PARTICLES, MAX_COPIES = 260, 700
 _cam = None
 _labels = []
 _physics = False
@@ -29,11 +31,12 @@ _rng = random.Random(1)
 
 
 # ── setup ────────────────────────────────────────────────────────────────────
-def init(duration=4.0, fps=15, res=(540, 960), samples=6, seed=1, assets=None):
+def init(duration=4.0, fps=15, res=(540, 960), samples=6, seed=1, assets=None, bloom=True):
     global FPS, DURATION, ASSETS, _cam, _labels, _physics, _rng
     FPS, DURATION = int(fps), float(duration)
-    ASSETS = {"hdri": None, "textures": {}, "models": {}, **(assets or {})}
+    ASSETS = {"hdri": None, "textures": {}, "models": {}, "photos": {}, **(assets or {})}
     _cam, _labels, _physics, _rng = None, [], False, random.Random(seed)
+    _budget.update(particles=0, copies=0)
     bpy.ops.wm.read_factory_settings(use_empty=True)
     sc = bpy.context.scene
     sc.render.engine = "CYCLES"
@@ -53,7 +56,8 @@ def init(duration=4.0, fps=15, res=(540, 960), samples=6, seed=1, assets=None):
         sc.view_settings.look = "AgX - Punchy"      # livelier colour and contrast than plain AgX
     except TypeError:
         pass
-    _bloom(sc)
+    if bloom:
+        _bloom(sc)
     sc.render.image_settings.file_format = "PNG"
     sc.render.film_transparent = False
     sc.world = bpy.data.worlds.new("World")
@@ -568,6 +572,9 @@ def group(name="group", *objs):
 
 
 def copy(o, loc=None, rot=None, scale=None):
+    _budget["copies"] += 1
+    if _budget["copies"] > MAX_COPIES:      # render-time guard: too many copies make scenes crawl
+        return o
     c = o.copy()
     if o.data is not None:
         c.data = o.data   # linked: cheap
@@ -725,7 +732,10 @@ def flow(start, end, color="#7fd8ff", count=24, speed=0.6, curve=0.5, size=0.1, 
     bpy.ops.mesh.primitive_uv_sphere_add(radius=size, segments=12, ring_count=8)
     proto = bpy.context.object
     _assign(proto, m)
-    n = max(3, min(120, int(count)))
+    n = max(3, min(80, int(count), MAX_PARTICLES - _budget["particles"]))
+    if n <= 3 and _budget["particles"] >= MAX_PARTICLES:
+        n = 3
+    _budget["particles"] += n
     nf = frames(DURATION)
     step = 1
     for i in range(n):
@@ -746,6 +756,62 @@ def flow(start, end, color="#7fd8ff", count=24, speed=0.6, curve=0.5, size=0.1, 
             o.keyframe_insert("location", frame=f)
             o.keyframe_insert("scale", frame=f)
     return proto
+
+
+# ── real photos (free to show: public domain / CC0, fetched for this video) ──
+def photo(key):
+    """Path of a free-to-show real photo fetched for this video, or None."""
+    return ASSETS.get("photos", {}).get(key)
+
+
+def photo_material(key, rough=0.6, emit=0.0, fallback="#888888"):
+    """A material that wraps a real photo onto a model (e.g. an Earth map on a sphere, a facade on a box).
+    Falls back to a plain colour if the photo isn't available."""
+    path = photo(key)
+    if not path:
+        return mat(fallback, rough=rough)
+    k = ("photo", key, rough, emit)
+    if k in _mats:
+        return _mats[k]
+    m = bpy.data.materials.new(f"photo_{key}")
+    nt = m.node_tree
+    b = nt.nodes.get("Principled BSDF")
+    tex = nt.nodes.new("ShaderNodeTexImage")
+    tex.image = bpy.data.images.load(path, check_existing=True)
+    nt.links.new(tex.outputs["Color"], b.inputs["Base Color"])
+    b.inputs["Roughness"].default_value = rough
+    if emit:
+        nt.links.new(tex.outputs["Color"], b.inputs["Emission Color"])
+        b.inputs["Emission Strength"].default_value = emit
+    _mats[k] = m
+    return m
+
+
+def backdrop(key, distance=40.0, height=None, brightness=1.0):
+    """Puts a real photo (a skyline, a landscape) on a big card far behind the scene, always facing the camera."""
+    path = photo(key)
+    if not path:
+        return None
+    img = bpy.data.images.load(path, check_existing=True)
+    w, h = img.size if img.size[0] else (16, 9)
+    H = height or distance * 0.9
+    o = plane((H * w / max(1, h), H), loc=(0, distance, H * 0.35), rot=(90, 0, 0),
+              m=photo_material(key, rough=1.0, emit=0.9 * brightness))
+    o["kit_bg"] = True
+    _labels.append(o)            # turns to face the camera like labels do
+    return o
+
+
+def fog(height=1.2, size=60.0, density=0.5, color="#dfe7ef", layers=6):
+    """Cheap fog/mist hugging the ground (stacked soft transparent sheets). Real Blender volumes are far too
+    slow to render here, so always use this instead."""
+    out = []
+    for i in range(max(2, min(int(layers), 10))):
+        z = height * (i + 0.5) / layers
+        o = plane((size, size), loc=(0, 0, z), m=mat(color, rough=1.0, alpha=max(0.02, density / layers * 1.4)))
+        o["kit_bg"] = True
+        out.append(o)
+    return out
 
 
 # ── storytelling ─────────────────────────────────────────────────────────────
@@ -823,11 +889,12 @@ def person(loc=(0, 0, 0), pose="stand", color="#3a86ff", skin="#d9a07a", rot=0.0
 
 
 def screen(text_="", loc=(0, 0, 1.2), size=(1.6, 0.9), rot=0.0, color="#4cc9f0", text_color="#ffffff",
-           text_size=None):
+           text_size=None, image=None):
     """A monitor / display / phone screen facing -Y, glowing, with optional text on it."""
     w, h = size
     frame = box((w + 0.08, 0.06, h + 0.08), loc=(0, 0, 0), m=mat("black", rough=0.3))
-    panel = plane((w, h), loc=(0, -0.035, 0), rot=(90, 0, 0), m=mat(color, emit=color, emit_strength=2.5))
+    panel_m = photo_material(image, rough=0.3, emit=1.6) if image and photo(image) else mat(color, emit=color, emit_strength=2.5)
+    panel = plane((w, h), loc=(0, -0.035, 0), rot=(90, 0, 0), m=panel_m)
     parts = [frame, panel]
     if text_:
         tx = text(text_, size=text_size or h * 0.22, loc=(0, -0.045, 0), rot=(90, 0, 0), face_camera=False,
@@ -846,6 +913,8 @@ def signal(start, end, t0=0.0, dur=1.5, color="#ffd60a", size=0.2, arc=0.0, trai
     mid = (a + b) / 2 + Vector((0, 0, arc))
     m = mat(color, emit=color, emit_strength=25)
     out = []
+    trail = max(0, min(int(trail), 8))
+    _budget["particles"] += trail + 1
     for i in range(int(trail) + 1):
         bpy.ops.mesh.primitive_uv_sphere_add(radius=size * (1 - i / (trail + 2)), segments=16, ring_count=8)
         o = bpy.context.object
@@ -1027,6 +1096,8 @@ def _fit_labels(sc):
     aspect = sc.render.resolution_x / sc.render.resolution_y
     half_w = math.tan(math.atan(cd.sensor_height / 2 / cd.lens)) * aspect
     for o in _labels:
+        if o.get("kit_bg"):
+            continue
         widest = 0.0
         for f in (sc.frame_start, (sc.frame_start + sc.frame_end) // 2, sc.frame_end):
             sc.frame_set(f)

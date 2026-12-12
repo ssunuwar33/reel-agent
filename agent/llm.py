@@ -11,6 +11,7 @@
   • claude (PAID)  Anthropic API with live web search. Key: ANTHROPIC_API_KEY. Best quality.
 """
 import json
+from pathlib import Path
 import os
 import re
 import shutil
@@ -91,7 +92,7 @@ def provider() -> str:
 _claude = None
 
 
-def _ask_claude(system: str, prompt: str, web_search: bool, max_tokens: int) -> str:
+def _ask_claude(system: str, prompt: str, web_search: bool, max_tokens: int, images=None) -> str:
     global _claude
     import anthropic
     if _claude is None:
@@ -99,7 +100,9 @@ def _ask_claude(system: str, prompt: str, web_search: bool, max_tokens: int) -> 
     c = AI.get("claude", {})
     tools = [{"type": c.get("web_search_tool", "web_search_20260209"), "name": "web_search",
               "max_uses": c.get("max_searches", 15)}] if web_search else []
-    messages = [{"role": "user", "content": prompt}]
+    content = [{"type": "image", "source": {"type": "base64", "media_type": mt, "data": b64}}
+               for mt, b64 in _img_parts(images)] + [{"type": "text", "text": prompt}]
+    messages = [{"role": "user", "content": content if images else prompt}]
     resp = None
     u = {"in": 0, "out": 0, "cr": 0, "cw": 0}
     for _ in range(8):  # long searches can pause; let Claude continue
@@ -124,12 +127,26 @@ def _ask_claude(system: str, prompt: str, web_search: bool, max_tokens: int) -> 
 
 
 # ── Claude Code with your Claude subscription (no API fees) ────
-def _ask_claude_code(system: str, prompt: str, web_search: bool) -> str:
+def _img_parts(images):
+    """(media_type, base64) for each image file, at most 20, skipping unreadable ones."""
+    import base64
+    out = []
+    for f in (images or [])[:20]:
+        try:
+            data = Path(f).read_bytes()
+        except OSError:
+            continue
+        mt = "image/png" if str(f).lower().endswith(".png") else "image/webp" if str(f).lower().endswith(".webp") else "image/jpeg"
+        out.append((mt, base64.b64encode(data).decode()))
+    return out
+
+
+def _ask_claude_code(system: str, prompt: str, web_search: bool, images=None) -> str:
     exe = shutil.which("claude")
     if not exe:
         raise AIError("Claude Code isn't installed (npm install -g @anthropic-ai/claude-code)")
     c = AI.get("claude_code", {})
-    tools = "WebSearch,WebFetch" if web_search else ""
+    tools = ",".join(t for t in (["WebSearch", "WebFetch"] if web_search else []) + (["Read"] if images else []))
     cmd = [exe, "-p", "Do the task given on standard input. Reply only in the format it asks for.",
            "--output-format", "json", "--system-prompt", system,
            "--model", c.get("model", AI.get("claude", {}).get("model", "claude-sonnet-5-5")),
@@ -140,6 +157,18 @@ def _ask_claude_code(system: str, prompt: str, web_search: bool) -> str:
     # An API key would take priority over your subscription token, so hide it from Claude Code
     env = {k: v for k, v in os.environ.items() if k not in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN")}
     with tempfile.TemporaryDirectory() as empty_dir:  # no project files/settings for Claude Code to load
+        if images:   # copy the pictures next to Claude Code so it can open them with its Read tool
+            names = []
+            for i, f in enumerate(images[:20]):
+                dst = Path(empty_dir) / f"img_{i:02d}_{Path(f).name}"
+                try:
+                    shutil.copy(f, dst)
+                    names.append(dst.name)
+                except OSError:
+                    pass
+            if names:
+                prompt = (prompt + "\n\nIMAGES: open and look at EVERY one of these files with the Read tool before "
+                          "answering (they are in your current folder):\n" + "\n".join(names))
         res = subprocess.run(cmd, input=prompt, capture_output=True, text=True, env=env,
                              cwd=empty_dir, timeout=1800)
     try:
@@ -159,10 +188,11 @@ def _ask_claude_code(system: str, prompt: str, web_search: bool) -> str:
 
 
 # ── Gemini (free tier) ─────────────────────────────────────────
-def _gemini_call(model: str, system: str, prompt: str, search: bool, max_tokens: int) -> str:
+def _gemini_call(model: str, system: str, prompt: str, search: bool, max_tokens: int, images=None) -> str:
     body = {
         "systemInstruction": {"parts": [{"text": system}]},
-        "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+        "contents": [{"role": "user", "parts": [{"inline_data": {"mime_type": mt, "data": b64}}
+                                                for mt, b64 in _img_parts(images)] + [{"text": prompt}]}],
         "generationConfig": {"maxOutputTokens": max_tokens, "temperature": 0.8},
     }
     if search:
@@ -187,7 +217,7 @@ def _gemini_call(model: str, system: str, prompt: str, search: bool, max_tokens:
     return text
 
 
-def _ask_gemini(system: str, prompt: str, web_search: bool, max_tokens: int) -> str:
+def _ask_gemini(system: str, prompt: str, web_search: bool, max_tokens: int, images=None) -> str:
     g = AI.get("gemini", {})
     models = g.get("search_models" if web_search else "models") or ["gemini-2.5-flash", "gemini-2.5-flash-lite"]
     attempts = [(m, web_search) for m in models]
@@ -199,7 +229,7 @@ def _ask_gemini(system: str, prompt: str, web_search: bool, max_tokens: int) -> 
             if wait:
                 time.sleep(wait)
             try:
-                return _gemini_call(model, system, prompt, search, max_tokens)
+                return _gemini_call(model, system, prompt, search, max_tokens, images)
             except AIError as e:
                 last = e
                 msg = str(e)
@@ -214,19 +244,20 @@ def _ask_gemini(system: str, prompt: str, web_search: bool, max_tokens: int) -> 
 
 
 # ── public API (used by every agent role) ──────────────────────
-def ask(system: str, prompt: str, *, web_search: bool = False, max_tokens: int = 8000) -> str:
+def ask(system: str, prompt: str, *, web_search: bool = False, max_tokens: int = 8000, images=None) -> str:
+    """images = optional list of picture files the AI should look at (references, test renders)."""
     p = provider()
     if p == "claude_code":
         try:
-            return _ask_claude_code(system, prompt, web_search)
+            return _ask_claude_code(system, prompt, web_search, images)
         except AIError as e:
             if AI.get("claude_code", {}).get("fallback_to_gemini", True) and os.environ.get("GEMINI_API_KEY"):
                 log(f"{str(e)[:200]} → falling back to free Gemini for this step")
-                return _ask_gemini(system, prompt, web_search, max(max_tokens, 8192))
+                return _ask_gemini(system, prompt, web_search, max(max_tokens, 8192), images)
             raise
     if p == "claude":
-        return _ask_claude(system, prompt, web_search, max_tokens)
-    return _ask_gemini(system, prompt, web_search, max(max_tokens, 8192))
+        return _ask_claude(system, prompt, web_search, max_tokens, images)
+    return _ask_gemini(system, prompt, web_search, max(max_tokens, 8192), images)
 
 
 def _extract_json(text: str):
