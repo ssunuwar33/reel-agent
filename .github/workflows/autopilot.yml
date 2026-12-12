@@ -51,7 +51,7 @@ jobs:
     needs: check
     if: needs.check.outputs.due == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 180              # ~55 min to make a reel + waiting for the exact slot time
     concurrency:
       group: reel-agent
       cancel-in-progress: false

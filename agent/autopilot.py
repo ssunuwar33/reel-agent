@@ -16,7 +16,7 @@ from .due import slot_key
 from .llm import AIError
 from .writer import SkipReel
 
-MAX_WAIT_MIN = 20  # if the reel is ready early, wait at most this long for the exact slot time
+MAX_WAIT_MIN = 75  # if the reel is ready early, wait (up to this long) and post at the exact slot time
 
 
 def _publish(meta: dict, tag: str) -> tuple[list[str], bool]:
