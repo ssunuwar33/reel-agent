@@ -688,5 +688,59 @@
     },
     "youtube_id": "Q8qjykmQFBA",
     "posted_utc": "2026-12-13T12:34Z"
+  },
+  {
+    "date": "2026-12-13",
+    "slot": "gulf",
+    "slot_key": "gulf@2026-12-13T17:00Z",
+    "release_tag": "20261213-1700-gulf",
+    "topic": "Why the desert freezes at night even after a scorching day",
+    "title": "Why Deserts Freeze At Night",
+    "status": "posted",
+    "posted": {
+      "youtube": "https://youtube.com/shorts/zdR4uVttzRE"
+    },
+    "ai_tokens": {
+      "in": 70753,
+      "out": 19755,
+      "cache_read": 20801,
+      "calls": 6,
+      "searches": 0,
+      "api_usd": 0.3994,
+      "steps": {
+        "research": {
+          "in": 7287,
+          "out": 1791,
+          "calls": 1
+        },
+        "writing": {
+          "in": 6412,
+          "out": 5113,
+          "calls": 1
+        },
+        "review": {
+          "in": 6190,
+          "out": 1253,
+          "calls": 1
+        },
+        "references": {
+          "in": 1137,
+          "out": 618,
+          "calls": 1
+        },
+        "director": {
+          "in": 28638,
+          "out": 7074,
+          "calls": 1
+        },
+        "director-review": {
+          "in": 21089,
+          "out": 3906,
+          "calls": 1
+        }
+      }
+    },
+    "youtube_id": "zdR4uVttzRE",
+    "posted_utc": "2026-12-13T17:00Z"
   }
 ]
