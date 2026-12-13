@@ -580,5 +580,59 @@
         }
       }
     }
+  },
+  {
+    "date": "2026-12-12",
+    "slot": "usa",
+    "slot_key": "usa@2026-12-13T01:00Z",
+    "release_tag": "20261213-0100-usa",
+    "topic": "How to see another galaxy with your naked eye (Andromeda)",
+    "title": "See Another Galaxy",
+    "status": "posted",
+    "posted": {
+      "youtube": "https://youtube.com/shorts/8yqNU51f2vM"
+    },
+    "ai_tokens": {
+      "in": 79800,
+      "out": 23921,
+      "cache_read": 27255,
+      "calls": 6,
+      "searches": 0,
+      "api_usd": 0.476,
+      "steps": {
+        "research": {
+          "in": 15999,
+          "out": 2075,
+          "calls": 1
+        },
+        "writing": {
+          "in": 6607,
+          "out": 4194,
+          "calls": 1
+        },
+        "review": {
+          "in": 6404,
+          "out": 1442,
+          "calls": 1
+        },
+        "references": {
+          "in": 1139,
+          "out": 689,
+          "calls": 1
+        },
+        "director": {
+          "in": 27394,
+          "out": 11419,
+          "calls": 1
+        },
+        "director-review": {
+          "in": 22257,
+          "out": 4102,
+          "calls": 1
+        }
+      }
+    },
+    "youtube_id": "8yqNU51f2vM",
+    "posted_utc": "2026-12-13T01:00Z"
   }
 ]
