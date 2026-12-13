@@ -634,5 +634,59 @@
     },
     "youtube_id": "8yqNU51f2vM",
     "posted_utc": "2026-12-13T01:00Z"
+  },
+  {
+    "date": "2026-12-13",
+    "slot": "south_asia",
+    "slot_key": "south_asia@2026-12-13T14:00Z",
+    "release_tag": "20261213-1400-south_asia",
+    "topic": "How to cool a drink in 2 minutes: the salt-ice trick",
+    "title": "Cool A Drink Fast",
+    "status": "posted",
+    "posted": {
+      "youtube": "https://youtube.com/shorts/Q8qjykmQFBA"
+    },
+    "ai_tokens": {
+      "in": 68955,
+      "out": 19536,
+      "cache_read": 20254,
+      "calls": 6,
+      "searches": 0,
+      "api_usd": 0.3922,
+      "steps": {
+        "research": {
+          "in": 6401,
+          "out": 1916,
+          "calls": 1
+        },
+        "writing": {
+          "in": 6393,
+          "out": 5601,
+          "calls": 1
+        },
+        "review": {
+          "in": 6216,
+          "out": 585,
+          "calls": 1
+        },
+        "references": {
+          "in": 1120,
+          "out": 729,
+          "calls": 1
+        },
+        "director": {
+          "in": 28444,
+          "out": 6315,
+          "calls": 1
+        },
+        "director-review": {
+          "in": 20381,
+          "out": 4390,
+          "calls": 1
+        }
+      }
+    },
+    "youtube_id": "Q8qjykmQFBA",
+    "posted_utc": "2026-12-13T12:34Z"
   }
 ]
