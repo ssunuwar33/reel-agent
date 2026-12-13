@@ -75,10 +75,12 @@ If you set up step 2, Gemini is just the backup brain. Optional paid upgrades, o
 5. ⚠️ YouTube locks videos uploaded by new, unaudited API projects as **private**. Submit the free **"YouTube API Services – Audit and Quota Extension Form"** so they can be public.
 
 ### 5. Facebook Page (posting + insights)
-1. Go to developers.facebook.com → Create App (Business) → **Facebook Login for Business**.
-2. Add the permissions `pages_show_list`, `pages_read_engagement`, `pages_manage_posts` and **`read_insights`** (the last one is for the weekly review).
-3. `FB_PAGE_ID`: your Page's ID.
-4. `FB_PAGE_ACCESS_TOKEN`: best is a **System user** token from Meta Business Suite → Settings → System users, with access to the Page. It doesn't expire.
+1. developers.facebook.com → My Apps → **Create app** (Business type). Development mode is fine, since it only posts to your own Page.
+2. Meta Business Suite → Settings → Users → **System users** → Add (Admin role).
+3. On the system user, **Add assets**: your Page (full control) and the app from step 1 (full control).
+4. **Generate token**: pick the app, expiration **Never**, permissions `pages_show_list`, `pages_read_engagement`, `pages_manage_posts`, **`read_insights`** (for the weekly review) and `business_management`.
+5. Open `https://graph.facebook.com/me/accounts?access_token=TOKEN` in your browser. For your Page, `"id"` is **`FB_PAGE_ID`** and `"access_token"` is **`FB_PAGE_ACCESS_TOKEN`**. Don't share this page; it shows your tokens.
+6. To pause Facebook later, remove `facebook` from `posting.platforms` in `config.yaml`.
 
 ### 6. Add the secrets
 Go to **Settings → Secrets and variables → Actions → New repository secret** and add:
