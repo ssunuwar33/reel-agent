@@ -904,5 +904,61 @@
     },
     "youtube_id": "iLdz7yqf_Rk",
     "posted_utc": "2026-12-14T19:00Z"
+  },
+  {
+    "date": "2026-12-14",
+    "slot": "usa",
+    "slot_key": "usa@2026-12-15T01:00Z",
+    "release_tag": "20261215-0100-usa",
+    "topic": "How SpaceX catches a falling Starship booster with giant 'chopstick' arms",
+    "title": "Catching A Rocket",
+    "status": "posted",
+    "posted": {
+      "youtube": "https://youtube.com/shorts/88WpPo9OqWw",
+      "facebook": "https://www.facebook.com/reel/994022633474101"
+    },
+    "ai_tokens": {
+      "in": 47923,
+      "out": 24153,
+      "cache_read": 10755,
+      "calls": 6,
+      "searches": 0,
+      "api_usd": 0.3912,
+      "steps": {
+        "research": {
+          "in": 6309,
+          "out": 1928,
+          "calls": 1
+        },
+        "writing": {
+          "in": 6231,
+          "out": 5470,
+          "calls": 1
+        },
+        "review": {
+          "in": 6193,
+          "out": 1218,
+          "calls": 1
+        },
+        "references": {
+          "in": 1136,
+          "out": 712,
+          "calls": 1
+        },
+        "director": {
+          "in": 20949,
+          "out": 9743,
+          "calls": 1
+        },
+        "director-fix": {
+          "in": 7105,
+          "out": 5082,
+          "calls": 1
+        }
+      }
+    },
+    "youtube_id": "88WpPo9OqWw",
+    "facebook_id": "994022633474101",
+    "posted_utc": "2026-12-14T23:14Z"
   }
 ]
