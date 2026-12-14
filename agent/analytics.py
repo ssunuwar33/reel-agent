@@ -74,7 +74,10 @@ def youtube(days: int = 28) -> dict:
 
 
 def facebook() -> dict:
-    token, ver = os.environ["FB_PAGE_ACCESS_TOKEN"], CFG["posting"]["instagram_api_version"]
+    token, ver = os.environ["FB_PAGE_ACCESS_TOKEN"].strip(), CFG["posting"]["instagram_api_version"]
+    if os.environ.get("FB_PAGE_ID", "").strip():  # insights need the Page token too
+        from .publishers.facebook import _page_token
+        token = _page_token(f"https://graph.facebook.com/{ver}", os.environ["FB_PAGE_ID"].strip(), token)
     out = []
     for h in [h for h in memory.load()[-60:] if h.get("facebook_id")][-40:]:
         row = {"slot": h.get("slot"), "topic": h.get("topic"), "posted_utc": h.get("posted_utc")}

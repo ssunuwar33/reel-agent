@@ -172,6 +172,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          mkdir -p out
           [ -f out/log.md ] || echo "⚠️ **$SLOT** run failed: open the Actions tab for details." > out/log.md
           echo "" >> out/log.md
           echo "[Run details](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})" >> out/log.md
