@@ -742,5 +742,59 @@
     },
     "youtube_id": "zdR4uVttzRE",
     "posted_utc": "2026-12-13T17:00Z"
+  },
+  {
+    "date": "2026-12-14",
+    "slot": "south_asia",
+    "slot_key": "south_asia@2026-12-14T14:00Z",
+    "release_tag": "20261214-1400-south_asia",
+    "topic": "How a pressure cooker beats boiling: the whistle trick",
+    "title": "The Whistle Trick",
+    "status": "partly_posted",
+    "posted": {
+      "youtube": "https://youtube.com/shorts/OOoJP33q0tU"
+    },
+    "ai_tokens": {
+      "in": 76218,
+      "out": 19708,
+      "cache_read": 28023,
+      "calls": 6,
+      "searches": 0,
+      "api_usd": 0.4021,
+      "steps": {
+        "research": {
+          "in": 16894,
+          "out": 2371,
+          "calls": 1
+        },
+        "writing": {
+          "in": 6623,
+          "out": 5410,
+          "calls": 1
+        },
+        "review": {
+          "in": 6371,
+          "out": 1432,
+          "calls": 1
+        },
+        "references": {
+          "in": 1139,
+          "out": 581,
+          "calls": 1
+        },
+        "director": {
+          "in": 23405,
+          "out": 5666,
+          "calls": 1
+        },
+        "director-review": {
+          "in": 21786,
+          "out": 4248,
+          "calls": 1
+        }
+      }
+    },
+    "youtube_id": "OOoJP33q0tU",
+    "posted_utc": "2026-12-14T14:00Z"
   }
 ]
