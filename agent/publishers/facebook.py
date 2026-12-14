@@ -13,9 +13,22 @@ def _status(graph: str, video_id: str, token: str) -> dict:
                         params={"fields": "status", "access_token": token}).json().get("status", {})
 
 
+def _check(r: requests.Response, step: str) -> None:
+    """Raise with Meta's own error message (not just '403 Forbidden')."""
+    if r.ok:
+        return
+    try:
+        err = r.json().get("error", {})
+        msg = err.get("error_user_msg") or err.get("message") or r.text[:300]
+        code = f" [code {err.get('code')}{'/' + str(err['error_subcode']) if err.get('error_subcode') else ''}]"
+    except ValueError:
+        msg, code = r.text[:300], ""
+    raise RuntimeError(f"Facebook {step} failed ({r.status_code}){code}: {msg}")
+
+
 def post(video_path: str, meta: dict) -> str:
     ver = CFG["posting"]["instagram_api_version"]  # same Meta Graph API version
-    token = os.environ["FB_PAGE_ACCESS_TOKEN"]
+    token = os.environ.get("FB_PAGE_ACCESS_TOKEN", "").strip()
     page = os.environ.get("FB_PAGE_ID", "").strip()
     if not page or not os.environ.get("FB_PAGE_ACCESS_TOKEN", "").strip():
         raise RuntimeError("FB_PAGE_ID / FB_PAGE_ACCESS_TOKEN secret is missing or empty: add both in "
@@ -25,7 +38,7 @@ def post(video_path: str, meta: dict) -> str:
     # 1) start an upload session
     r = requests.post(f"{graph}/{page}/video_reels", timeout=60,
                       data={"upload_phase": "start", "access_token": token})
-    r.raise_for_status()
+    _check(r, "upload setup")
     video_id = r.json()["video_id"]
 
     # 2) upload the video bytes
@@ -34,7 +47,7 @@ def post(video_path: str, meta: dict) -> str:
     r = requests.post(f"https://rupload.facebook.com/video-upload/{ver}/{video_id}", data=data,
                       timeout=600, headers={"Authorization": f"OAuth {token}", "offset": "0",
                                             "file_size": str(len(data))})
-    r.raise_for_status()
+    _check(r, "video upload")
 
     # 3) publish with title, description and hashtags (max 5)
     tags = " ".join("#" + h for h in meta["facebook_hashtags"][:5])
@@ -43,7 +56,7 @@ def post(video_path: str, meta: dict) -> str:
         "video_state": "PUBLISHED", "title": meta["facebook_title"][:100],
         "description": f"{meta['facebook_description'][:2000]}\n\n{tags}",
     })
-    r.raise_for_status()
+    _check(r, "publish")
 
     # 4) wait until Facebook says it's live
     for _ in range(60):  # up to ~10 minutes

@@ -81,6 +81,7 @@ def _usage_block(tag: str | None = None, skipped_entry: dict | None = None) -> s
 def run(slot_id: str, when: datetime, post: bool = True, demo: bool = False) -> None:
     region = strategy.slot(slot_id)
     key, tag = slot_key(slot_id, when), f"{when:%Y%m%d-%H%M}-{slot_id}"
+    OUT.mkdir(exist_ok=True)
     if os.environ.get("AUTO_SLOT") and any(h.get("slot_key") == key for h in memory.load()):
         log(f"{key} was already handled by another run, nothing to do.")
         (OUT / "log.md").write_text(f"↩️ **{slot_id}** {when:%d %b %H:%M} UTC was already handled by another run.\n")
