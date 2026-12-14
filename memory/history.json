@@ -796,5 +796,59 @@
     },
     "youtube_id": "OOoJP33q0tU",
     "posted_utc": "2026-12-14T14:00Z"
+  },
+  {
+    "date": "2026-12-14",
+    "slot": "gulf",
+    "slot_key": "gulf@2026-12-14T17:00Z",
+    "release_tag": "20261214-1700-gulf",
+    "topic": "How Dubai built Palm Jumeirah out of loose sand (rainbowing + vibro-compaction)",
+    "title": "Island Built On Sand",
+    "status": "partly_posted",
+    "posted": {
+      "youtube": "https://youtube.com/shorts/qCYjRB1Wkrw"
+    },
+    "ai_tokens": {
+      "in": 78828,
+      "out": 25301,
+      "cache_read": 30302,
+      "calls": 6,
+      "searches": 0,
+      "api_usd": 0.4621,
+      "steps": {
+        "research": {
+          "in": 16647,
+          "out": 1748,
+          "calls": 1
+        },
+        "writing": {
+          "in": 6491,
+          "out": 5583,
+          "calls": 1
+        },
+        "review": {
+          "in": 6337,
+          "out": 1191,
+          "calls": 1
+        },
+        "references": {
+          "in": 1153,
+          "out": 755,
+          "calls": 1
+        },
+        "director": {
+          "in": 24251,
+          "out": 10146,
+          "calls": 1
+        },
+        "director-review": {
+          "in": 23949,
+          "out": 5878,
+          "calls": 1
+        }
+      }
+    },
+    "youtube_id": "qCYjRB1Wkrw",
+    "posted_utc": "2026-12-14T17:00Z"
   }
 ]
