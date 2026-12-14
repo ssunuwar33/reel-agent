@@ -850,5 +850,59 @@
     },
     "youtube_id": "qCYjRB1Wkrw",
     "posted_utc": "2026-12-14T17:00Z"
+  },
+  {
+    "date": "2026-12-14",
+    "slot": "europe",
+    "slot_key": "europe@2026-12-14T19:00Z",
+    "release_tag": "20261214-1900-europe",
+    "topic": "The invisible bubble around our solar system (heliosphere) and NASA's new map of its edge",
+    "title": "The Wall Around Our Sun",
+    "status": "partly_posted",
+    "posted": {
+      "youtube": "https://youtube.com/shorts/iLdz7yqf_Rk"
+    },
+    "ai_tokens": {
+      "in": 82358,
+      "out": 19414,
+      "cache_read": 30001,
+      "calls": 6,
+      "searches": 0,
+      "api_usd": 0.4302,
+      "steps": {
+        "research": {
+          "in": 21291,
+          "out": 2094,
+          "calls": 1
+        },
+        "writing": {
+          "in": 6631,
+          "out": 5008,
+          "calls": 1
+        },
+        "review": {
+          "in": 6453,
+          "out": 1273,
+          "calls": 1
+        },
+        "references": {
+          "in": 1146,
+          "out": 769,
+          "calls": 1
+        },
+        "director": {
+          "in": 25473,
+          "out": 6390,
+          "calls": 1
+        },
+        "director-review": {
+          "in": 21364,
+          "out": 3880,
+          "calls": 1
+        }
+      }
+    },
+    "youtube_id": "iLdz7yqf_Rk",
+    "posted_utc": "2026-12-14T19:00Z"
   }
 ]
