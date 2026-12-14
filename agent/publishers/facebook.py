@@ -20,10 +20,25 @@ def _check(r: requests.Response, step: str) -> None:
     try:
         err = r.json().get("error", {})
         msg = err.get("error_user_msg") or err.get("message") or r.text[:300]
-        code = f" [code {err.get('code')}{'/' + str(err['error_subcode']) if err.get('error_subcode') else ''}]"
+        code = (f" [code {err['code']}{'/' + str(err['error_subcode']) if err.get('error_subcode') else ''}]"
+                if err.get("code") else "")
     except ValueError:
         msg, code = r.text[:300], ""
     raise RuntimeError(f"Facebook {step} failed ({r.status_code}){code}: {msg}")
+
+
+def _page_token(graph: str, page: str, token: str) -> str:
+    """Only a Page token can post reels. If the secret holds a (system) user token, swap it for the
+    Page's own token; if it's already a Page token, keep it."""
+    try:
+        r = requests.get(f"{graph}/{page}", timeout=30, params={"fields": "access_token", "access_token": token})
+        page_token = r.json().get("access_token") if r.ok else None
+    except (requests.RequestException, ValueError):
+        page_token = None
+    if page_token and page_token != token:
+        log("Facebook: using the Page token (the secret holds a user token)")
+        return page_token
+    return token
 
 
 def post(video_path: str, meta: dict) -> str:
@@ -34,6 +49,7 @@ def post(video_path: str, meta: dict) -> str:
         raise RuntimeError("FB_PAGE_ID / FB_PAGE_ACCESS_TOKEN secret is missing or empty: add both in "
                            "GitHub → Settings → Secrets and variables → Actions")
     graph = f"https://graph.facebook.com/{ver}"
+    token = _page_token(graph, page, token)
 
     # 1) start an upload session
     r = requests.post(f"{graph}/{page}/video_reels", timeout=60,
