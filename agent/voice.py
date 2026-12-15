@@ -150,3 +150,45 @@ def synthesize(text: str, out_path, free_only: bool = False) -> list[dict]:
             log(f"Edge TTS unavailable ({str(e)[:120]}) → using Kokoro")
     log(f"Generating voice with free Kokoro ({v.get('kokoro_voice', 'af_heart')})…")
     return _kokoro(text, out_path)
+
+
+def add_turn_pauses(audio_path, words: list[dict]) -> list[dict]:
+    """Adds a short silence before a turn in the story ("Instead," / "But" opening a sentence) to build a
+    beat of tension, and shifts every later word's timing so pictures and captions stay in sync."""
+    a = CFG.get("audio", {})
+    pause = float(a.get("turn_pause", 0.25))
+    turn_words = {w.lower() for w in a.get("turn_words", ["instead", "but"])}
+    if pause <= 0 or not words:
+        return words
+    spots = []
+    for i in range(1, len(words)):
+        bare = re.sub(r"[^\w']", "", words[i]["word"]).lower()
+        if bare in turn_words and words[i - 1]["word"].rstrip()[-1:] in ".!?":
+            spots.append(i)
+    if not spots:
+        return words
+    import numpy as np
+    import soundfile as sf
+    audio_path = Path(audio_path)
+    with tempfile.TemporaryDirectory() as tmp:
+        raw = Path(tmp) / "in.wav"
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(audio_path), str(raw)], check=True)
+        x, sr = sf.read(raw, always_2d=True)
+        pieces, last, out = [], 0, [dict(w) for w in words]
+        for i in spots:
+            cut = int(round((words[i - 1]["end"] + words[i]["start"]) / 2 * sr))
+            cut = max(last, min(cut, len(x)))
+            pieces += [x[last:cut], np.zeros((int(pause * sr), x.shape[1]))]
+            last = cut
+        pieces.append(x[last:])
+        for k, i in enumerate(spots):
+            for w in out[i:(spots[k + 1] if k + 1 < len(spots) else len(out))]:
+                w["start"] = round(w["start"] + pause * (k + 1), 3)
+                w["end"] = round(w["end"] + pause * (k + 1), 3)
+        mixed = Path(tmp) / "out.wav"
+        sf.write(mixed, np.concatenate(pieces), sr)
+        enc = ["-c:a", "libmp3lame", "-q:a", "2"] if audio_path.suffix.lower() == ".mp3" else []
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(mixed), *enc, str(audio_path)], check=True)
+    log(f"Added a {pause:.2f}s pause before {len(spots)} turn(s): "
+        + ", ".join(repr(words[i]['word']) for i in spots))
+    return out

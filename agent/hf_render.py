@@ -143,14 +143,16 @@ def captions_html(words: list[dict], title: str, total: float) -> str:
     return f"""<template>
   <style>
     #root {{ position: absolute; inset: 0; font-family: "Inter", sans-serif; }}
-    #cap-title {{ position: absolute; left: 0; right: 0; top: 210px; display: flex; justify-content: center; z-index: 3; }}
+    /* 9:16 safe zone (1080x1920): everything stays inside x 108-972, y 288-1536, clear of the app's buttons */
+    #cap-title {{ position: absolute; left: 0; right: 0; top: 314px; display: flex; justify-content: center; z-index: 3; }}
     #cap-title-in {{ max-width: 820px; padding: 18px 34px; border-radius: 22px; background: rgba(0,0,0,0.62);
       color: #fff; font-weight: 900; font-size: 54px; line-height: 1.1; text-align: center; text-transform: uppercase;
       letter-spacing: 0.5px; }}
-    #cap-prog {{ position: absolute; left: 0; right: 0; bottom: 0; height: 12px; background: rgba(255,255,255,0.18); z-index: 3; }}
+    #cap-prog {{ position: absolute; left: 108px; right: 108px; top: 290px; height: 10px; border-radius: 5px;
+      overflow: hidden; background: rgba(255,255,255,0.22); z-index: 3; }}
     #cap-prog-in {{ width: 100%; height: 100%; background: {hi}; transform-origin: 0 50%; }}
     .cg {{ position: absolute; left: 0; right: 0; top: 1290px; display: flex; justify-content: center; z-index: 4; }}
-    .cgi {{ max-width: 900px; text-align: center; font-weight: 900; line-height: 1.05; color: #fff;
+    .cgi {{ max-width: 860px; text-align: center; font-weight: 900; line-height: 1.05; color: #fff;
       -webkit-text-stroke: 14px #000; paint-order: stroke fill; text-shadow: 0 8px 18px rgba(0,0,0,0.55); }}
     .w {{ display: inline-block; margin: 0 10px; }}
   </style>
@@ -261,7 +263,7 @@ def render(scenes, durations, clips, audio_path, words, title, workdir, visual=N
     final = workdir / "reel.mp4"
     _run(["ffmpeg", "-y", "-i", raw, "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p",
           "-g", FPS * 2, "-keyint_min", FPS * 2, "-sc_threshold", "0",
-          "-af", "loudnorm=I=-14:TP=-1.5:LRA=11", "-c:a", "aac", "-b:a", "192k",
+          "-af", "loudnorm=I=-14:TP=-1.5:LRA=7", "-c:a", "aac", "-b:a", "192k",
           "-ar", "48000", "-ac", "2", "-movflags", "+faststart", final])
     raw.unlink(missing_ok=True)
 

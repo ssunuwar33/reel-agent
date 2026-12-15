@@ -53,7 +53,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 180              # ~55 min to make a reel + waiting for the exact slot time
     concurrency:
-      group: reel-agent
+      group: reel-agent-${{ github.ref_name }}   # live runs (main) queue together; test runs from a branch never block them
       cancel-in-progress: false
     env:
       SLOT: ${{ needs.check.outputs.slot }}

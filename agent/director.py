@@ -18,6 +18,8 @@ Lighting & world
         (uses the real sky photo from your "assets.hdri" automatically, plus a sun for crisp shadows)
   ground(kind, size=400, color=None, texture=None, z=0)  kind: sand|grass|concrete|asphalt|snow|water|rock|floor|studio|none
   area(loc, power=500, color, size=3)   point_light(loc, power=200, color)   stars(n)
+  three_point(subject, strength=1)   cinematic key (warm, 45 deg) + soft cool fill + rim spot from behind around the
+        hero object(s); use it for studio/indoor/night/space scenes and hero close-ups (outdoors the sun does the key)
 Materials
   mat(kind_or_hex, color=None, rough=None, metal=None, glass=None, emit=None, emit_strength=None, alpha=None, texture=None)
         presets: concrete asphalt steel aluminium chrome gold copper iron glass water ice plastic rubber wood
@@ -60,6 +62,11 @@ Camera (call exactly once, LAST)
   camera(target=(x,y,z), distance="auto", height=0.18, move="orbit", angle=-60, sweep=35, lens=30, subject=None)
         move: orbit|push_orbit|dolly_in|dolly_out|pan_left|pan_right|crane_up|crane_down|static
         height 0 = eye level … 1 = overhead. angle -90 = from the front (-Y). subject=[objs] frames just those.
+        "auto" framing keeps the subject inside the phone's SAFE ZONE (10-90% width, 22-80% height from the top).
+  close_up(obj_or_list)   what the automatic close-up angle shows. Scenes longer than ~2.5 s are cut into 2-3
+        camera angles automatically (wide → close-up → wide from the other side; see "cuts" per scene):
+        pick the detail that matters for the line (the part that moves, the nozzle, the gear) — call it
+        before camera(). Labels that would be cut off in a close-up are hidden for that shot automatically.
 ALWAYS pass loc=, rot=, m= as KEYWORDS (e.g. box((1,2,1), loc=(0,0,0.5), m=mat("steel"))).
 You may also use bpy and mathutils directly for anything else (modifiers, extra keyframes).
 NOT allowed: other imports, files, network, open/exec/eval/getattr, bpy.ops.wm/render/import/export, bpy.app.'''
@@ -85,7 +92,13 @@ STORYBOARD FIRST
   do something, signal() for any message/communication, counter() for every number the line says,
   show()/hide() for before → after, follow() for journeys, physics() for falling/tipping, flow() for
   air/water/heat, arc= cutaways to see inside.
-- The first scene shows the hook (the problem / the obvious way failing). The last shows the payoff.
+- The first scene shows the hook (the problem / the obvious way failing) AS DRAMATIC MOTION FROM THE VERY
+  FIRST FRAME: something already snapping, collapsing, bursting, tipping, crashing or shooting across, with
+  a fast camera move (push_orbit / dolly_in / crane_down). No slow build-up, no pop_in from nothing at the
+  start of scene 1: the viewer decides to stay or swipe in the first second. The last shows the payoff.
+- 2-SECOND RULE: long scenes get extra camera angles automatically at the times in "cuts". Make sure
+  something visibly changes in each part (an action continues or a new detail starts at each cut) and
+  call close_up(...) on the detail worth seeing up close.
 - The frame is TALL and NARROW (9:16 phone screen). Lay things out VERTICALLY (bottom → top) or front →
   back, never far apart left → right: e.g. Earth at the bottom and the spacecraft at the top with the
   signal travelling upwards. Keep the whole action within about 4 m left-right of the target.
@@ -105,8 +118,10 @@ RULES
 - Show HOW it works: animate the step the line describes (things move, fall, spin, open, flow).
   Use flow() for air/water/heat/signals, glow() for the active part, arc= cutaways to show inside,
   arrow() to point, physics() for falling/tipping/balancing.
-- Keep the subject in the upper-middle of the frame (the bottom third has captions, the top tenth a title).
-  Put text() labels just above the subject, never near the top edge. Make flows big enough to see
+- SAFE ZONE: phones cover the edges with buttons and text. Keep every key object, action and label inside
+  10-90% of the width and 22-80% of the height (from the top); the title card sits just above that and the
+  captions in the lower part. camera(distance="auto") does this for you; with a fixed distance it's on you.
+  Put text() labels just above the subject, never near the top edge or the sides. Make flows big enough to see
   (size ~1% of the subject's width). One clear
   subject per scene; vary camera moves and angles between scenes. Keep the same look (sky, materials,
   colours) across scenes of one video so it feels like one world.
@@ -143,13 +158,13 @@ def _ref_text(refs: list[dict] | None, shown: list[str]) -> str:
 
 
 def plan(script: dict, scenes: list[dict], lengths: list[float], refs: list[dict] | None = None,
-         images: list[str] | None = None) -> dict:
+         images: list[str] | None = None, cuts: list[list[float]] | None = None) -> dict:
     lines = [{"n": i + 1, "seconds": round(lengths[i], 2), "text": sc.get("text", ""),
-              "plan_hint": sc.get("scene3d", {})} for i, sc in enumerate(scenes)]
+              "cuts": (cuts[i] if cuts else []), "plan_hint": sc.get("scene3d", {})} for i, sc in enumerate(scenes)]
     prompt = f"""{_rules()}
 
 VIDEO: {script.get('title', '')}
-SCENES (seconds = exact length of that scene's animation):
+SCENES (seconds = exact length of that scene's animation; cuts = seconds where it switches camera angle):
 {json.dumps(lines, indent=1, ensure_ascii=False)[:9000]}
 REFERENCE PHOTOS (look at them; image files are listed at the end):
 {_ref_text(refs, images or [])}
@@ -222,7 +237,11 @@ Look at every test frame (small, low quality is expected) and the reference phot
 1. Does the frame clearly show what the line says (the action, not just an object)? Is the subject in frame,
    big enough, lit, not cut off, not hidden behind something?
 2. Do the key objects look like the real thing in the photos (silhouette, proportions, parts, colours)?
-3. If "too_slow" is set: fewer objects/copies/particles, no glass, simpler shapes.
+3. SAFE ZONE: is everything important inside 10-90% of the width and 22-80% of the height (from the top)?
+   Nothing key at the very top, bottom or sides (the app's buttons cover those).
+4. Scene 1 only: is it already dramatic motion in its first frame (snapping, collapsing, bursting, tipping)?
+   If it starts calm, empty or with things popping in from nothing, rewrite it to start mid-action.
+5. If "too_slow" is set: fewer objects/copies/particles, no glass, simpler shapes.
 Only rewrite scenes that need it; leave good scenes out. Keep the same story and camera idea.
 
 REFERENCES:

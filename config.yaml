@@ -32,7 +32,7 @@ ai:
 
 script:
   target_words: [80, 110]          # about 30-40 seconds of voice (calm step-by-step style)
-  min_review_score: 7              # pass mark (weighted average of hook, retention, clarity, accuracy, post text)
+  min_review_score: 7.5            # pass mark (weighted: hook 35%, retention 25%, clarity 15%, accuracy 15%, post text 10%)
   max_review_rounds: 2             # improvement rounds (best version is kept)
   fallback_min_score: 6            # if nothing reaches the pass mark, still post the best safe, fact-checked version scoring at least this
 
@@ -65,6 +65,9 @@ video:
   render_workers: 2                # scenes rendered at the same time
   character: false                 # cartoon presenter character (off: the objects tell the story)
   transition_seconds: 0.45         # length of the transition between scenes (a different style each cut)
+  max_shot_seconds: 2.2            # 2-second rule: lines longer than split_over_seconds get extra camera angles
+  split_over_seconds: 2.5          #   (wide → close-up → wide from the other side) so no shot runs much past 2.2 s
+  grade: {contrast: 1.05, warm_highlights: 0.04, cool_shadows: 0.04}   # gentle finishing colour grade (enabled: false to turn off)
   max_3d_scenes: 2                 # only used by the older edit (if the 3D scene builder fails)
   highlight_hex: "#FFE500"         # current-word caption colour (HyperFrames renderer)
   width: 1080
@@ -82,6 +85,14 @@ audio:
   music_volume: 0.22               # music level; it automatically ducks (gets quieter) while the narrator speaks
   sfx: true                        # whooshes on transitions, impact on the hook, pops/dings/sparkles, ding at the end
   sfx_volume: 1.0
+  duck: {threshold: 0.035, ratio: 3.5, attack: 15, release: 200}   # music drops ~9 dB under the voice
+  turn_pause: 0.25                 # seconds of silence added before a turn in the story ("Instead," / "But")
+  turn_words: [instead, but]       # sentence-opening words that get the pause
+
+strategy:
+  retention_at_4s_min: 0.70        # if fewer viewers than this are still watching at second 4 (median of recent
+                                   # reels), the weekly review adds strict intro rules for the writer
+  retention_min_reels: 3           # need at least this many reels with a retention curve before acting
 
 posting:
   platforms: [youtube, facebook, instagram]   # remove one here to pause it
