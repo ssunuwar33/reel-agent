@@ -25,7 +25,7 @@ For every slot, about 35 minutes before the region's prime time, it:
 5. 🎞️ **Animates** it in **Blender** (headless, Cycles renderer) on GitHub. After the script is approved, a **director** step (Claude Code) writes a short Blender script for every scene using the toolkit in `blender/kit.py`. It models the real things the script talks about with real materials (steel, glass, concrete, grass, water), real sky lighting and shadows, physics, cutaways and glowing air or water flows. It also pulls free **Poly Haven** (CC0) sky photos, textures and props. Every script is safety-checked (Blender modules only, no file or network access), test-built, and fixed once by Claude if it errors. Any scene that still fails, or doesn't fit the time budget, falls back to the older **Three.js** version. Scenes render at 540×960 and 15 fps, then get smoothed to 30 fps and sharpened to 1080×1920. Settings are in `config.yaml` → `blender:` (`video.engine: threejs` switches back to the old look). Scenes are joined with a **different transition each cut**, and the sound has **whooshes, impacts, pops and dings** plus an **original music bed** (made fresh for each reel, royalty-free) that ducks under the narrator. **HyperFrames** adds pop-in captions, a title and a progress bar. Output is 1080×1920 (9:16), 30 fps, loudness -14 LUFS. A reel takes about 15–20 minutes on a public repo's 4-CPU machines, or 30–40 minutes on a private repo's 2 CPUs.
 6. 🚀 **Posts** to YouTube Shorts and your Facebook Page at the slot time, then logs it in the **📢 Reel Agent log** issue and saves it to memory.
 
-Instagram code is included but switched off. Add `instagram` to `posting.platforms` in `config.yaml` to turn it on.
+It also posts to Instagram Reels (Setup 5b). To pause any platform, remove it from `posting.platforms` in `config.yaml`.
 
 ---
 
@@ -82,9 +82,16 @@ If you set up step 2, Gemini is just the backup brain. Optional paid upgrades, o
 5. Open `https://graph.facebook.com/me/accounts?access_token=TOKEN` in your browser. For your Page, `"id"` is **`FB_PAGE_ID`** and `"access_token"` is **`FB_PAGE_ACCESS_TOKEN`**. Don't share this page; it shows your tokens.
 6. To pause Facebook later, remove `facebook` from `posting.platforms` in `config.yaml`.
 
+### 5b. Instagram (posting)
+1. Make your Instagram a **Professional** account (Business or Creator) and **link it to your Facebook Page** (Instagram app → Settings → Accounts Centre, or Page settings → Linked accounts).
+2. Meta Business Suite → Settings → **Instagram accounts**: check it's listed. Then on your system user, **Add assets** → the Instagram account (full control).
+3. **Generate token** again on the system user, with the Setup 5 permissions **plus** `instagram_basic` and `instagram_content_publish`. Redo the `me/accounts` step and update `FB_PAGE_ACCESS_TOKEN` with the new Page token.
+4. Open `https://graph.facebook.com/v25.0/PAGE_ID?fields=instagram_business_account&access_token=PAGE_TOKEN`. The `"id"` inside `instagram_business_account` is **`IG_USER_ID`**.
+5. **`IG_ACCESS_TOKEN`**: the same Page token as `FB_PAGE_ACCESS_TOKEN`.
+
 ### 6. Add the secrets
 Go to **Settings → Secrets and variables → Actions → New repository secret** and add:
-`CLAUDE_CODE_OAUTH_TOKEN` (your Claude plan), `GEMINI_API_KEY`, `PEXELS_API_KEY`, `YT_CLIENT_ID`, `YT_CLIENT_SECRET`, `YT_REFRESH_TOKEN`, `FB_PAGE_ID`, `FB_PAGE_ACCESS_TOKEN`
+`CLAUDE_CODE_OAUTH_TOKEN` (your Claude plan), `GEMINI_API_KEY`, `PEXELS_API_KEY`, `YT_CLIENT_ID`, `YT_CLIENT_SECRET`, `YT_REFRESH_TOKEN`, `FB_PAGE_ID`, `FB_PAGE_ACCESS_TOKEN`, `IG_USER_ID`, `IG_ACCESS_TOKEN`
 
 ### 7. Test before going live
 1. **Actions → "1 · Autopilot" → Run workflow** → pick a region, leave **post** off and tick **demo**. This is a free test of the video pipeline; download the reel from the run's *Artifacts*.
@@ -156,6 +163,8 @@ Free includes 2,000 and GitHub Pro includes 3,000. Making the repo public makes 
 - **Speed:** tools are cached between runs (HyperFrames, Three.js, Chrome, Claude Code and voice models; Claude Code refreshes weekly), so setup takes about 1 minute per reel. The first run of each week rebuilds the cache and takes a few minutes longer.
 - **YouTube video private:** the audit isn't approved yet (Setup 4.5).
 - **"FB_PAGE_ID / FB_PAGE_ACCESS_TOKEN secret is missing or empty":** add both secrets (Setup 5). Until then reels post to YouTube only, and the log marks them "partly posted".
+- **"IG_USER_ID / IG_ACCESS_TOKEN secret is missing or empty":** add both secrets (Setup 5b).
+- **Instagram error naming a permission:** regenerate the token with `instagram_basic` + `instagram_content_publish` (Setup 5b step 3).
 - **Facebook permission or token error:** use a *Page* token with the permissions in Setup 5.
 - **Custom 3D model looks wrong:** each run's *Artifacts* include `scenes3d.json`, which has the exact scene plans and models used. If a model can't be built, that scene falls back to a ready-made object.
 - **"All free Gemini options failed":** the free daily limit was used up (usually from many manual test runs). It resets the next day; the slot is simply skipped.
