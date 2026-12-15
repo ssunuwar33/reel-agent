@@ -28,7 +28,7 @@ SCRIPT_SCHEMA = """{
   "instagram_hashtags": ["EXACTLY 3-5 hashtags, no # sign: 1-2 broad (e.g. science) + 2-3 niche/topic-specific. Instagram allows max 5."],
   "facebook_title": "the same plain question-style title, max 60 characters",
   "facebook_description": "ONE short sentence that says what the video shows. No CTA, no hashtags.",
-  "facebook_hashtags": ["EXACTLY 3 relevant hashtags, no # sign"]
+  "facebook_hashtags": ["EXACTLY 3 relevant hashtags, no # sign. Do NOT include fyp, viral or goviral (added automatically)."]
 }"""
 
 

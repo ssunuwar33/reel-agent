@@ -66,7 +66,7 @@ def post(video_path: str, meta: dict) -> str:
     _check(r, "video upload")
 
     # 3) publish with title, description and hashtags (max 5)
-    tags = " ".join("#" + h for h in meta["facebook_hashtags"][:5])
+    tags = " ".join("#" + h for h in meta["facebook_hashtags"][:8])
     r = requests.post(f"{graph}/{page}/video_reels", timeout=60, data={
         "access_token": token, "video_id": video_id, "upload_phase": "finish",
         "video_state": "PUBLISHED", "title": meta["facebook_title"][:100],
