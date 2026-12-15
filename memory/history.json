@@ -1016,5 +1016,60 @@
     "youtube_id": "rRdqs0DsPpk",
     "facebook_id": "1972955064076313",
     "posted_utc": "2026-12-15T14:00Z"
+  },
+  {
+    "date": "2026-12-15",
+    "slot": "europe",
+    "slot_key": "europe@2026-12-15T14:41Z",
+    "release_tag": "20261215-1441-europe",
+    "topic": "The science of pine scent: why a Christmas tree smells like Christmas",
+    "title": "Why Pine Smells Like Christmas",
+    "status": "made_not_posted",
+    "posted": {},
+    "ai_tokens": {
+      "in": 120967,
+      "out": 30940,
+      "cache_read": 31253,
+      "calls": 10,
+      "searches": 0,
+      "api_usd": 0.6831,
+      "steps": {
+        "research": {
+          "in": 20815,
+          "out": 2020,
+          "calls": 1
+        },
+        "writing": {
+          "in": 6747,
+          "out": 4378,
+          "calls": 1
+        },
+        "review": {
+          "in": 19714,
+          "out": 2340,
+          "calls": 3
+        },
+        "rewrite": {
+          "in": 23157,
+          "out": 10445,
+          "calls": 2
+        },
+        "references": {
+          "in": 1118,
+          "out": 680,
+          "calls": 1
+        },
+        "director": {
+          "in": 24610,
+          "out": 7117,
+          "calls": 1
+        },
+        "director-review": {
+          "in": 24806,
+          "out": 3960,
+          "calls": 1
+        }
+      }
+    }
   }
 ]
