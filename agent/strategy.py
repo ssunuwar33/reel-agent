@@ -82,6 +82,49 @@ def _usage_last_week(today) -> str:
             f"(≈ {(tin + tout) // max(1, len(recs)):,} per reel)\n\n| step | tokens in | tokens out |\n|---|---|---|\n{rows}\n")
 
 
+# When viewers leave early, these rules are given to the writer and reviewer (see writer.strategy_rules).
+INTRO_RULES = [
+    "Hook line under 10 words; the very first word is about the problem, not a lead-in.",
+    "Scene 1's picture is already mid-action in its first frame (something falling, snapping, bursting).",
+    "No setup before the problem: the first sentence must show the obvious way failing or the surprising result.",
+    "The second line answers the hook's tension within 4 seconds (the turn: 'Instead,' / 'But').",
+]
+# ...and the reviewer weights the hook even more while the problem lasts.
+INTRO_WEIGHTS = {"hook": 0.40, "retention": 0.25, "clarity": 0.15, "accuracy": 0.12, "post_text": 0.08}
+
+
+def retention_rules(s: dict, data: dict, ai_rules: list | None = None) -> str:
+    """Looks at the share of viewers still watching at second 4. Below the threshold → strict intro rules and
+    hook-heavier scoring go into the strategy; once it recovers they are removed again. Returns a report line."""
+    from .config import CFG
+    cfg = CFG.get("strategy", {})
+    limit = float(cfg.get("retention_at_4s_min", 0.70))
+    min_reels = int(cfg.get("retention_min_reels", 3))
+    yt = data.get("youtube") if isinstance(data.get("youtube"), dict) else {}
+    curves = yt.get("retention_first_seconds")
+    if not isinstance(curves, list) or len(curves) < min_reels:
+        n = len(curves) if isinstance(curves, list) else 0
+        return (f"Retention: not enough data yet ({n} reel(s) with a retention curve; needs {min_reels}, "
+                f"and YouTube only reports it once a reel has enough views, usually after 2-3 days).")
+    vals = sorted(c["at_4s"] for c in curves)
+    median = vals[len(vals) // 2]
+    worst = sorted(curves, key=lambda c: c["at_4s"])[:3]
+    line = (f"Retention at 4 seconds (median of {len(curves)} reels): **{median:.0%}** still watching "
+            f"(target ≥ {limit:.0%}). Weakest openings: "
+            + "; ".join(f"{c['topic']} ({c['at_4s']:.0%})" for c in worst))
+    if median < limit:
+        extra = [str(r).strip() for r in (ai_rules or []) if str(r).strip()][:2]
+        s["script_rules"] = INTRO_RULES + extra
+        s["script_rules_reason"] = f"only {median:.0%} of viewers were still watching at second 4"
+        s["review_weights"] = INTRO_WEIGHTS
+        return line + "\n\n➡️ Too many viewers leave before second 4, so the writer now follows **stricter intro rules** and the reviewer weights the hook at 40%."
+    if s.get("script_rules") and median >= limit + 0.05:
+        for k in ("script_rules", "script_rules_reason", "review_weights"):
+            s.pop(k, None)
+        return line + "\n\n✅ Openings have recovered, so the extra intro rules were removed."
+    return line
+
+
 def weekly() -> None:
     from .analytics import collect
     from .llm import ask_json, set_step
@@ -119,6 +162,8 @@ Return JSON:
              "themes": ["..."], "audience": "updated audience description"}}],
   "upcoming_events": [{{"date": "YYYY-MM-DD", "event": "...", "regions": ["south_asia"], "angle": "science hook idea"}}],
   "learnings": ["max 8 short bullet learnings that should guide topic choice"],
+  "intro_rules": ["only if the retention data shows viewers leaving in the first 4 seconds: max 2 short, concrete
+                   rules for writing openings, based on which openings did best/worst"],
   "report_markdown": "## This week in numbers ... ## What worked ... ## Changes for next week ... ## Upcoming moments ..."
 }}"""
     log("Strategy Agent: reviewing the week…")
@@ -146,6 +191,11 @@ Return JSON:
     s["upcoming_events"] = [e for e in new.get("upcoming_events", [])
                             if e.get("date", "") >= today.isoformat()][:30]
     s["learnings"] = new.get("learnings", s.get("learnings", []))[:8]
+    try:
+        retention_line = retention_rules(s, data, new.get("intro_rules"))
+    except Exception as e:
+        retention_line = f"Retention check skipped ({str(e)[:150]})"
+    log(retention_line.split("\n")[0])
     s["updated"], s["updated_by"] = today.isoformat(), "weekly strategy review"
     save(s)
 
@@ -156,6 +206,7 @@ Return JSON:
                         f"themes: {', '.join(x.get('themes', [])[:4])}"
                         for x in sorted(s["slots"], key=lambda x: x.get("priority", 9))) +
               f"\n\nReels per day: **{s['reels_per_day']}**\n")
+    report += f"\n## Where viewers leave\n{retention_line}\n"
     report += _usage_last_week(today)
     (REPORTS / f"{today.isoformat()}.md").write_text(report, encoding="utf-8")
     (ROOT / "out").mkdir(exist_ok=True)

@@ -2,7 +2,7 @@
 import json
 
 from .llm import ask_json, set_step
-from .config import CFG, OUT, log
+from .config import CFG, OUT, ROOT, log
 
 SCRIPT_SCHEMA = """{
   "title": "3-6 word on-screen title",
@@ -44,11 +44,14 @@ a score gets that score, even if you could still polish it. You never invent pro
 strict, and you never let false, misleading, unsafe or policy-breaking content through."""
 
 RUBRIC = """SCORING RUBRIC: score each criterion 1-10 using these anchors.
-- hook (first line / 2 seconds): 9-10 = drops the viewer into the middle of the problem, talks to
-  "you", and makes them need the answer (e.g. shows the obvious way failing). 7-8 = clearly
-  interesting. 5-6 = generic opener or "did you know". 1-4 = greeting or no hook.
+- hook (first line / first 1.5 seconds, weighted most): 9-10 = scene 1 opens on dramatic motion
+  (something snapping, collapsing, bursting, failing) while a short line drops the viewer into the
+  middle of the problem, talks to "you", and makes them need the answer. 7-8 = clearly interesting
+  but the picture or the line starts a little slow. 5-6 = generic opener, "did you know", or a calm
+  static first picture. 1-4 = greeting or no hook.
 - retention (flow and payoff): 9-10 = each line is the next clear step, one plain "why" line,
-  and it ends exactly on the payoff so it loops (no outro). 7-8 = good flow, small slow spots.
+  and it ends exactly on the payoff so it loops (no outro); a last line that flows naturally back
+  into the first line when the video replays is a bonus. 7-8 = good flow, small slow spots.
   5-6 = list of facts, or ends with a CTA/outro. 1-4 = rambling. Hype words ("insane",
   "mind-blowing"), exclamation marks or "follow for more" cost at least 1 point.
 - clarity (simple spoken English, easy for second-language viewers): 9-10 = effortless.
@@ -98,7 +101,10 @@ def _rules() -> str:
     return f"""SCRIPT RULES:
 - Total spoken words: {lo}-{hi} (about 30-40 seconds).
 - FLOW (follow it for every format):
-  1. HOOK (scene 1, max 20 words): start in the middle of the problem and talk to "you".
+  1. HOOK (scene 1, max 20 words): start in the middle of the problem and talk to "you". The
+     voice starts straight away (no silent intro), and scene 1's PICTURE must already be dramatic
+     motion in its first second: the thing snapping, collapsing, bursting, tipping or failing
+     (say so in its "visual" and "scene3d" plan, e.g. camera "shake", anim "drop_in", sfx "impact").
      Best: the obvious way failing. E.g. "If you try stacking them so the top block hangs off
      the table, well, the whole pile just falls." / "Pull a stuck lid harder, and it only
      grips tighter." Never "Hey guys", "Did you know", a greeting, or a question to the viewer
@@ -111,6 +117,10 @@ def _rules() -> str:
   4. ONE "WHY" LINE: the simple science reason in one plain sentence.
   5. PAYOFF: end on the result itself ("...until the top block is completely off the table.").
      Stop there: no CTA, no "follow", no question to the viewer, no summary, so the video loops.
+     LOOP BONUS (only when it reads naturally, never forced): word the last line so that, when the
+     video replays, it runs straight into the first line (e.g. last line "...and that's exactly why"
+     → hook "pulling a stuck lid harder only makes it grip tighter"). If it would sound cut off or
+     unclear, just end cleanly on the payoff.
 - TONE: calm, matter-of-fact and conversational. Small spoken words are good: "well,",
   "instead,", "then", "now", "so". No hype words (insane, crazy, mind-blowing, incredible), no
   exclamation marks, no rhetorical questions after the hook.
@@ -128,7 +138,8 @@ def _rules() -> str:
   CAMERA: dolly_in, dolly_out, orbit, pan_left, pan_right, rise, crane_down, shake
   PARTICLES: stars, dust, rain, snow, bubbles, sparks, fireflies, none
   TRANSITION: fade, slideup, slideleft, zoomin, circleopen, smoothup, wipeleft, radial, dissolve,
-    coverup, revealleft, fadewhite, squeezev, diagtl, hlwind
+    coverup, revealleft, fadewhite, squeezev, diagtl, hlwind, whip (a fast whip-pan: use for quick
+    jumps in place or time, at most twice per video)
   SFX: none, pop, ding, sparkle, riser, impact
 - CUSTOM MODELS (most important): the viewer must SEE the actual thing the script talks about.
   If it is not in the ready-made list (a stadium, a dam, a lock, a jet engine, a fridge, a
@@ -172,7 +183,21 @@ POST TEXT RULES (titles, descriptions, captions, hashtags):
 - Use words people actually search for. Hashtags must be relevant, no generic spam
   like #fyp #viral #explore.
 - YouTube: 8-10 hashtags and a 3-5 sentence description (no sources). Facebook: exactly 3 hashtags and a one-sentence description. Instagram: max 5 hashtags.
-{REGION_STYLE}"""
+{REGION_STYLE}{strategy_rules()}"""
+
+
+def strategy_rules() -> str:
+    """Extra script rules the weekly Strategy Agent saved after looking at where real viewers drop off."""
+    try:
+        s = json.loads((ROOT / "strategy" / "strategy.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return ""
+    rules = [str(r).strip() for r in (s.get("script_rules") or []) if str(r).strip()][:6]
+    if not rules:
+        return ""
+    why = str(s.get("script_rules_reason") or "").strip()
+    return ("\nLEARNED FROM OUR VIEWERS (follow these; they come from real retention data"
+            + (f": {why}" if why else "") + "):\n" + "\n".join(f"- {r}" for r in rules))
 
 
 def write_script(topic: dict) -> dict:
@@ -188,7 +213,18 @@ Write the reel script. Return JSON in this exact shape:
     return ask_json(WRITER_SYSTEM, prompt, max_tokens=16000)
 
 
-WEIGHTS = {"hook": 0.30, "retention": 0.20, "clarity": 0.15, "accuracy": 0.20, "post_text": 0.15}
+WEIGHTS = {"hook": 0.35, "retention": 0.25, "clarity": 0.15, "accuracy": 0.15, "post_text": 0.10}
+
+
+def weights() -> dict:
+    """Review weights; the Strategy Agent can make the hook count even more when viewers leave early."""
+    try:
+        w = json.loads((ROOT / "strategy" / "strategy.json").read_text(encoding="utf-8")).get("review_weights")
+        if isinstance(w, dict) and set(w) == set(WEIGHTS) and abs(sum(map(float, w.values())) - 1) < 0.02:
+            return {k: float(v) for k, v in w.items()}
+    except (OSError, ValueError, TypeError):
+        pass
+    return WEIGHTS
 
 
 def _num(v, default: float = 0.0) -> float:
@@ -286,10 +322,11 @@ or medical/financial advice, or could offend viewers in South Asia, the Gulf, Eu
         if overall < 0:
             raise RuntimeError("Reviewer gave no usable scores twice")
         scores = {k: overall for k in WEIGHTS}
+    W = weights()
     for k in WEIGHTS:  # a criterion it forgot to score = average of the others
         scores.setdefault(k, round(sum(scores.values()) / len(scores), 1))
     review["scores"] = scores
-    review["score"] = round(sum(scores[k] * w for k, w in WEIGHTS.items()), 1)
+    review["score"] = round(sum(scores[k] * w for k, w in W.items()), 1)
     review["fact_errors"] = [f for f in (review.get("fact_errors") or review.get("fact_problems") or [])
                              if str(f).strip() and str(f).strip().lower() not in ("none", "n/a", "no", "[]")]
     safe = review.get("safe_to_publish", True)

@@ -127,10 +127,10 @@ def render(scenes, durations, clips, audio_path, words, title, workdir, visual=N
         cmd += ["-stream_loop", "-1", "-i", str(random.choice(music))]
         afilter = (f"[2:a]volume={V['music_volume']}[m];"
                    f"[1:a][m]amix=inputs=2:duration=first:dropout_transition=0[a]")
-        cmd += ["-filter_complex", f"[0:v]subtitles=captions.ass[v];{afilter},loudnorm=I=-14:TP=-1.5:LRA=11[ao]",
+        cmd += ["-filter_complex", f"[0:v]subtitles=captions.ass[v];{afilter},loudnorm=I=-14:TP=-1.5:LRA=7[ao]",
                 "-map", "[v]", "-map", "[ao]"]
     else:
-        cmd += ["-vf", "subtitles=captions.ass", "-af", "loudnorm=I=-14:TP=-1.5:LRA=11", "-map", "0:v", "-map", "1:a"]
+        cmd += ["-vf", "subtitles=captions.ass", "-af", "loudnorm=I=-14:TP=-1.5:LRA=7", "-map", "0:v", "-map", "1:a"]
     cmd += ["-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p",
             "-g", str(FPS * 2), "-keyint_min", str(FPS * 2), "-sc_threshold", "0",
             "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2", "-shortest", "-movflags", "+faststart",

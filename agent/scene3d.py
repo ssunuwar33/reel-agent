@@ -6,6 +6,7 @@ sanitize() makes any spec safe and complete (and invents one from the line's wor
 render_scene() renders it, and join_with_transitions() stitches all scenes with FFmpeg xfade.
 """
 import json
+import math
 import random
 import re
 import shutil
@@ -31,7 +32,8 @@ ACTIONS = ["explain", "wave", "point", "walk", "jump", "think", "surprised", "id
 PARTICLES = ["none", "stars", "dust", "rain", "snow", "bubbles", "sparks", "fireflies"]
 GROUNDS = ["none", "grid", "water", "grass", "sand", "floor", "snow"]
 TRANSITIONS = ["fade", "slideup", "slideleft", "zoomin", "circleopen", "smoothup", "wipeleft", "radial", "dissolve",
-               "coverup", "revealleft", "fadewhite", "squeezev", "diagtl", "hlwind"]
+               "coverup", "revealleft", "fadewhite", "squeezev", "diagtl", "hlwind", "whip"]
+# "whip" = a fast whip-pan: the next scene slides in sideways with heavy horizontal motion blur.
 SFX = ["none", "pop", "ding", "sparkle", "riser", "impact"]
 MOODS = ["upbeat", "chill", "epic", "mysterious"]
 
@@ -358,6 +360,33 @@ def render_scene(spec: dict, dur: float, out_mp4, workdir, seed: int) -> None:
     shutil.rmtree(proj, ignore_errors=True)
 
 
+def shot_cuts(durations: list[float], T: float) -> tuple[list[list[float]], list[list[float]]]:
+    """The 2-second rule: a line on screen longer than `split_over_seconds` gets extra camera angles so no
+    single shot lasts much over `max_shot_seconds`. Returns (cut times inside each clip, the same in the
+    final video's time)."""
+    longest, split_over = float(V.get("max_shot_seconds", 2.2)), float(V.get("split_over_seconds", 2.5))
+    local, glob, start = [], [], 0.0
+    for i, d in enumerate(durations):
+        cuts = []
+        if d > split_over:
+            n = min(3, math.ceil(d / longest))
+            cuts = [round(d * k / n, 3) for k in range(1, n)]
+        lead = 0.0 if i == 0 else T / 2           # each clip starts T/2 early to overlap the transition
+        local.append([round(c + lead, 3) for c in cuts])
+        glob.append([round(start + c, 3) for c in cuts])
+        start += d
+    return local, glob
+
+
+def grade_filter() -> str:
+    """Gentle finishing grade: a touch more contrast, warm highlights, cool shadows."""
+    g = V.get("grade") or {}
+    if g.get("enabled", True) is False:
+        return "null"
+    c, w, cool = float(g.get("contrast", 1.05)), float(g.get("warm_highlights", 0.04)), float(g.get("cool_shadows", 0.04))
+    return (f"eq=contrast={c:.3f},colorbalance=rs={-cool:.3f}:bs={cool:.3f}:rh={w:.3f}:bh={-w * 0.75:.3f}")
+
+
 def clip_lengths(durations: list[float], T: float) -> list[float]:
     """Each clip gets extra time so neighbouring scenes overlap by T during the transition."""
     n = len(durations)
@@ -368,27 +397,34 @@ def clip_lengths(durations: list[float], T: float) -> list[float]:
 
 def join_with_transitions(clip_files: list, durations: list[float], transitions: list[str], T: float, out_mp4) -> None:
     """Stitches scene clips with a different FFmpeg xfade transition at each cut (total length = sum(durations))."""
-    if len(clip_files) == 1:
-        shutil.copy(clip_files[0], out_mp4)
-        return
     inputs, parts = [], []
     for i, f in enumerate(clip_files):
         inputs += ["-i", str(f)]
         parts.append(f"[{i}:v]settb=AVTB,fps={FPS},format=yuv420p,setsar=1[s{i}]")
-    prev, boundary = "s0", 0.0
+    prev, boundary, whips = "s0", 0.0, []
     for k in range(1, len(clip_files)):
         boundary += durations[k - 1]
         tr = transitions[k] if k < len(transitions) else "fade"
         label = f"x{k}"
-        parts.append(f"[{prev}][s{k}]xfade=transition={tr}:duration={T:.3f}:offset={boundary - T / 2:.3f}[{label}]")
+        if tr == "whip":       # fast sideways slide; the motion blur is added below
+            parts.append(f"[{prev}][s{k}]xfade=transition=slideleft:duration={T * 0.6:.3f}:"
+                         f"offset={boundary - T * 0.3:.3f}[{label}]")
+            whips.append((boundary - T * 0.3, boundary + T * 0.3))
+        else:
+            parts.append(f"[{prev}][s{k}]xfade=transition={tr}:duration={T:.3f}:offset={boundary - T / 2:.3f}[{label}]")
         prev = label
+    post = [grade_filter()]
+    for a, b in whips:         # horizontal motion blur only while the whip is happening
+        post.append(f"avgblur=sizeX=42:sizeY=1:enable='between(t,{a:.3f},{b:.3f})'")
+    parts.append(f"[{prev}]{','.join(post)}[graded]")
+    prev = "graded"
     _run(["ffmpeg", "-y", "-v", "error", *inputs, "-filter_complex", ";".join(parts), "-map", f"[{prev}]",
           "-t", f"{sum(durations):.3f}", "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p",
           str(out_mp4)])
     log(f"Joined {len(clip_files)} scenes with transitions: {', '.join(transitions[1:])}")
 
 
-def _blender_pass(script, scenes, lengths, files, workdir, seed) -> list[bool]:
+def _blender_pass(script, scenes, lengths, files, workdir, seed, cuts=None) -> list[bool]:
     """Renders as many scenes as possible in Blender; returns which ones succeeded.
     references → director (models from the photos) → build check + fix → preview stills → art review →
     render with a fair time budget (fast mode instead of giving up)."""
@@ -417,7 +453,7 @@ def _blender_pass(script, scenes, lengths, files, workdir, seed) -> list[bool]:
 
     # 2) director
     try:
-        plan = script.get("blender_plan") or director.plan(script, scenes, lengths, refs, ref_images)
+        plan = script.get("blender_plan") or director.plan(script, scenes, lengths, refs, ref_images, cuts)
     except Exception as e:
         log(f"Director failed ({str(e)[:300]}) → Three.js scenes")
         return done
@@ -426,10 +462,12 @@ def _blender_pass(script, scenes, lengths, files, workdir, seed) -> list[bool]:
             log(f"Shot {i + 1}: {str(sc_['shot'])[:160]}")
     assets = bs.fetch_assets(plan.get("assets") or {})
     assets["photos"] = photos
+    cuts = cuts or [[] for _ in range(n)]
+    A = lambda i: {**assets, "cuts": cuts[i]}   # noqa: E731  (each scene gets its own camera cut times)
 
     # 3) build check + one fix round
     def check_all(idx):
-        return {i: e for i in idx if (e := bs.check(director.full_code(plan, i), lengths[i], workdir, assets, sid(i)))}
+        return {i: e for i in idx if (e := bs.check(director.full_code(plan, i), lengths[i], workdir, A(i), sid(i)))}
     errors = check_all(range(n))
     if errors:
         log(f"{len(errors)} Blender scene(s) had errors, asking the director to fix them…")
@@ -447,7 +485,7 @@ def _blender_pass(script, scenes, lengths, files, workdir, seed) -> list[bool]:
         for i in idx:
             if i in errors:
                 continue
-            png, sec, err = bs.preview(director.full_code(plan, i), lengths[i], workdir, assets, sid(i))
+            png, sec, err = bs.preview(director.full_code(plan, i), lengths[i], workdir, A(i), sid(i))
             if png:
                 pv[i], est[i] = str(png), sec * bs.cost_factor("full") * lengths[i]
             else:
@@ -466,7 +504,7 @@ def _blender_pass(script, scenes, lengths, files, workdir, seed) -> list[bool]:
             if changed:
                 trial = dict(reviewed)
                 bad = {i: e for i in changed
-                       if (e := bs.check(director.full_code(trial, i), lengths[i], workdir, assets, sid(i)))}
+                       if (e := bs.check(director.full_code(trial, i), lengths[i], workdir, A(i), sid(i)))}
                 for i in bad:                       # keep the old (working) version of a scene the review broke
                     trial["scenes"][i] = plan["scenes"][i]
                 if reviewed.get("shared") != plan.get("shared") and bad:
@@ -496,11 +534,11 @@ def _blender_pass(script, scenes, lengths, files, workdir, seed) -> list[bool]:
             log(f"Scene {i + 1}: would take {full_t / 60:.1f} min → fast mode")
         t_mode = full_t if mode == "full" else fast_t
         timeout = int(max(180, min(left, t_mode * 2.5 + 60)))
-        ok = bs.render_scene(director.full_code(plan, i), lengths[i], files[i], workdir, assets, sid(i), timeout, mode)
+        ok = bs.render_scene(director.full_code(plan, i), lengths[i], files[i], workdir, A(i), sid(i), timeout, mode)
         if not ok and mode == "full":
             left = budget - (time.time() - t_start)
             log(f"Scene {i + 1}: retrying in fast mode")
-            ok = bs.render_scene(director.full_code(plan, i), lengths[i], files[i], workdir, assets, sid(i),
+            ok = bs.render_scene(director.full_code(plan, i), lengths[i], files[i], workdir, A(i), sid(i),
                                  int(max(180, min(left + 300, fast_t * 3 + 60))), "fast")
         done[i] = ok
     log(f"Blender rendered {sum(done)}/{n} scenes in {(time.time() - t_start) / 60:.1f} min")
@@ -529,8 +567,14 @@ def build_visual_track(scenes: list[dict], durations: list[float], clips: list, 
         return False
 
     blender_done = [False] * len(scenes)
+    cuts_local, cuts_global = shot_cuts(durations, T)
     if mode != "stock" and V.get("engine", "blender") == "blender":
-        blender_done = _blender_pass(script, scenes, lengths, files, workdir, seed)
+        blender_done = _blender_pass(script, scenes, lengths, files, workdir, seed, cuts_local)
+        n_cuts = sum(len(c) for c, ok in zip(cuts_local, blender_done) if ok)
+        if n_cuts:
+            log(f"2-second rule: {n_cuts} extra camera angle(s) inside long scenes")
+    for i, sc in enumerate(scenes):            # the sound designer puts a soft tick on each of these cuts
+        sc["_cuts"] = cuts_global[i] if blender_done[i] else []
 
     def make(i):
         if blender_done[i]:

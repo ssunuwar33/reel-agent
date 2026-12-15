@@ -155,6 +155,11 @@ def make_reel(demo: bool = False, tag: str = "local", region: dict | None = None
             words = _demo_voice(text, audio)
     else:
         words = synthesize(text, audio)
+    try:
+        from .voice import add_turn_pauses
+        words = add_turn_pauses(audio, words)
+    except Exception as e:
+        log(f"Turn pause skipped ({str(e)[:200]})")
     log(f"Voiceover: {words[-1]['end']:.1f}s, {len(words)} words")
 
     durations = scene_durations(script["scenes"], words)

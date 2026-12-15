@@ -17,6 +17,7 @@ import math
 import random
 
 import bpy
+from bpy_extras.object_utils import world_to_camera_view
 from mathutils import Euler, Matrix, Vector
 
 FPS = 15
@@ -25,6 +26,9 @@ ASSETS = {"hdri": None, "textures": {}, "models": {}, "photos": {}}
 _budget = {"particles": 0, "copies": 0}
 MAX_PARTICLES, MAX_COPIES = 260, 700
 _cam = None
+_cam_info = {}       # how the main camera was set up (used to add the second camera angles)
+_close = None        # what the close-up angle should show (set by close_up())
+_shots = []          # [(camera, start_s, end_s)] once finish() has added the extra angles
 _labels = []
 _physics = False
 _rng = random.Random(1)
@@ -32,10 +36,11 @@ _rng = random.Random(1)
 
 # ── setup ────────────────────────────────────────────────────────────────────
 def init(duration=4.0, fps=15, res=(540, 960), samples=6, seed=1, assets=None, bloom=True):
-    global FPS, DURATION, ASSETS, _cam, _labels, _physics, _rng
+    global FPS, DURATION, ASSETS, _cam, _labels, _physics, _rng, _cam_info, _close, _shots
     FPS, DURATION = int(fps), float(duration)
-    ASSETS = {"hdri": None, "textures": {}, "models": {}, "photos": {}, **(assets or {})}
+    ASSETS = {"hdri": None, "textures": {}, "models": {}, "photos": {}, "cuts": [], **(assets or {})}
     _cam, _labels, _physics, _rng = None, [], False, random.Random(seed)
+    _cam_info, _close, _shots = {}, None, []
     _budget.update(particles=0, copies=0)
     bpy.ops.wm.read_factory_settings(use_empty=True)
     sc = bpy.context.scene
@@ -294,6 +299,49 @@ def point_light(loc, power=200, color="#ffffff", radius=0.2):
     bpy.context.scene.collection.objects.link(o)
     o.location = loc
     return o
+
+
+def three_point(subject=None, strength=1.0, camera_angle=None):
+    """Cinematic 3-point lighting around the hero object(s): a warm key light 45 degrees to the side of the
+    camera, a big soft cool fill on the other side, and a rim spot light from behind that outlines the edges
+    so the subject separates from the background. Use it for a hero object (studio/indoor/night scenes or
+    close-ups), not instead of the sun outdoors."""
+    objs = _as_list(subject) or [o for o in bpy.context.scene.objects if o.type in ("MESH", "CURVE", "FONT")
+                                 and not o.get("kit_bg") and o.dimensions.length < 150]
+    bpy.context.view_layer.update()
+    lo, hi = _bounds(objs)
+    centre, r = (lo + hi) / 2, max(0.4, (hi - lo).length / 2)
+    cam_az = _cam_info.get("angle", -60.0) if camera_angle is None else float(camera_angle)
+    dist = max(3.0, 3.0 * r)
+    k = (dist / 3.0) ** 2 * float(strength)          # same brightness on the subject whatever its size
+
+    def place(az, elev, d):
+        a, e = math.radians(az), math.radians(elev)
+        return centre + Vector((math.cos(a) * math.cos(e), math.sin(a) * math.cos(e), math.sin(e))) * d
+
+    key_l = area(tuple(place(cam_az + 45, 45, dist)), 750 * k, "#ffe9d8", max(1.0, r))          # ~5500K
+    _look_at(key_l, centre)
+    fill = area(tuple(place(cam_az - 60, 20, dist * 1.3)), 250 * k * 1.69, "#e4edff", max(2.0, 2 * r))  # ~6500K
+    _look_at(fill, centre)
+    d = bpy.data.lights.new("Rim", "SPOT")
+    d.energy, d.color, d.spot_size, d.spot_blend = 1000 * k, _rgb("#ffffff"), math.radians(40), 0.35
+    d.shadow_soft_size = 0.3
+    rim = bpy.data.objects.new("Rim", d)
+    bpy.context.scene.collection.objects.link(rim)
+    rim.location = place(cam_az + 180, 40, dist)
+    _look_at(rim, centre + Vector((0, 0, r * 0.3)))
+    return key_l, fill, rim
+
+
+def _as_list(x):
+    if x is None:
+        return []
+    if isinstance(x, (list, tuple)):
+        out = []
+        for i in x:
+            out += _as_list(i)
+        return out
+    return [x] if hasattr(x, "type") else []
 
 
 def stars(n=400, radius=80):
@@ -1028,18 +1076,18 @@ def camera(target=(0, 0, 1), distance="auto", height=0.18, move="orbit", angle=-
     sc = bpy.context.scene
     cd = bpy.data.cameras.new("Cam")
     cd.lens, cd.sensor_fit = lens, "VERTICAL"
-    cd.shift_y = -0.1            # keep the subject above the captions
+    cd.shift_y = -0.05           # subject sits a little above centre: under the title, above the captions
     cd.clip_end = 2000
     _cam = bpy.data.objects.new("Cam", cd)
     sc.collection.objects.link(_cam)
     sc.camera = _cam
     bpy.context.view_layer.update()
-    objs = subject or [o for o in sc.objects if o.type in ("MESH", "CURVE", "FONT") and o.dimensions.length < 150
-                       and not o.hide_render and not o.get("kit_bg") and o.location.length < 60]
+    objs = _as_list(subject) or _scene_objs(sc)
     lo, hi = _bounds(objs)
     centre = Vector(target) if target is not None else (lo + hi) / 2
     radius = max(0.5, (hi - lo).length / 2)
-    if distance == "auto":
+    auto = distance == "auto"
+    if auto:
         hfov = 2 * math.atan(cd.sensor_height * (sc.render.resolution_x / sc.render.resolution_y) / 2 / lens)
         distance = radius / math.sin(hfov / 2) * 0.95
     distance = float(distance)
@@ -1066,9 +1114,163 @@ def camera(target=(0, 0, 1), distance="auto", height=0.18, move="orbit", angle=-
         "crane_down": [(0, angle, distance, min(1.4, el * 1.6 + 0.2)), (D, angle - 8, distance, el * 0.5)],
         "static": [(0, angle, distance, el), (D, angle + 2, distance * 0.98, el)],
     }.get(move, None) or [(0, angle, distance, el), (D, angle + sweep, distance, el)]
+    if auto:      # fit the subject inside the 9:16 safe zone at every key position of the move
+        (_, a0, d0, e0), (_, a1, d1, e1) = plan[0], plan[-1]
+        mid = (lambda s: pos((a0 + a1) / 2, (d0 + d1) / 2 * s, (e0 + e1) / 2), 1.0)
+        ends = [(lambda s, a=az_, d=d_, e=e_: pos(a, d * s, e), 1.2) for _, az_, d_, e_ in plan]
+        k = _safe_fit(_cam, objs, [mid] + ends)      # middle of the move fits exactly; the ends may drift a little
+        plan = [(t, az, d * k, e) for t, az, d, e in plan]
+        distance *= k
     for t, az, dist, e in plan:
         key(_cam, t, loc=tuple(pos(az, dist, e)))
+    _cam_info.update(centre=Vector(centre), distance=distance, angle=float(angle), el=el, lens=lens, move=move,
+                     objs=objs)
     return _cam
+
+
+# Where key things must stay so the app's buttons never cover them (fractions of the frame): 10%-90% of
+# the width, 15%-80% of the height from the top. The title card sits in the top ~7% of that box, so 3D
+# subjects start just below it (22% from the top).
+SAFE_X = (0.10, 0.90)
+SAFE_Y = (0.20, 0.78)      # measured from the bottom (Blender's camera view counts up from the bottom)
+
+
+def _scene_objs(sc):
+    return [o for o in sc.objects if o.type in ("MESH", "CURVE", "FONT") and o.dimensions.length < 150
+            and not o.hide_render and not o.get("kit_bg") and o.location.length < 60]
+
+
+def _corners(objs, cap=2500):
+    """Points that outline the subject: real mesh vertices (sampled) where possible, so round shapes aren't
+    treated like their much bigger bounding box; box corners for anything else."""
+    meshes = [o for o in objs if o.type == "MESH" and o.data and len(o.data.vertices)]
+    total = sum(len(o.data.vertices) for o in meshes)
+    step = max(1, total // cap)
+    pts = []
+    for o in meshes:
+        mw = o.matrix_world
+        vs = o.data.vertices
+        pts += [mw @ vs[i].co for i in range(0, len(vs), step)]
+    others = [o for o in objs if o not in meshes]
+    if others:
+        lo, hi = _bounds(others)
+        pts += [Vector((x, y, z)) for x in (lo.x, hi.x) for y in (lo.y, hi.y) for z in (lo.z, hi.z)]
+    if not pts:
+        lo, hi = _bounds(objs)
+        pts = [Vector((x, y, z)) for x in (lo.x, hi.x) for y in (lo.y, hi.y) for z in (lo.z, hi.z)]
+    return pts
+
+
+def _safe_fit(cam, objs, positions) -> float:
+    """Distance multiplier so the subject stays inside the safe zone from the camera positions given
+    (positions = functions scale -> location, or (function, tolerance) pairs where tolerance > 1 lets that
+    position overflow the box a little). Never moves closer than planned by more than 30%."""
+    positions = [p if isinstance(p, tuple) else (p, 1.0) for p in positions]
+    sc = bpy.context.scene
+    pts = _corners(objs)
+    s = 1.0
+    for _ in range(4):
+        need = 0.0
+        for p, tol in positions:
+            cam.location = p(s)
+            bpy.context.view_layer.update()
+            for c in pts:
+                v = world_to_camera_view(sc, cam, c)
+                if v.z <= 0:
+                    need = max(need, 1.5)
+                    continue
+                cx, cy = (SAFE_X[0] + SAFE_X[1]) / 2, 0.5 - cam.data.shift_y
+                hx = (SAFE_X[1] - SAFE_X[0]) / 2
+                up, down = SAFE_Y[1] - cy, cy - SAFE_Y[0]
+                need = max(need, max(abs(v.x - cx) / hx, (v.y - cy) / up if v.y > cy else (cy - v.y) / down) / tol)
+        if 0.97 <= need <= 1.03:
+            break
+        s *= max(0.85, min(1.6, need))
+        s = max(0.7, min(3.0, s))
+    return s
+
+
+def close_up(subject, angle=40.0):
+    """Choose what the close-up camera angle shows (an object or a list of objects). Scenes longer than
+    ~2.5 s automatically cut to a second angle partway through; without close_up() it moves in on the centre."""
+    global _close
+    _close = (_as_list(subject), float(angle))
+    return subject
+
+
+def _add_shots(sc):
+    """Adds a different camera angle after each cut time in ASSETS["cuts"] (seconds, this clip's own time):
+    wide → close-up → wide from the other side. One scene, several cameras, switched with timeline markers."""
+    global _shots
+    cuts = sorted(float(c) for c in (ASSETS.get("cuts") or []) if 0.4 < float(c) < DURATION - 0.4)
+    _shots = [(_cam, 0.0, cuts[0] if cuts else DURATION)]
+    if not cuts or _cam is None or not _cam_info:
+        return
+    m = sc.timeline_markers.new("shot0", frame=sc.frame_start)
+    m.camera = _cam
+    info = _cam_info
+    for k, t0 in enumerate(cuts, start=1):
+        t1 = cuts[k] if k < len(cuts) else DURATION
+        cd = bpy.data.cameras.new(f"Cam{k}")
+        cd.lens, cd.sensor_fit, cd.shift_y, cd.clip_end = info["lens"], "VERTICAL", _cam.data.shift_y, 2000
+        cam = bpy.data.objects.new(f"Cam{k}", cd)
+        sc.collection.objects.link(cam)
+        tgt = bpy.data.objects.new(f"CamTarget{k}", None)
+        sc.collection.objects.link(tgt)
+        c = cam.constraints.new("TRACK_TO")
+        c.target, c.track_axis, c.up_axis = tgt, "TRACK_NEGATIVE_Z", "UP_Y"
+        close = k % 2 == 1
+        if close:
+            objs, turn = (_close if _close else (None, 40.0))
+            turn = turn if k % 4 == 1 else -turn
+            if objs:
+                lo, hi = _bounds(objs)
+                centre = (lo + hi) / 2
+                hfov = 2 * math.atan(cd.sensor_height * (sc.render.resolution_x / sc.render.resolution_y) / 2 / cd.lens)
+                base = max(0.25, (hi - lo).length / 2) / math.sin(hfov / 2)
+            else:
+                objs, centre = None, Vector(info["centre"])
+                base = info["distance"] * 0.6
+            az, el, d0, d1 = info["angle"] + turn, info["el"] * 0.8, 1.08, 0.94
+        else:      # back to a wide view, from the other side, slowly rising
+            objs, centre = info["objs"], Vector(info["centre"])
+            az, el, d0, d1 = info["angle"] - 45, info["el"], 1.05, 1.0
+            base = info["distance"]
+        tgt.location = centre
+
+        def pos(scale, a=az, e=el, ctr=centre, b=base):
+            r = math.radians(a)
+            return ctr + Vector((math.cos(r) * math.cos(e), math.sin(r) * math.cos(e), math.sin(e))) * b * scale
+        if objs:      # frame the close-up subject inside the safe zone too
+            k_fit = _safe_fit(cam, objs, [lambda s: pos(s * (d0 + d1) / 2), (lambda s: pos(s * d1), 1.15)])
+            base *= k_fit
+        key(cam, t0, loc=tuple(pos(d0)))
+        key(cam, t1, loc=tuple(pos(d1) + Vector((0, 0, 0.0 if close else 0.15 * base))))
+        mk = sc.timeline_markers.new(f"shot{k}", frame=frames(t0))
+        mk.camera = cam
+        _shots.append((cam, t0, t1))
+    _shots[0] = (_cam, 0.0, cuts[0])
+
+
+def _face_cameras(o):
+    """Label turns to face whichever camera is live (one TRACK_TO per camera, switched on at its cut)."""
+    prefs = bpy.context.preferences.edit
+    old = prefs.keyframe_new_interpolation_type
+    prefs.keyframe_new_interpolation_type = "CONSTANT"
+    try:
+        cons = []
+        for cam, _, _ in _shots:
+            c = o.constraints.new("TRACK_TO")
+            c.target, c.track_axis, c.up_axis = cam, "TRACK_Z", "UP_Y"
+            cons.append(c)
+        if len(cons) > 1:
+            for j, (_, t0, _) in enumerate(_shots):
+                f = bpy.context.scene.frame_start if j == 0 else frames(t0)
+                for i, c in enumerate(cons):
+                    c.influence = 1.0 if i == j else 0.0
+                    c.keyframe_insert("influence", frame=f)
+    finally:
+        prefs.keyframe_new_interpolation_type = old
 
 
 # ── finish & render (called by the runner) ───────────────────────────────────
@@ -1076,10 +1278,12 @@ def finish():
     sc = bpy.context.scene
     if _cam is None:
         camera()
+    sc.camera = _cam
+    _add_shots(sc)
     for o in _labels:
-        c = o.constraints.new("TRACK_TO")
-        c.target, c.track_axis, c.up_axis = _cam, "TRACK_Z", "UP_Y"
+        _face_cameras(o)
     _fit_labels(sc)
+    _hide_cut_off_labels(sc)
     if _physics and sc.rigidbody_world is not None:
         try:
             bpy.ops.ptcache.bake_all(bake=True)
@@ -1089,22 +1293,24 @@ def finish():
 
 
 def _fit_labels(sc):
-    """Shrinks any label wider than ~75% of the view (checked at the closest camera moment)."""
+    """Shrinks any label wider than the safe zone (80% of the width), checked through every camera angle."""
     if not _labels or _cam is None:
         return
-    cd = _cam.data
     aspect = sc.render.resolution_x / sc.render.resolution_y
-    half_w = math.tan(math.atan(cd.sensor_height / 2 / cd.lens)) * aspect
+    limit = SAFE_X[1] - SAFE_X[0]
+    shots = _shots or [(_cam, 0.0, DURATION)]
     for o in _labels:
         if o.get("kit_bg"):
             continue
         widest = 0.0
-        for f in (sc.frame_start, (sc.frame_start + sc.frame_end) // 2, sc.frame_end):
-            sc.frame_set(f)
-            dist = max(0.1, (_cam.matrix_world.translation - o.matrix_world.translation).length)
-            widest = max(widest, o.dimensions.x / (2 * dist * half_w))
-        if widest > 0.75:
-            k = 0.75 / widest
+        for cam, t0, t1 in shots:
+            half_w = math.tan(math.atan(cam.data.sensor_height / 2 / cam.data.lens)) * aspect
+            for t in (t0, (t0 + t1) / 2, t1):
+                sc.frame_set(min(sc.frame_end, frames(t)))
+                dist = max(0.1, (cam.matrix_world.translation - o.matrix_world.translation).length)
+                widest = max(widest, o.dimensions.x / (2 * dist * half_w))
+        if widest > limit:
+            k = limit / widest
             o.scale = tuple(v * k for v in o.scale)
             ad = o.animation_data
             if ad and ad.action:   # scale keyframes from pop_in: shrink them too
@@ -1118,6 +1324,28 @@ def _fit_labels(sc):
                             kp.co.y *= k
                             kp.handle_left.y *= k
                             kp.handle_right.y *= k
+    sc.frame_set(sc.frame_start)
+
+
+def _hide_cut_off_labels(sc):
+    """In the extra camera angles, a label that would sit outside the safe zone (half cut off, or under the
+    app's buttons) is hidden for that shot instead."""
+    if len(_shots) < 2:
+        return
+    for o in _labels:
+        if o.get("kit_bg"):
+            continue
+        inside = []
+        for j, (cam, t0, t1) in enumerate(_shots):
+            sc.frame_set(min(sc.frame_end, frames((t0 + t1) / 2)))
+            v = world_to_camera_view(sc, cam, o.matrix_world.translation)
+            inside.append(j == 0 or (v.z > 0 and SAFE_X[0] <= v.x <= SAFE_X[1] and SAFE_Y[0] <= v.y <= SAFE_Y[1]))
+        if all(inside) or o.hide_render:
+            continue
+        for j, (_, t0, _) in enumerate(_shots):
+            o.hide_render = not inside[j]
+            o.keyframe_insert("hide_render", frame=sc.frame_start if j == 0 else frames(t0))
+        o.hide_render = False
     sc.frame_set(sc.frame_start)
 
 
