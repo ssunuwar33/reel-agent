@@ -960,5 +960,61 @@
     "youtube_id": "88WpPo9OqWw",
     "facebook_id": "994022633474101",
     "posted_utc": "2026-12-14T23:14Z"
+  },
+  {
+    "date": "2026-12-15",
+    "slot": "south_asia",
+    "slot_key": "south_asia@2026-12-15T14:00Z",
+    "release_tag": "20261215-1400-south_asia",
+    "topic": "Octopus camouflage: the skin that can sense light",
+    "title": "The Skin That Sees",
+    "status": "posted",
+    "posted": {
+      "youtube": "https://youtube.com/shorts/rRdqs0DsPpk",
+      "facebook": "https://www.facebook.com/reel/1972955064076313"
+    },
+    "ai_tokens": {
+      "in": 75976,
+      "out": 17891,
+      "cache_read": 28768,
+      "calls": 6,
+      "searches": 0,
+      "api_usd": 0.3944,
+      "steps": {
+        "research": {
+          "in": 19273,
+          "out": 1945,
+          "calls": 1
+        },
+        "writing": {
+          "in": 6591,
+          "out": 5669,
+          "calls": 1
+        },
+        "review": {
+          "in": 6443,
+          "out": 1088,
+          "calls": 1
+        },
+        "references": {
+          "in": 1148,
+          "out": 763,
+          "calls": 1
+        },
+        "director": {
+          "in": 22605,
+          "out": 5116,
+          "calls": 1
+        },
+        "director-review": {
+          "in": 19916,
+          "out": 3310,
+          "calls": 1
+        }
+      }
+    },
+    "youtube_id": "rRdqs0DsPpk",
+    "facebook_id": "1972955064076313",
+    "posted_utc": "2026-12-15T14:00Z"
   }
 ]
