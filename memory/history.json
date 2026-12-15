@@ -1071,5 +1071,61 @@
         }
       }
     }
+  },
+  {
+    "date": "2026-12-15",
+    "slot": "gulf",
+    "slot_key": "gulf@2026-12-15T17:00Z",
+    "release_tag": "20261215-1700-gulf",
+    "topic": "Bahrain's underwater freshwater springs: fresh water that bubbles up from the sea floor",
+    "title": "Fresh Water Under the Gulf",
+    "status": "partly_posted",
+    "posted": {
+      "youtube": "https://youtube.com/shorts/93Dj7vRl6wA",
+      "facebook": "https://www.facebook.com/reel/3862582887228920"
+    },
+    "ai_tokens": {
+      "in": 76547,
+      "out": 19515,
+      "cache_read": 29693,
+      "calls": 6,
+      "searches": 0,
+      "api_usd": 0.4094,
+      "steps": {
+        "research": {
+          "in": 17523,
+          "out": 2176,
+          "calls": 1
+        },
+        "writing": {
+          "in": 6679,
+          "out": 5277,
+          "calls": 1
+        },
+        "review": {
+          "in": 6415,
+          "out": 1239,
+          "calls": 1
+        },
+        "references": {
+          "in": 1149,
+          "out": 733,
+          "calls": 1
+        },
+        "director": {
+          "in": 24152,
+          "out": 5416,
+          "calls": 1
+        },
+        "director-review": {
+          "in": 20629,
+          "out": 4674,
+          "calls": 1
+        }
+      }
+    },
+    "youtube_id": "93Dj7vRl6wA",
+    "facebook_id": "3862582887228920",
+    "posted_utc": "2026-12-15T17:01Z"
   }
 ]
