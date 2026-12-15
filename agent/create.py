@@ -209,7 +209,9 @@ def make_reel(demo: bool = False, tag: str = "local", region: dict | None = None
     fixed = clean(CFG["posting"].get("youtube_default_hashtags") or [], 5)
     topic_tags = [t for t in clean(script.get("youtube_hashtags"), 12) if t.lower() not in {f.lower() for f in fixed}]
     yt_tags = topic_tags[:max(0, 14 - len(fixed))] + fixed      # YouTube ignores ALL hashtags if there are more than 15
-    fb_tags = clean(script.get("facebook_hashtags"), 3)
+    fb_topic = [t for t in clean(script.get("facebook_hashtags") or script.get("instagram_hashtags"), 5)
+                if t.lower() not in {f.lower() for f in fixed}][:3]
+    fb_tags = fb_topic + fixed                                  # 3 topic hashtags + #fyp #goviral #viral
     meta = {
         "release_tag": tag,
         "region": region["id"] if region else None,
@@ -225,7 +227,7 @@ def make_reel(demo: bool = False, tag: str = "local", region: dict | None = None
         "instagram_hashtags": ig_tags,
         "facebook_title": script.get("facebook_title") or script["title"],
         "facebook_description": script.get("facebook_description") or script["instagram_caption"],
-        "facebook_hashtags": fb_tags or ig_tags,
+        "facebook_hashtags": fb_tags,
         "narration": text,
         "scenes": script["scenes"],
         "sources": [f.get("source") for f in topic.get("key_facts", []) if f.get("source")],
