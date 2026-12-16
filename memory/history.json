@@ -1186,5 +1186,64 @@
     },
     "youtube_id": "8tmFtGG1lGU",
     "posted_utc": "2026-12-16T14:00Z"
+  },
+  {
+    "date": "2026-12-16",
+    "slot": "gulf",
+    "slot_key": "gulf@2026-12-16T17:00Z",
+    "release_tag": "20261216-1700-gulf",
+    "topic": "Why lowering your tyre pressure stops your car sinking in sand",
+    "title": "Air Down To Float",
+    "status": "partly_posted",
+    "posted": {
+      "youtube": "https://youtube.com/shorts/9ont6WA8ixA"
+    },
+    "ai_tokens": {
+      "in": 93973,
+      "out": 25464,
+      "cache_read": 27785,
+      "calls": 8,
+      "searches": 0,
+      "api_usd": 0.5459,
+      "steps": {
+        "research": {
+          "in": 18144,
+          "out": 1993,
+          "calls": 1
+        },
+        "writing": {
+          "in": 6878,
+          "out": 4385,
+          "calls": 1
+        },
+        "review": {
+          "in": 13475,
+          "out": 1783,
+          "calls": 2
+        },
+        "rewrite": {
+          "in": 11873,
+          "out": 4729,
+          "calls": 1
+        },
+        "references": {
+          "in": 1136,
+          "out": 751,
+          "calls": 1
+        },
+        "director": {
+          "in": 21255,
+          "out": 7716,
+          "calls": 1
+        },
+        "director-review": {
+          "in": 21212,
+          "out": 4107,
+          "calls": 1
+        }
+      }
+    },
+    "youtube_id": "9ont6WA8ixA",
+    "posted_utc": "2026-12-16T17:00Z"
   }
 ]
