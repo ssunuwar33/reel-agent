@@ -86,9 +86,19 @@ jobs:
 
       - name: Install FFmpeg and fonts
         run: |
-          sudo apt-get update -q
-          sudo apt-get install -y -q ffmpeg fonts-dejavu-core jq \
-            libgl1 libegl1 libxi6 libxkbcommon0 libsm6 libxrender1 libxxf86vm1 libxfixes3   # for Blender
+          # GitHub's runner image includes Microsoft's package source, which sometimes refuses requests
+          # (403) and used to fail the whole run. We don't need it, so drop it, and retry the rest.
+          sudo rm -f /etc/apt/sources.list.d/microsoft* /etc/apt/sources.list.d/azure* || true
+          for i in 1 2 3; do sudo apt-get update -q && break || sleep 15; done
+          ok=0
+          for i in 1 2 3; do
+            if sudo apt-get install -y -q ffmpeg fonts-dejavu-core jq \
+                 libgl1 libegl1 libxi6 libxkbcommon0 libsm6 libxrender1 libxxf86vm1 libxfixes3; then   # last 8: for Blender
+              ok=1; break
+            fi
+            sleep 20; sudo apt-get update -q || true
+          done
+          [ "$ok" = 1 ]
 
       - name: Install Python packages
         run: pip install -r requirements.txt -r requirements-blender.txt
