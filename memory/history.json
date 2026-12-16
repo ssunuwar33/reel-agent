@@ -1245,5 +1245,59 @@
     },
     "youtube_id": "9ont6WA8ixA",
     "posted_utc": "2026-12-16T17:00Z"
+  },
+  {
+    "date": "2026-12-16",
+    "slot": "europe",
+    "slot_key": "europe@2026-12-16T19:00Z",
+    "release_tag": "20261216-1900-europe",
+    "topic": "How to open a stuck jar lid: the hot-water expansion trick (Christmas jar edition)",
+    "title": "Open Any Stuck Jar",
+    "status": "partly_posted",
+    "posted": {
+      "youtube": "https://youtube.com/shorts/lMpXm23Hqes"
+    },
+    "ai_tokens": {
+      "in": 95150,
+      "out": 19606,
+      "cache_read": 42061,
+      "calls": 6,
+      "searches": 0,
+      "api_usd": 0.4363,
+      "steps": {
+        "research": {
+          "in": 34836,
+          "out": 2412,
+          "calls": 1
+        },
+        "writing": {
+          "in": 7024,
+          "out": 4523,
+          "calls": 1
+        },
+        "review": {
+          "in": 6864,
+          "out": 1329,
+          "calls": 1
+        },
+        "references": {
+          "in": 1162,
+          "out": 382,
+          "calls": 1
+        },
+        "director": {
+          "in": 22807,
+          "out": 5646,
+          "calls": 1
+        },
+        "director-review": {
+          "in": 22457,
+          "out": 5314,
+          "calls": 1
+        }
+      }
+    },
+    "youtube_id": "lMpXm23Hqes",
+    "posted_utc": "2026-12-16T19:00Z"
   }
 ]
