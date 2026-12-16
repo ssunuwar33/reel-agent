@@ -1127,5 +1127,64 @@
     "youtube_id": "93Dj7vRl6wA",
     "facebook_id": "3862582887228920",
     "posted_utc": "2026-12-15T17:01Z"
+  },
+  {
+    "date": "2026-12-16",
+    "slot": "south_asia",
+    "slot_key": "south_asia@2026-12-16T14:00Z",
+    "release_tag": "20261216-1400-south_asia",
+    "topic": "Ramanujan's 1729: the 'boring' taxi number that isn't (National Mathematics Day, Dec 22)",
+    "title": "Ramanujan's Taxi Number",
+    "status": "partly_posted",
+    "posted": {
+      "youtube": "https://youtube.com/shorts/8tmFtGG1lGU"
+    },
+    "ai_tokens": {
+      "in": 100608,
+      "out": 27549,
+      "cache_read": 19621,
+      "calls": 10,
+      "searches": 0,
+      "api_usd": 0.6014,
+      "steps": {
+        "research": {
+          "in": 8236,
+          "out": 1973,
+          "calls": 1
+        },
+        "writing": {
+          "in": 6801,
+          "out": 4522,
+          "calls": 1
+        },
+        "review": {
+          "in": 20495,
+          "out": 2868,
+          "calls": 3
+        },
+        "rewrite": {
+          "in": 22197,
+          "out": 9064,
+          "calls": 2
+        },
+        "references": {
+          "in": 1184,
+          "out": 706,
+          "calls": 1
+        },
+        "director": {
+          "in": 20640,
+          "out": 4427,
+          "calls": 1
+        },
+        "director-review": {
+          "in": 21055,
+          "out": 3989,
+          "calls": 1
+        }
+      }
+    },
+    "youtube_id": "8tmFtGG1lGU",
+    "posted_utc": "2026-12-16T14:00Z"
   }
 ]
