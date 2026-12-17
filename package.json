@@ -5,6 +5,7 @@
   "dependencies": {
     "gsap": "3.13.0",
     "hyperframes": "0.10.15",
+    "sculta-3d": "0.4.7",
     "three": "0.187.0"
   }
 }

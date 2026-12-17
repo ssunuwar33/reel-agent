@@ -451,9 +451,20 @@ def _blender_pass(script, scenes, lengths, files, workdir, seed, cuts=None) -> l
         except Exception as e:
             log(f"Reference photos unavailable ({str(e)[:200]}); modelling from knowledge")
 
+    # 1b) ready-made models: real downloaded ones (Sketchfab, no-credit licences) or Sculta-built
+    ready, ready_text = {}, ""
+    if refs and CFG.get("models3d", {}).get("enabled", True):
+        try:
+            from . import models3d
+            ready = models3d.find(refs, workdir)
+            ready_text = models3d.for_director(ready)
+            models3d.cleanup_cache()
+        except Exception as e:
+            log(f"Ready-made models unavailable ({str(e)[:200]}); the director builds the objects")
+
     # 2) director
     try:
-        plan = script.get("blender_plan") or director.plan(script, scenes, lengths, refs, ref_images, cuts)
+        plan = script.get("blender_plan") or director.plan(script, scenes, lengths, refs, ref_images, cuts, ready_text)
     except Exception as e:
         log(f"Director failed ({str(e)[:300]}) → Three.js scenes")
         return done
@@ -462,6 +473,7 @@ def _blender_pass(script, scenes, lengths, files, workdir, seed, cuts=None) -> l
             log(f"Shot {i + 1}: {str(sc_['shot'])[:160]}")
     assets = bs.fetch_assets(plan.get("assets") or {})
     assets["photos"] = photos
+    assets.setdefault("models", {}).update({k: m["path"] for k, m in ready.items()})
     cuts = cuts or [[] for _ in range(n)]
     A = lambda i: {**assets, "cuts": cuts[i]}   # noqa: E731  (each scene gets its own camera cut times)
 
