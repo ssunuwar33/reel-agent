@@ -1482,5 +1482,67 @@
         }
       }
     }
+  },
+  {
+    "date": "2026-12-17",
+    "slot": "gulf",
+    "slot_key": "gulf@2026-12-17T17:00Z",
+    "release_tag": "20261217-1700-gulf",
+    "topic": "The barjeel: the Gulf's ancient wind-tower air conditioner",
+    "title": "The Barjeel Wind Tower",
+    "status": "posted",
+    "posted": {
+      "youtube": "https://youtube.com/shorts/xmZfZN9XLa0",
+      "facebook": "https://www.facebook.com/reel/1889420862238763",
+      "instagram": "https://www.instagram.com/reel/DhDhTXrNl6w/"
+    },
+    "ai_tokens": {
+      "in": 80502,
+      "out": 21971,
+      "cache_read": 29747,
+      "calls": 7,
+      "searches": 0,
+      "api_usd": 0.4312,
+      "steps": {
+        "research": {
+          "in": 15884,
+          "out": 2141,
+          "calls": 1
+        },
+        "writing": {
+          "in": 6818,
+          "out": 4924,
+          "calls": 1
+        },
+        "review": {
+          "in": 6746,
+          "out": 537,
+          "calls": 1
+        },
+        "references": {
+          "in": 1150,
+          "out": 703,
+          "calls": 1
+        },
+        "director": {
+          "in": 20993,
+          "out": 5631,
+          "calls": 1
+        },
+        "director-fix": {
+          "in": 6930,
+          "out": 4025,
+          "calls": 1
+        },
+        "director-review": {
+          "in": 21981,
+          "out": 4010,
+          "calls": 1
+        }
+      }
+    },
+    "youtube_id": "xmZfZN9XLa0",
+    "facebook_id": "1889420862238763",
+    "posted_utc": "2026-12-17T15:39Z"
   }
 ]
