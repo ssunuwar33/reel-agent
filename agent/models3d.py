@@ -169,7 +169,11 @@ PICK_SYSTEM = """You are a 3D art director choosing ready-made 3D models for an 
 candidate thumbnails with a real reference photo and pick the model that most looks like the real thing
 (right type, shape, proportions, era, colour), realistic rather than cartoon or low-poly toy, and a single
 clean object rather than a whole cluttered scene. Never pick a film, game or cartoon character, a franchise
-item or anything built around someone else's logo or brand mascot. If none is a good match, say so (0)."""
+item or anything built around someone else's logo or brand mascot.
+BE STRICT ABOUT QUALITY: it must look at least as real as a good product photo. Reject mannequins, blocky or
+ball-headed figures, low-poly or toy-like models, untextured grey/white clay models, broken or half-finished
+models and anything that would look cheap next to a real photo. A wrong or cheap model is worse than none:
+if no candidate is clearly good, answer 0 (the object is then built another way)."""
 
 
 def pick(items: list[dict], cands: dict, grids: dict) -> dict:
@@ -276,7 +280,10 @@ def _parts(path: Path) -> list[str]:
 SCULTA_SYSTEM = """You are a 3D modeller writing Sculta-Pipe, a compact modelling language (spec below). You
 build clean, recognisable, realistic-proportioned models of real objects from reference photos: correct
 silhouette and proportions first, then the key details (rims, handles, panels, bevels), with realistic
-materials (mat(name, color=(r,g,b), metallic=, roughness=, transmission=)). Z is up, units are metres,
+materials (mat(name, color=(r,g,b), metallic=, roughness=, transmission=)).
+COLOUR EVERY PART like the real object in the photo (black rubber tyres, silver metal spokes, painted frame,
+brown leather saddle, clear glass, red lid…) with a fitting roughness/metallic. Never leave parts plain
+white or grey unless the real thing is. Pipe a material onto each part: part = shape(...) | mat("name", color=(r,g,b)). Z is up, units are metres,
 the object stands on z=0 centred on x=y=0. Use only the syntax in the spec.
 EVERY line must assign a name (part = expr); never write a bare expression on its own line. Write each
 statement on ONE line. The LAST line must be  <key> = union([part1, part2, ...])  so it exports as one model."""

@@ -188,6 +188,10 @@ if {preview_t} is not None:          # one still frame, timed (used to check the
     _t0 = time.time()
     bpy.ops.render.render(write_still=True)
     print(f"PREVIEW_SECONDS {{time.time() - _t0:.3f}}")
+    for _name, _t in (("preview_a", kit.DURATION * 0.08), ("preview_c", kit.DURATION * 0.95)):   # start + end
+        _sc.frame_set(kit.frames(_t))
+        _sc.render.filepath = {out!r} + "/" + _name + ".png"
+        bpy.ops.render.render(write_still=True)
 print("SCENE_OK")
 '''
 
@@ -262,8 +266,27 @@ def too_slow(code: str) -> str | None:
     return None
 
 
+def _strip(tmp: Path, dest: Path, dur: float) -> None:
+    """Start | middle | end stills side by side, so the art review can see motion (and a subject leaving)."""
+    from PIL import Image, ImageDraw
+    shots = [(tmp / "preview_a.png", f"start {dur * 0.08:.1f}s"), (tmp / "preview.png", f"middle {dur * 0.6:.1f}s"),
+             (tmp / "preview_c.png", f"end {dur * 0.95:.1f}s")]
+    ims = [(Image.open(p).convert("RGB"), lab) for p, lab in shots if p.exists()]
+    if len(ims) < 2:
+        shutil.copy(tmp / "preview.png", dest)
+        return
+    w, h = ims[0][0].size
+    out = Image.new("RGB", (len(ims) * (w + 6), h + 22), (255, 255, 255))
+    d = ImageDraw.Draw(out)
+    for k, (im, lab) in enumerate(ims):
+        out.paste(im, (k * (w + 6), 22))
+        d.text((k * (w + 6) + 4, 4), lab, fill=(0, 0, 0))
+    out.save(dest)
+
+
 def preview(code: str, dur: float, workdir: Path, assets: dict, seed: int) -> tuple[Path | None, float, str]:
-    """Builds the scene and renders ONE small still from its middle. → (png, seconds for that frame, error)"""
+    """Builds the scene and renders small stills from its start, middle and end (one strip image); the middle
+    one is timed. → (png, seconds for one frame, error)"""
     tmp = workdir / f"pv_{seed}"
     shutil.rmtree(tmp, ignore_errors=True)
     tmp.mkdir(parents=True, exist_ok=True)
@@ -271,7 +294,10 @@ def preview(code: str, dur: float, workdir: Path, assets: dict, seed: int) -> tu
     png = tmp / "preview.png"
     if ok and png.exists():
         keep = workdir / f"preview_{seed}.png"
-        shutil.move(str(png), keep)
+        try:
+            _strip(tmp, keep, dur)
+        except Exception:
+            shutil.move(str(png), keep)
         shutil.rmtree(tmp, ignore_errors=True)
         return keep, float(info.split(":")[1]) if info.startswith("preview:") else 1.0, ""
     shutil.rmtree(tmp, ignore_errors=True)

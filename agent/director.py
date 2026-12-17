@@ -64,7 +64,9 @@ Motion
   flow(start, end, color, count=24, speed=0.6, curve=0.5, size=0.1, spread=0.15, t0=0)
         glowing particles streaming along a curve: air, water, heat, electricity, signals, blood
 Camera (call exactly once, LAST)
-  camera(target=(x,y,z), distance="auto", height=0.18, move="orbit", angle=-60, sweep=35, lens=30, subject=None)
+  camera(target=None, distance="auto", height=0.18, move="orbit", angle=-60, sweep=35, lens=30, subject=None)
+        subject=[obj or model handle] aims at and frames that subject (target only to aim somewhere else).
+        If the subject TRAVELS (drives off, rolls away, flies), the camera follows it automatically.
         move: orbit|push_orbit|dolly_in|dolly_out|pan_left|pan_right|crane_up|crane_down|static
         height 0 = eye level … 1 = overhead. angle -90 = from the front (-Y). subject=[objs] frames just those.
         "auto" framing keeps the subject inside the phone's SAFE ZONE (10-90% width, 22-80% height from the top).
@@ -123,6 +125,10 @@ RULES
 - Show HOW it works: animate the step the line describes (things move, fall, spin, open, flow).
   Use flow() for air/water/heat/signals, glow() for the active part, arc= cutaways to show inside,
   arrow() to point, physics() for falling/tipping/balancing.
+- A FULL, BELIEVABLE SET, never a bare floor: real ground (texture or a fitting material: road, grass, sand,
+  wood floor, lab bench), a horizon or backdrop that fits the place (sky(...) with a matching kind, hills,
+  a wall, a city photo backdrop), and 2-5 simple props that say where we are (kerb and road lines, a few
+  trees or rocks, a table edge, lamp posts). Keep the props simple so the hero object stays the star.
 - READY MODELS beat shapes: whenever a scene shows a real object that has a ready model, use model(...)
   for it (at its real size, standing on the ground, front turned toward the camera; check rot in the
   preview) and animate it: drive it, drop it, spin it, cut it open with labels, use part() for wheels,
@@ -250,6 +256,10 @@ Look at every test frame (small, low quality is expected) and the reference phot
 1. Does the frame clearly show what the line says (the action, not just an object)? Is the subject in frame,
    big enough, lit, not cut off, not hidden behind something?
 2. Do the key objects look like the real thing in the photos (silhouette, proportions, parts, colours)?
+2b. MOTION: each test image is a STRIP of three stills (start | middle | end). The subject must be in frame
+   in ALL three. If a frame is empty, or the subject drives/rolls/flies out of the frame, fix it: give the
+   camera subject=[that object] (the camera then follows a travelling subject automatically) or keep the
+   move inside the frame. Text labels must not sit at the very top (the title card is there) or off a side.
 3. READY MODELS: does each model(...) look right: the real thing at a believable size next to the rest,
    standing on the ground (not floating, not sunk), facing a sensible way? Fix loc/rot/size if not.
    If a scene builds a real object from shapes although a ready model exists, switch it to model(...).

@@ -1096,7 +1096,7 @@ def _bounds(objs):
     return lo, hi
 
 
-def camera(target=(0, 0, 1), distance="auto", height=0.18, move="orbit", angle=-60.0, sweep=35.0,
+def camera(target=None, distance="auto", height=0.18, move="orbit", angle=-60.0, sweep=35.0,
            lens=30, subject=None):
     """Adds the camera and its move. target = what it looks at; distance "auto" frames everything (or
     `subject`, a list of objects). height = 0 (eye level) … 1 (overhead). move: orbit | dolly_in |
@@ -1111,10 +1111,13 @@ def camera(target=(0, 0, 1), distance="auto", height=0.18, move="orbit", angle=-
     _cam = bpy.data.objects.new("Cam", cd)
     sc.collection.objects.link(_cam)
     sc.camera = _cam
+    objs = _as_list(subject)
+    objs = [m for r in objs for m in (_meshes_under(r) or [r])] if objs else _scene_objs(sc)   # model() handles → their meshes
+    mf = _measure_frame(sc, objs)         # first moment the subject is at full size (after any pop-in)
+    sc.frame_set(mf)
     bpy.context.view_layer.update()
-    objs = _as_list(subject) or _scene_objs(sc)
     lo, hi = _bounds(objs)
-    centre = Vector(target) if target is not None else (lo + hi) / 2
+    centre = Vector(target) if target is not None else (lo + hi) / 2     # aims at the subject unless told otherwise
     radius = max(0.5, (hi - lo).length / 2)
     auto = distance == "auto"
     if auto:
@@ -1154,8 +1157,22 @@ def camera(target=(0, 0, 1), distance="auto", height=0.18, move="orbit", angle=-
     for t, az, dist, e in plan:
         key(_cam, t, loc=tuple(pos(az, dist, e)))
     _cam_info.update(centre=Vector(centre), distance=distance, angle=float(angle), el=el, lens=lens, move=move,
-                     objs=objs)
+                     objs=objs, frame=mf)
     return _cam
+
+
+def _measure_frame(sc, objs):
+    """The earliest frame where the subject has (almost) its full size: things that pop in or grow are
+    measured once they're there, things that travel are measured near the start."""
+    f0, f1 = sc.frame_start, sc.frame_end
+    fr = sorted({f0 + round((f1 - f0) * k / 8) for k in range(9)})
+    sizes = []
+    for f in fr:
+        sc.frame_set(f)
+        lo, hi = _bounds(objs)
+        sizes.append((hi - lo).length)
+    top = max(sizes) or 1.0
+    return next(f for f, s in zip(fr, sizes) if s >= 0.9 * top)
 
 
 # Where key things must stay so the app's buttons never cover them (fractions of the frame): 10%-90% of
@@ -1238,6 +1255,7 @@ def _add_shots(sc):
         return
     m = sc.timeline_markers.new("shot0", frame=sc.frame_start)
     m.camera = _cam
+    sc.frame_set(_cam_info.get("frame", sc.frame_start))   # same moment as the main camera; the rig follows later
     info = _cam_info
     for k, t0 in enumerate(cuts, start=1):
         t1 = cuts[k] if k < len(cuts) else DURATION
@@ -1253,6 +1271,7 @@ def _add_shots(sc):
         if close:
             objs, turn = (_close if _close else (None, 40.0))
             turn = turn if k % 4 == 1 else -turn
+            objs = [m for r in (objs or []) for m in (_meshes_under(r) or [r])] or None
             if objs:
                 lo, hi = _bounds(objs)
                 centre = (lo + hi) / 2
@@ -1310,9 +1329,11 @@ def finish():
         camera()
     sc.camera = _cam
     _add_shots(sc)
+    _follow_subject(sc)
     for o in _labels:
         _face_cameras(o)
     _fit_labels(sc)
+    _nudge_labels(sc)
     _hide_cut_off_labels(sc)
     if _physics and sc.rigidbody_world is not None:
         try:
@@ -1354,6 +1375,120 @@ def _fit_labels(sc):
                             kp.co.y *= k
                             kp.handle_left.y *= k
                             kp.handle_right.y *= k
+    sc.frame_set(sc.frame_start)
+
+
+def _roots(objs):
+    out = []
+    for o in objs:
+        while o.parent is not None:
+            o = o.parent
+        if o not in out and not o.get("kit_bg"):
+            out.append(o)
+    return out
+
+
+def _meshes_under(root):
+    out, stack = [], [root]
+    while stack:
+        o = stack.pop()
+        stack += list(o.children)
+        if o.type in ("MESH", "CURVE", "FONT") and not o.get("kit_bg"):
+            out.append(o)
+    return out
+
+
+def _follow_subject(sc):
+    """If the camera's subject travels (a bike rolling away, a car driving off, a ball flying), all the
+    cameras ride on a rig that moves with it, so the subject never leaves the frame. Labels that don't
+    move by themselves ride along too, so they keep their place on screen."""
+    if _cam is None or not _cam_info:
+        return
+    objs = [o for o in (_cam_info.get("objs") or []) if o.name in bpy.data.objects]
+    groups = [m for m in (_meshes_under(r) for r in _roots(objs)) if m]
+    if not groups:
+        return
+    f0, f1 = sc.frame_start, sc.frame_end
+    step = max(1, (f1 - f0) // 30)
+    fr = list(range(f0, f1 + 1, step))
+    if fr[-1] != f1:
+        fr.append(f1)
+
+    def centres(f):
+        sc.frame_set(f)
+        return [(lambda b: (b[0] + b[1]) / 2)(_bounds(g)) for g in groups]
+    start = centres(_cam_info.get("frame", f0))      # the cameras were set up for the subject at this moment
+    paths = {f: centres(f) for f in fr}
+    dist = max(1.0, float(_cam_info.get("distance", 5.0)))
+    moving = [i for i in range(len(groups)) if max((paths[f][i] - start[i]).length for f in fr) > 0.15 * dist]
+    if not moving:
+        sc.frame_set(f0)
+        return
+    rig = bpy.data.objects.new("CamRig", None)
+    sc.collection.objects.link(rig)
+    for f in fr:
+        off = sum(((paths[f][i] - start[i]) for i in moving), Vector()) / len(moving)
+        rig.location = Vector((off.x, off.y, off.z * 0.5))      # follow fully sideways, half as much up/down
+        rig.keyframe_insert("location", frame=f)
+    sc.frame_set(f0)
+    riders = [c for c, _, _ in (_shots or [(_cam, 0, 0)])]
+    for cam in list(riders):
+        for c in cam.constraints:
+            if c.type == "TRACK_TO" and c.target is not None and c.target.type == "EMPTY":
+                riders.append(c.target)
+    for o in _labels:                     # labels that stay put on their own keep their place on screen
+        if o.get("kit_bg") or o.parent is not None:
+            continue
+        p0 = o.matrix_world.translation.copy()
+        sc.frame_set(f1)
+        still = (o.matrix_world.translation - p0).length < 1e-3
+        sc.frame_set(f0)
+        if still:
+            riders.append(o)
+    for o in riders:
+        if o.parent is None:
+            o.parent = rig                 # the rig is at the origin at frame 1, so nothing jumps
+    _cam_info["follow"] = True
+
+
+def _nudge_labels(sc):
+    """Moves a label that sits outside the safe zone (under the title, under the app's buttons, off the
+    side) back inside it, in the main camera's view."""
+    if not _labels or _cam is None:
+        return
+    t0, t1 = (_shots[0][1], _shots[0][2]) if _shots else (0.0, DURATION)
+    sc.frame_set(min(sc.frame_end, frames((t0 + t1) / 2)))
+    cam = _cam
+    m = cam.matrix_world
+    right, up = m.to_3x3() @ Vector((1, 0, 0)), m.to_3x3() @ Vector((0, 1, 0))
+    aspect = sc.render.resolution_x / sc.render.resolution_y
+    half_h = math.tan(math.atan(cam.data.sensor_height / 2 / cam.data.lens))
+    for o in _labels:
+        if o.get("kit_bg"):
+            continue
+        v = world_to_camera_view(sc, cam, o.matrix_world.translation)
+        if v.z <= 0:
+            continue
+        dx = (SAFE_X[0] + 0.04 - v.x) if v.x < SAFE_X[0] + 0.04 else (SAFE_X[1] - 0.04 - v.x) if v.x > SAFE_X[1] - 0.04 else 0
+        dy = (SAFE_Y[0] + 0.04 - v.y) if v.y < SAFE_Y[0] + 0.04 else (SAFE_Y[1] - 0.04 - v.y) if v.y > SAFE_Y[1] - 0.04 else 0
+        if not dx and not dy:
+            continue
+        h = 2 * v.z * half_h                       # frame height in metres at the label's distance
+        shift = right * (dx * h * aspect) + up * (dy * h)
+        if o.parent is not None:
+            shift = o.parent.matrix_world.to_3x3().inverted() @ shift
+        fc = o.animation_data.action if o.animation_data else None
+        if fc:                                     # animated label: shift its keys too
+            try:
+                for c in fc.fcurves:
+                    if c.data_path == "location":
+                        for k in c.keyframe_points:
+                            k.co.y += shift[c.array_index]
+                            k.handle_left.y += shift[c.array_index]
+                            k.handle_right.y += shift[c.array_index]
+            except AttributeError:
+                pass
+        o.location += shift
     sc.frame_set(sc.frame_start)
 
 
