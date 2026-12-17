@@ -1544,5 +1544,65 @@
     "youtube_id": "xmZfZN9XLa0",
     "facebook_id": "1889420862238763",
     "posted_utc": "2026-12-17T15:39Z"
+  },
+  {
+    "date": "2026-12-17",
+    "slot": "europe",
+    "slot_key": "europe@2026-12-17T15:37Z",
+    "release_tag": "20261217-1537-europe",
+    "topic": "The Christmas Eve supermoon is only about 7% bigger than a normal full moon",
+    "title": "The Supermoon Pea Test",
+    "status": "made_not_posted",
+    "posted": {},
+    "ai_tokens": {
+      "in": 115708,
+      "out": 30991,
+      "cache_read": 36807,
+      "calls": 10,
+      "searches": 0,
+      "api_usd": 0.6412,
+      "steps": {
+        "research": {
+          "in": 22613,
+          "out": 1722,
+          "calls": 1
+        },
+        "writing": {
+          "in": 6707,
+          "out": 3484,
+          "calls": 1
+        },
+        "review": {
+          "in": 13239,
+          "out": 3114,
+          "calls": 2
+        },
+        "rewrite": {
+          "in": 10177,
+          "out": 3381,
+          "calls": 1
+        },
+        "references": {
+          "in": 1136,
+          "out": 644,
+          "calls": 1
+        },
+        "models": {
+          "in": 11632,
+          "out": 2105,
+          "calls": 2
+        },
+        "director": {
+          "in": 28443,
+          "out": 12804,
+          "calls": 1
+        },
+        "director-review": {
+          "in": 21761,
+          "out": 3737,
+          "calls": 1
+        }
+      }
+    }
   }
 ]
