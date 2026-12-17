@@ -47,9 +47,11 @@ List up to {int(R.get('max_items', 8))} items:
 - use "screen" for a real photo to show ON a screen in the scene.
 - "search": 2-5 plain words that find a clear photo of exactly it (e.g. "Burj Khalifa", "Voyager spacecraft
   model", "stadium cooling vents seats"). "look_for": what matters about its look (shape, parts, colours).
+- "model_search": for "reference" items, 1-2 plain words to find a ready-made 3D MODEL of it on a 3D model
+  site (the bare object name: "kei truck", "camel", "glass jar", "astronaut", "human hand").
 
-OUTPUT JSON ONLY: {{"items": [{{"key": "short_snake_case", "search": "...", "scenes": [1, 3], "use": "reference",
-"look_for": "..."}}]}}"""
+OUTPUT JSON ONLY: {{"items": [{{"key": "short_snake_case", "search": "...", "model_search": "...", "scenes": [1, 3],
+"use": "reference", "look_for": "..."}}]}}"""
     set_step("references")
     out = ask_json(CAST_SYSTEM, prompt, max_tokens=3000)
     items = []
@@ -59,7 +61,8 @@ OUTPUT JSON ONLY: {{"items": [{{"key": "short_snake_case", "search": "...", "sce
             items.append({"key": key, "search": str(it["search"])[:80],
                           "scenes": [int(n) for n in (it.get("scenes") or []) if str(n).isdigit()],
                           "use": it.get("use") if it.get("use") in ("reference", "texture", "backdrop", "screen") else "reference",
-                          "look_for": str(it.get("look_for", ""))[:200]})
+                          "look_for": str(it.get("look_for", ""))[:200],
+                          "model_search": str(it.get("model_search") or "")[:40]})
     log("References to find: " + ", ".join(f"{i['key']} ({i['use']})" for i in items))
     return items
 

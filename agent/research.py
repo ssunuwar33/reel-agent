@@ -1,4 +1,5 @@
 """Step 1 — deep web research: what is trending right now, and which topic should we make?"""
+import os
 from datetime import date
 
 from . import memory
@@ -32,6 +33,7 @@ Google Trends for those countries). The topic must make sense to an English-spea
 
 
 def find_topic(region: dict | None = None, exclude: list[str] | None = None) -> dict:
+    hint = os.environ.get("TOPIC_HINT", "").strip()[:200]
     past = memory.recent_topics() + (exclude or [])
     past_txt = "\n".join(f"- {t}" for t in past) or "(none yet)"
     prompt = f"""Today is {date.today():%A %d %B %Y}.
@@ -54,7 +56,8 @@ YOUR JOB:
      drink in 2 minutes). Only safe, legal, easy-to-show things; no medical or money advice.
 3. Score each candidate 1-10 for: curiosity gap, shareability, freshness, visual
    potential (easy to show as a 3D animation), and fact-checkability.
-4. Pick the single best one. It must NOT repeat or closely resemble these past topics:
+{('0. THE OWNER CHOSE THE TOPIC FOR THIS RUN: "' + hint + '". Make that the winner (find its best angle and '
+   'verify its facts); skip steps 1-4.' + chr(10)) if hint else ''}4. Pick the single best one. It must NOT repeat or closely resemble these past topics:
 {past_txt}
 5. For the winner, verify 4-7 key facts (search if you can), each with a source URL. Only include
    facts you are highly confident are true; prefer well-established science over breaking claims.

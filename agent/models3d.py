@@ -112,6 +112,23 @@ def search(query: str, n: int) -> list[dict]:
     return found[:n]
 
 
+PHOTO_WORDS = {"single", "macro", "close", "closeup", "close-up", "up", "photo", "photograph", "profile", "view",
+               "holding", "small", "object", "isolated", "side", "front", "top", "of", "the", "a", "an", "with",
+               "and", "in", "on", "at", "detail", "shot", "image", "picture", "model", "3d"}
+
+
+def _queries(it: dict) -> list[str]:
+    """Short searches work best on Sketchfab: the item's model_search word(s), then 2 and 1 key words."""
+    out = []
+    if str(it.get("model_search", "")).strip():
+        out.append(str(it["model_search"]).strip())
+    words = [w for w in re.findall(r"[a-zA-Z0-9-]+", it.get("search", "")) if w.lower() not in PHOTO_WORDS]
+    for q in (" ".join(words[-2:]) if len(words) >= 2 else "", words[-1] if words else ""):
+        if q and q.lower() not in [o.lower() for o in out]:
+            out.append(q)
+    return out[:3]
+
+
 def _grid(cands: list[dict], dest: Path) -> Path | None:
     """One contact sheet of numbered candidate thumbnails (cheap for Claude to look at)."""
     from PIL import Image, ImageDraw, ImageFont
@@ -356,8 +373,12 @@ def find(refs: list[dict], workdir: Path) -> dict:
             log("No SKETCHFAB_TOKEN → skipping Sketchfab models (add the secret to use real downloaded models)")
         else:
             for it in items:
-                cs = search(it["search"], int(M.get("candidates", 6)))
-                log(f"Sketchfab: {len(cs)} free no-credit candidate(s) for {it['key']} ('{it['search']}')")
+                cs, used = [], ""
+                for q in _queries(it):
+                    cs, used = search(q, int(M.get("candidates", 6))), q
+                    if cs:
+                        break
+                log(f"Sketchfab: {len(cs)} free no-credit candidate(s) for {it['key']} ('{used}')")
                 if cs:
                     cands[it["key"]] = cs
                     g = _grid(cs, workdir / "models" / f"{it['key']}_candidates.jpg")
