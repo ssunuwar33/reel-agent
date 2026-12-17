@@ -14,8 +14,10 @@ The director then places these with kit.model(key, …) and animates them; Blend
 Every model's name, author, licence and link is saved in models.json with the run (no credit is posted:
 CC0 and Standard don't require it).
 """
+import hashlib
 import io
 import json
+import time
 import os
 import re
 import shutil
@@ -79,20 +81,55 @@ def _licence(lic, asked: str) -> str:
 
 
 
+_down = {"fails": 0, "off": False}
+
+
+def _search_api(query: str, lic: str) -> list | None:
+    """One licence's search results, from a 14-day cache or the API (with one retry). None = no answer."""
+    key = hashlib.sha1(f"{query.lower()}|{lic}|{M.get('max_faces', 150000)}".encode()).hexdigest()[:16]
+    cached = CACHE / "search" / f"{key}.json"
+    fresh = cached.exists() and time.time() - cached.stat().st_mtime < 14 * 86400
+    if fresh or _down["off"]:
+        try:
+            return json.loads(cached.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return None
+    for attempt in range(2):
+        try:
+            r = requests.get(f"{API}/search", headers=_headers(), timeout=20, params={
+                "type": "models", "q": query, "downloadable": "true", "license": lic, "count": 24,
+                "max_face_count": int(M.get("max_faces", 150000))})
+            r.raise_for_status()
+            res = r.json().get("results", [])
+            cached.parent.mkdir(parents=True, exist_ok=True)
+            cached.write_text(json.dumps(res), encoding="utf-8")
+            _down["fails"] = 0
+            return res
+        except (requests.RequestException, ValueError) as e:
+            if attempt == 0:
+                time.sleep(3)
+                continue
+            _down["fails"] += 1
+            if _down["fails"] >= 3 and not _down["off"]:
+                _down["off"] = True
+                log(f"Sketchfab isn't responding ({str(e)[:80]}); using only saved searches for the rest of this run")
+            else:
+                log(f"Sketchfab search '{query}' ({lic}) failed: {str(e)[:120]}")
+    try:                                    # an outage: fall back to an older saved answer if there is one
+        return json.loads(cached.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
 def search(query: str, n: int) -> list[dict]:
     """Free, downloadable, no-credit models for a query, best first."""
     allowed = {str(x).lower() for x in M.get("licenses", ["cc0", "free-st"])} & NO_CREDIT
     found, seen = [], set()
     for lic in sorted(allowed):
-        try:
-            r = requests.get(f"{API}/search", headers=_headers(), timeout=25, params={
-                "type": "models", "q": query, "downloadable": "true", "license": lic, "count": 24,
-                "max_face_count": int(M.get("max_faces", 150000))})
-            r.raise_for_status()
-        except requests.RequestException as e:
-            log(f"Sketchfab search '{query}' ({lic}) failed: {str(e)[:120]}")
+        results = _search_api(query, lic)
+        if not results:
             continue
-        for m in r.json().get("results", []):
+        for m in results:
             uid = m.get("uid")
             slug = _licence(m.get("license"), lic)
             tags = {str(t.get("slug", t.get("name", ""))).lower() for t in (m.get("tags") or [])}
