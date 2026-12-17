@@ -1361,5 +1361,66 @@
     "youtube_id": "xNZyBxfaP6c",
     "facebook_id": "3283772665160402",
     "posted_utc": "2026-12-17T01:01Z"
+  },
+  {
+    "date": "2026-12-17",
+    "slot": "south_asia",
+    "slot_key": "south_asia@2026-12-17T14:00Z",
+    "release_tag": "20261217-1400-south_asia",
+    "topic": "Earth is closest to the Sun in winter: the tilt, not distance, makes the seasons",
+    "title": "Closest Sun, Coldest Days",
+    "status": "partly_posted",
+    "posted": {
+      "youtube": "https://youtube.com/shorts/Mz6pxsDBIIs",
+      "facebook": "https://www.facebook.com/reel/1156589490486649"
+    },
+    "ai_tokens": {
+      "in": 110287,
+      "out": 34988,
+      "cache_read": 21286,
+      "calls": 10,
+      "searches": 0,
+      "api_usd": 0.708,
+      "steps": {
+        "research": {
+          "in": 8065,
+          "out": 2164,
+          "calls": 1
+        },
+        "writing": {
+          "in": 6904,
+          "out": 4905,
+          "calls": 1
+        },
+        "review": {
+          "in": 20314,
+          "out": 3139,
+          "calls": 3
+        },
+        "rewrite": {
+          "in": 23853,
+          "out": 11660,
+          "calls": 2
+        },
+        "references": {
+          "in": 1154,
+          "out": 699,
+          "calls": 1
+        },
+        "director": {
+          "in": 27241,
+          "out": 8078,
+          "calls": 1
+        },
+        "director-review": {
+          "in": 22756,
+          "out": 4343,
+          "calls": 1
+        }
+      }
+    },
+    "youtube_id": "Mz6pxsDBIIs",
+    "facebook_id": "1156589490486649",
+    "posted_utc": "2026-12-17T14:01Z"
   }
 ]
