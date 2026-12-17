@@ -1299,5 +1299,67 @@
     },
     "youtube_id": "lMpXm23Hqes",
     "posted_utc": "2026-12-16T19:00Z"
+  },
+  {
+    "date": "2026-12-16",
+    "slot": "usa",
+    "slot_key": "usa@2026-12-17T01:00Z",
+    "release_tag": "20261217-0100-usa",
+    "topic": "Asteroid Bennu's sample holds life's ingredients, but is it alive?",
+    "title": "Life's Ingredients, Not Life",
+    "status": "posted",
+    "posted": {
+      "youtube": "https://youtube.com/shorts/xNZyBxfaP6c",
+      "facebook": "https://www.facebook.com/reel/3283772665160402",
+      "instagram": "https://www.instagram.com/reel/DhB8wCHBvrq/"
+    },
+    "ai_tokens": {
+      "in": 119403,
+      "out": 35484,
+      "cache_read": 29371,
+      "calls": 10,
+      "searches": 0,
+      "api_usd": 0.7298,
+      "steps": {
+        "research": {
+          "in": 14908,
+          "out": 1898,
+          "calls": 1
+        },
+        "writing": {
+          "in": 6876,
+          "out": 5277,
+          "calls": 1
+        },
+        "review": {
+          "in": 20243,
+          "out": 1562,
+          "calls": 3
+        },
+        "rewrite": {
+          "in": 25832,
+          "out": 11548,
+          "calls": 2
+        },
+        "references": {
+          "in": 1142,
+          "out": 701,
+          "calls": 1
+        },
+        "director": {
+          "in": 27852,
+          "out": 10689,
+          "calls": 1
+        },
+        "director-review": {
+          "in": 22550,
+          "out": 3809,
+          "calls": 1
+        }
+      }
+    },
+    "youtube_id": "xNZyBxfaP6c",
+    "facebook_id": "3283772665160402",
+    "posted_utc": "2026-12-17T01:01Z"
   }
 ]
