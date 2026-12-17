@@ -33,7 +33,12 @@ Shapes (all return the object; loc = centre; rot = degrees; m = material)
   cone(r, h, loc, rot, m)   sphere(r, loc, m, scale=(1,1,1), half=False)   torus(R, r, loc, rot, m, scale)
   plane(size=(x,y), loc, rot, m)   tube(points, radius, m)  (pipes, cables, rails)   arrow(start, end, color)
   text(body, size, loc, m)   (3D label that turns to face the camera; keep to 1-3 words)
-  model(key, loc, rot, size)  a real Poly Haven model you requested in assets.models (may return None → build it yourself)
+  model(key, loc, rot, size)  a READY-MADE model by key: the real downloaded / Sculta-built ones listed under
+        "READY MODELS", or a Poly Haven model you requested in assets.models. size = its real largest side in
+        metres; it stands on the ground at loc. Returns ONE handle (move/spin/drop/pop_in it), or None if it
+        isn't available (then build that object yourself).
+  part(handle, name) → list of its movable parts whose name contains name (part(van, "wheel") → 4 wheels:
+        spin them with key(w, t, rot=(deg, 0, 0)); part(jar, "lid") to lift a lid)
 Real photos (only those listed as FREE TO SHOW; each may be missing → returns None / plain colour)
   photo_material(key, rough=0.6, emit=0)   wrap a real photo on a model (Earth map on a sphere, a facade on a box)
   backdrop(key, distance=40)   a real photo (skyline, landscape) on a big card far behind the scene
@@ -118,6 +123,10 @@ RULES
 - Show HOW it works: animate the step the line describes (things move, fall, spin, open, flow).
   Use flow() for air/water/heat/signals, glow() for the active part, arc= cutaways to show inside,
   arrow() to point, physics() for falling/tipping/balancing.
+- READY MODELS beat shapes: whenever a scene shows a real object that has a ready model, use model(...)
+  for it (at its real size, standing on the ground, front turned toward the camera; check rot in the
+  preview) and animate it: drive it, drop it, spin it, cut it open with labels, use part() for wheels,
+  lids, blades. Keep shapes for arrows, flows, labels, cutaways and abstract ideas.
 - SAFE ZONE: phones cover the edges with buttons and text. Keep every key object, action and label inside
   10-90% of the width and 22-80% of the height (from the top); the title card sits just above that and the
   captions in the lower part. camera(distance="auto") does this for you; with a fixed distance it's on you.
@@ -158,7 +167,7 @@ def _ref_text(refs: list[dict] | None, shown: list[str]) -> str:
 
 
 def plan(script: dict, scenes: list[dict], lengths: list[float], refs: list[dict] | None = None,
-         images: list[str] | None = None, cuts: list[list[float]] | None = None) -> dict:
+         images: list[str] | None = None, cuts: list[list[float]] | None = None, models: str = "") -> dict:
     lines = [{"n": i + 1, "seconds": round(lengths[i], 2), "text": sc.get("text", ""),
               "cuts": (cuts[i] if cuts else []), "plan_hint": sc.get("scene3d", {})} for i, sc in enumerate(scenes)]
     prompt = f"""{_rules()}
@@ -170,6 +179,10 @@ REFERENCE PHOTOS (look at them; image files are listed at the end):
 {_ref_text(refs, images or [])}
 OBJECT DESIGNS FROM THE WRITER (rough hints only; the photos win):
 {json.dumps(script.get('models') or {}, ensure_ascii=False)[:3000]}
+READY MODELS (real, detailed models of the real objects: USE THESE with model(...) instead of building those
+objects from boxes/cylinders; build from shapes only what has no ready model, plus arrows, flow lines,
+labels, cutaways and diagram pieces):
+{models or "(none this time: build objects from the reference photos)"}
 
 Write the Blender scenes now. Exactly {len(scenes)} entries in "scenes"."""
     set_step("director")
@@ -237,7 +250,10 @@ Look at every test frame (small, low quality is expected) and the reference phot
 1. Does the frame clearly show what the line says (the action, not just an object)? Is the subject in frame,
    big enough, lit, not cut off, not hidden behind something?
 2. Do the key objects look like the real thing in the photos (silhouette, proportions, parts, colours)?
-3. SAFE ZONE: is everything important inside 10-90% of the width and 22-80% of the height (from the top)?
+3. READY MODELS: does each model(...) look right: the real thing at a believable size next to the rest,
+   standing on the ground (not floating, not sunk), facing a sensible way? Fix loc/rot/size if not.
+   If a scene builds a real object from shapes although a ready model exists, switch it to model(...).
+3b. SAFE ZONE: is everything important inside 10-90% of the width and 22-80% of the height (from the top)?
    Nothing key at the very top, bottom or sides (the app's buttons cover those).
 4. Scene 1 only: is it already dramatic motion in its first frame (snapping, collapsing, bursting, tipping)?
    If it starts calm, empty or with things popping in from nothing, rewrite it to start mid-action.

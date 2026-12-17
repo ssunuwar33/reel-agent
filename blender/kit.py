@@ -663,8 +663,10 @@ def row_of(o, count=10, step=(0.5, 0, 0)):
 
 
 def model(name, loc=(0, 0, 0), rot=(0, 0, 0), size=1.0):
-    """Imports a real 3D model fetched from Poly Haven for this scene (see the scene's "assets").
-    size = its largest side in metres. Returns a handle, or None if it wasn't available."""
+    """Imports a ready-made 3D model by key: a real downloaded model (Sketchfab, CC0/Standard), one built
+    with Sculta, or a Poly Haven model you requested in assets.models. It is scaled so its largest side is
+    `size` metres, set standing on the ground at loc, and returned as ONE handle to move / spin / drop.
+    Returns None if that model isn't available (then build the object yourself)."""
     path = ASSETS.get("models", {}).get(name)
     if not path:
         return None
@@ -680,7 +682,11 @@ def model(name, loc=(0, 0, 0), rot=(0, 0, 0), size=1.0):
             bpy.ops.import_scene.gltf(filepath=path)
     except Exception:
         return None
+    for o in [o for o in bpy.data.objects if o not in before and o.type in ("CAMERA", "LIGHT")]:
+        bpy.data.objects.remove(o, do_unlink=True)        # downloaded files sometimes bring their own
     new = [o for o in bpy.data.objects if o not in before and o.parent is None]
+    if not new:
+        return None
     g = group(name, *new)
     bpy.context.view_layer.update()
     lo, hi = _bounds([o for o in bpy.data.objects if o not in before])
@@ -691,6 +697,30 @@ def model(name, loc=(0, 0, 0), rot=(0, 0, 0), size=1.0):
     g.location = loc
     g.rotation_euler = Euler([math.radians(a) for a in rot])
     return g
+
+
+def part(handle, name):
+    """The movable parts of a model whose name contains `name` (e.g. part(van, "wheel") → its 4 wheels),
+    so you can spin wheels, open a lid or turn blades. Returns a list (empty if none)."""
+    if handle is None:
+        return []
+    out, stack = [], list(handle.children)
+    while stack:
+        o = stack.pop()
+        stack += list(o.children)
+        if str(name).lower() in o.name.lower():
+            if not any(p in out for p in _ancestors(o)):     # the top-most match only (not its sub-meshes)
+                out.append(o)
+    for o in out:
+        o.rotation_mode = "XYZ"
+    return out
+
+
+def _ancestors(o):
+    p = o.parent
+    while p is not None:
+        yield p
+        p = p.parent
 
 
 # ── motion ───────────────────────────────────────────────────────────────────
