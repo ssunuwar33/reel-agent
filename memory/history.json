@@ -1422,5 +1422,65 @@
     "youtube_id": "Mz6pxsDBIIs",
     "facebook_id": "1156589490486649",
     "posted_utc": "2026-12-17T14:01Z"
+  },
+  {
+    "date": "2026-12-17",
+    "slot": "europe",
+    "slot_key": "europe@2026-12-17T14:33Z",
+    "release_tag": "20261217-1433-europe",
+    "topic": "The supermoon illusion: measure the Moon yourself",
+    "title": "Is The Supermoon Bigger?",
+    "status": "made_not_posted",
+    "posted": {},
+    "ai_tokens": {
+      "in": 130638,
+      "out": 27915,
+      "cache_read": 33887,
+      "calls": 14,
+      "searches": 0,
+      "api_usd": 0.6929,
+      "steps": {
+        "research": {
+          "in": 22739,
+          "out": 2257,
+          "calls": 1
+        },
+        "writing": {
+          "in": 6979,
+          "out": 3248,
+          "calls": 1
+        },
+        "review": {
+          "in": 20142,
+          "out": 3705,
+          "calls": 3
+        },
+        "rewrite": {
+          "in": 20214,
+          "out": 7086,
+          "calls": 2
+        },
+        "references": {
+          "in": 1146,
+          "out": 677,
+          "calls": 1
+        },
+        "models": {
+          "in": 15238,
+          "out": 3947,
+          "calls": 4
+        },
+        "director": {
+          "in": 24368,
+          "out": 3803,
+          "calls": 1
+        },
+        "director-review": {
+          "in": 19812,
+          "out": 3192,
+          "calls": 1
+        }
+      }
+    }
   }
 ]
