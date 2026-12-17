@@ -116,7 +116,7 @@ blender:                           # realistic 3D scenes (headless Blender / Cyc
 models3d:                          # ready-made 3D models, so real objects look real (not built from boxes)
   enabled: true
   sources: [sketchfab, sculta]     # Sketchfab first (needs the SKETCHFAB_TOKEN secret), then Sculta-built
-  licenses: [cc0, st]              # ONLY licences that need no credit: CC0 and Sketchfab Standard
+  licenses: [cc0, free-st]         # ONLY licences that need no credit: CC0 and Sketchfab "Free Standard"
                                    # (never CC BY / NC / ND / Editorial, never paid store models)
   skip_noai: true                  # skip models whose creator tagged them "NoAI"
   max_models: 6                    # objects per reel to look up

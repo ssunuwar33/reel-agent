@@ -1,7 +1,7 @@
 """Ready-made 3D models for the scenes, so real objects look real instead of being built from boxes.
 
 For each real object the script shows (from references.cast()):
-1. Sketchfab – searches free downloadable models whose licence needs NO credit (CC0 or Sketchfab Standard;
+1. Sketchfab – searches free downloadable models whose licence needs NO credit (CC0 or Sketchfab Free Standard;
    never CC BY / NC / ND / Editorial, never models tagged "NoAI", never paid store models), under a detail
    limit. Claude looks at one grid of candidate thumbnails per object (next to the reference photo) and
    picks the best match, or none. The chosen model is downloaded (SKETCHFAB_TOKEN), its textures shrunk to
@@ -38,7 +38,8 @@ M = CFG.get("models3d", {})
 API = "https://api.sketchfab.com/v3"
 CACHE = Path(os.environ.get("REEL_ASSET_CACHE", Path.home() / ".cache" / "reel-agent-assets")) / "sketchfab"
 SCULTA = ROOT / "node_modules" / ".bin" / "sculta"
-NO_CREDIT = {"cc0", "st"}                       # CC0 and Sketchfab Standard: no attribution required
+NO_CREDIT = {"cc0", "free-st"}                  # CC0 and Sketchfab "Free Standard": no attribution required
+                                                # ("st" is the paid store Standard licence: never used)
 INTERESTING_PARTS = re.compile(r"wheel|tire|tyre|rim|door|lid|hatch|blade|propel|rotor|fan|wing|arm|leg|head|"
                                r"handle|cap|screen|valve|piston|gear|spring|engine|turbine|nozzle", re.I)
 
@@ -55,9 +56,32 @@ def _headers() -> dict:
 
 
 # ── Sketchfab search ─────────────────────────────────────────────────────────
+def _licence(lic, asked: str) -> str:
+    """Search results give the licence as a label ("CC0 Public Domain", "Standard", "CC Attribution") or an
+    object without a short code. Returns cc0 / st / other (anything we can't confirm is treated as other)."""
+    if isinstance(lic, dict):
+        if lic.get("slug"):
+            return str(lic["slug"]).lower()
+        text = " ".join(str(lic.get(k, "")) for k in ("label", "fullName", "name", "uri")).lower()
+    else:
+        text = str(lic or "").lower()
+    if not text.strip():
+        return asked                       # the search was already filtered to this licence
+    if "attribution" in text or "cc by" in text or "editorial" in text or "noncommercial" in text:
+        return "other"
+    if "cc0" in text or "public domain" in text:
+        return "cc0"
+    if "free standard" in text or "free-st" in text:
+        return "free-st"
+    if "standard" in text:
+        return "st"                        # the paid store licence → not allowed
+    return "other"
+
+
+
 def search(query: str, n: int) -> list[dict]:
     """Free, downloadable, no-credit models for a query, best first."""
-    allowed = {str(x).lower() for x in M.get("licenses", ["cc0", "st"])} & NO_CREDIT
+    allowed = {str(x).lower() for x in M.get("licenses", ["cc0", "free-st"])} & NO_CREDIT
     found, seen = [], set()
     for lic in sorted(allowed):
         try:
@@ -70,11 +94,11 @@ def search(query: str, n: int) -> list[dict]:
             continue
         for m in r.json().get("results", []):
             uid = m.get("uid")
-            slug = str((m.get("license") or {}).get("slug", "")).lower()
+            slug = _licence(m.get("license"), lic)
             tags = {str(t.get("slug", t.get("name", ""))).lower() for t in (m.get("tags") or [])}
             if (not uid or uid in seen or slug not in allowed or not m.get("isDownloadable", True)
                     or m.get("isAgeRestricted") or (M.get("skip_noai", True) and tags & {"noai", "no-ai"})
-                    or m.get("price")):
+                    or m.get("price") or int(m.get("faceCount") or 0) > int(M.get("max_faces", 150000))):
                 continue
             seen.add(uid)
             thumbs = sorted((m.get("thumbnails") or {}).get("images", []), key=lambda t: t.get("width", 0))
@@ -127,7 +151,8 @@ def _grid(cands: list[dict], dest: Path) -> Path | None:
 PICK_SYSTEM = """You are a 3D art director choosing ready-made 3D models for an explainer video. You compare
 candidate thumbnails with a real reference photo and pick the model that most looks like the real thing
 (right type, shape, proportions, era, colour), realistic rather than cartoon or low-poly toy, and a single
-clean object rather than a whole cluttered scene. If none is a good match, say so (0)."""
+clean object rather than a whole cluttered scene. Never pick a film, game or cartoon character, a franchise
+item or anything built around someone else's logo or brand mascot. If none is a good match, say so (0)."""
 
 
 def pick(items: list[dict], cands: dict, grids: dict) -> dict:
@@ -235,7 +260,9 @@ SCULTA_SYSTEM = """You are a 3D modeller writing Sculta-Pipe, a compact modellin
 build clean, recognisable, realistic-proportioned models of real objects from reference photos: correct
 silhouette and proportions first, then the key details (rims, handles, panels, bevels), with realistic
 materials (mat(name, color=(r,g,b), metallic=, roughness=, transmission=)). Z is up, units are metres,
-the object stands on z=0 centred on x=y=0. Use only the syntax in the spec."""
+the object stands on z=0 centred on x=y=0. Use only the syntax in the spec.
+EVERY line must assign a name (part = expr); never write a bare expression on its own line. Write each
+statement on ONE line. The LAST line must be  <key> = union([part1, part2, ...])  so it exports as one model."""
 
 
 def _sculta_spec() -> str:
@@ -278,6 +305,7 @@ def sculta_build(items: list[dict], sizes: dict, workdir: Path) -> dict:
             continue
         for attempt in range(2):
             src, glb = out_dir / f"{key}.sculta", out_dir / f"{key}.glb"
+            code = _name_bare_lines(code)
             src.write_text(code, encoding="utf-8")
             r = subprocess.run([str(SCULTA), "eval", "--out", str(glb), str(src)], capture_output=True, text=True,
                                timeout=120)
@@ -297,6 +325,22 @@ def sculta_build(items: list[dict], sizes: dict, workdir: Path) -> dict:
     return built
 
 
+def _name_bare_lines(code: str) -> str:
+    """Sculta rejects a mesh expression that isn't assigned to a name; give such lines a name."""
+    out, n = [], 0
+    for line in code.splitlines():
+        s = line.strip()
+        top = re.sub(r"\([^()]*\)", "", s)
+        while re.search(r"\([^()]*\)", top):
+            top = re.sub(r"\([^()]*\)", "", top)
+        if (s and not s.startswith(("#", "|", "def ", "del(")) and "=" not in top.split("|")[0]
+                and re.match(r"^[a-z_]+\(", s)):
+            n += 1
+            line = f"part_{n} = {s}"
+        out.append(line)
+    return "\n".join(out)
+
+
 # ── main entry ───────────────────────────────────────────────────────────────
 def find(refs: list[dict], workdir: Path) -> dict:
     """→ {key: {"path", "size_m", "parts", "source", "name", "author", "license", "url"}} for kit.model()."""
@@ -313,6 +357,7 @@ def find(refs: list[dict], workdir: Path) -> dict:
         else:
             for it in items:
                 cs = search(it["search"], int(M.get("candidates", 6)))
+                log(f"Sketchfab: {len(cs)} free no-credit candidate(s) for {it['key']} ('{it['search']}')")
                 if cs:
                     cands[it["key"]] = cs
                     g = _grid(cs, workdir / "models" / f"{it['key']}_candidates.jpg")
@@ -330,13 +375,15 @@ def find(refs: list[dict], workdir: Path) -> dict:
                     sizes[it["key"]] = p["size_m"]
                 k = p.get("choice", 0)
                 if not (1 <= k <= len(cands.get(it["key"], []))):
+                    if it["key"] in grids:
+                        log(f"No good Sketchfab match for {it['key']}" + (f" ({p['why']})" if p.get("why") else ""))
                     continue
                 c = cands[it["key"]][k - 1]
                 path = download(c)
                 if path:
                     ready[it["key"]] = {"path": str(path), "size_m": p.get("size_m"), "parts": _parts(path),
                                         "source": "sketchfab", "name": c["name"], "author": c["author"],
-                                        "license": {"cc0": "CC0", "st": "Sketchfab Standard"}.get(c["license"], c["license"]),
+                                        "license": {"cc0": "CC0", "free-st": "Sketchfab Free Standard"}.get(c["license"], c["license"]),
                                         "url": c["url"]}
                     log(f"Model for {it['key']}: \"{c['name'][:50]}\" by {c['author']} ({ready[it['key']]['license']})")
     missing = [it for it in items if it["key"] not in ready][: int(M.get("sculta_max", 3))]
