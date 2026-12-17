@@ -1604,5 +1604,65 @@
         }
       }
     }
+  },
+  {
+    "date": "2026-12-17",
+    "slot": "europe",
+    "slot_key": "europe@2026-12-17T16:21Z",
+    "release_tag": "20261217-1621-europe",
+    "topic": "How a bicycle stays upright when it is moving",
+    "title": "Why Bikes Stay Up",
+    "status": "made_not_posted",
+    "posted": {},
+    "ai_tokens": {
+      "in": 149513,
+      "out": 37462,
+      "cache_read": 43176,
+      "calls": 15,
+      "searches": 0,
+      "api_usd": 0.8207,
+      "steps": {
+        "research": {
+          "in": 22262,
+          "out": 1816,
+          "calls": 1
+        },
+        "writing": {
+          "in": 6735,
+          "out": 5267,
+          "calls": 1
+        },
+        "review": {
+          "in": 21157,
+          "out": 3044,
+          "calls": 3
+        },
+        "rewrite": {
+          "in": 24676,
+          "out": 11152,
+          "calls": 2
+        },
+        "references": {
+          "in": 1220,
+          "out": 605,
+          "calls": 1
+        },
+        "models": {
+          "in": 25714,
+          "out": 6900,
+          "calls": 5
+        },
+        "director": {
+          "in": 26989,
+          "out": 5050,
+          "calls": 1
+        },
+        "director-review": {
+          "in": 20760,
+          "out": 3628,
+          "calls": 1
+        }
+      }
+    }
   }
 ]
