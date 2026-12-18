@@ -1844,5 +1844,67 @@
         }
       }
     }
+  },
+  {
+    "date": "2026-12-18",
+    "slot": "south_asia",
+    "slot_key": "south_asia@2026-12-18T14:00Z",
+    "release_tag": "20261218-1400-south_asia",
+    "topic": "Why soap stops glasses and mirrors fogging: the anti-fog trick",
+    "title": "Stop Fog With Soap",
+    "status": "posted",
+    "posted": {
+      "youtube": "https://youtube.com/shorts/C_VBYn4-P3s",
+      "facebook": "https://www.facebook.com/reel/1125185347240051",
+      "instagram": "https://www.instagram.com/reel/DhF6zqxTehY/"
+    },
+    "ai_tokens": {
+      "in": 92719,
+      "out": 26914,
+      "cache_read": 32336,
+      "calls": 7,
+      "searches": 0,
+      "api_usd": 0.5256,
+      "steps": {
+        "research": {
+          "in": 19609,
+          "out": 1974,
+          "calls": 1
+        },
+        "writing": {
+          "in": 6859,
+          "out": 4264,
+          "calls": 1
+        },
+        "review": {
+          "in": 6656,
+          "out": 1434,
+          "calls": 1
+        },
+        "references": {
+          "in": 1156,
+          "out": 684,
+          "calls": 1
+        },
+        "director": {
+          "in": 27907,
+          "out": 8652,
+          "calls": 1
+        },
+        "director-fix": {
+          "in": 7514,
+          "out": 4859,
+          "calls": 1
+        },
+        "director-review": {
+          "in": 23018,
+          "out": 5047,
+          "calls": 1
+        }
+      }
+    },
+    "youtube_id": "C_VBYn4-P3s",
+    "facebook_id": "1125185347240051",
+    "posted_utc": "2026-12-18T14:01Z"
   }
 ]
