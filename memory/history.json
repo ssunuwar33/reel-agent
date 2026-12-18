@@ -1968,5 +1968,67 @@
     "youtube_id": "D7DCe-5gL6U",
     "facebook_id": "1156058943730053",
     "posted_utc": "2026-12-18T17:01Z"
+  },
+  {
+    "date": "2026-12-18",
+    "slot": "europe",
+    "slot_key": "europe@2026-12-18T19:00Z",
+    "release_tag": "20261218-1900-europe",
+    "topic": "Seismology vs. Dune's sandworms: how scientists 'count' giant worms by vibration",
+    "title": "Counting Dune's Sandworms",
+    "status": "posted",
+    "posted": {
+      "youtube": "https://youtube.com/shorts/aBAiSTxrQxA",
+      "facebook": "https://www.facebook.com/reel/1694552975495838",
+      "instagram": "https://www.instagram.com/reel/DhGdnG6TK_u/"
+    },
+    "ai_tokens": {
+      "in": 86674,
+      "out": 26498,
+      "cache_read": 29694,
+      "calls": 7,
+      "searches": 0,
+      "api_usd": 0.5076,
+      "steps": {
+        "research": {
+          "in": 17360,
+          "out": 1988,
+          "calls": 1
+        },
+        "writing": {
+          "in": 6870,
+          "out": 4199,
+          "calls": 1
+        },
+        "review": {
+          "in": 6699,
+          "out": 1281,
+          "calls": 1
+        },
+        "references": {
+          "in": 1179,
+          "out": 711,
+          "calls": 1
+        },
+        "director": {
+          "in": 24581,
+          "out": 9836,
+          "calls": 1
+        },
+        "director-fix": {
+          "in": 6164,
+          "out": 3359,
+          "calls": 1
+        },
+        "director-review": {
+          "in": 23821,
+          "out": 5124,
+          "calls": 1
+        }
+      }
+    },
+    "youtube_id": "aBAiSTxrQxA",
+    "facebook_id": "1694552975495838",
+    "posted_utc": "2026-12-18T19:05Z"
   }
 ]
