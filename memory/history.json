@@ -1906,5 +1906,67 @@
     "youtube_id": "C_VBYn4-P3s",
     "facebook_id": "1125185347240051",
     "posted_utc": "2026-12-18T14:01Z"
+  },
+  {
+    "date": "2026-12-18",
+    "slot": "gulf",
+    "slot_key": "gulf@2026-12-18T17:00Z",
+    "release_tag": "20261218-1700-gulf",
+    "topic": "Harvest now, decrypt later: why stolen locked data can still be dangerous",
+    "title": "Stolen Data Can Wait",
+    "status": "posted",
+    "posted": {
+      "youtube": "https://youtube.com/shorts/D7DCe-5gL6U",
+      "facebook": "https://www.facebook.com/reel/1156058943730053",
+      "instagram": "https://www.instagram.com/reel/DhGPaIHs9Q3/"
+    },
+    "ai_tokens": {
+      "in": 115297,
+      "out": 31156,
+      "cache_read": 29542,
+      "calls": 10,
+      "searches": 0,
+      "api_usd": 0.6597,
+      "steps": {
+        "research": {
+          "in": 15491,
+          "out": 2153,
+          "calls": 1
+        },
+        "writing": {
+          "in": 6900,
+          "out": 4997,
+          "calls": 1
+        },
+        "review": {
+          "in": 20028,
+          "out": 2593,
+          "calls": 3
+        },
+        "rewrite": {
+          "in": 23791,
+          "out": 10118,
+          "calls": 2
+        },
+        "references": {
+          "in": 1161,
+          "out": 583,
+          "calls": 1
+        },
+        "director": {
+          "in": 23171,
+          "out": 6327,
+          "calls": 1
+        },
+        "director-review": {
+          "in": 24755,
+          "out": 4385,
+          "calls": 1
+        }
+      }
+    },
+    "youtube_id": "D7DCe-5gL6U",
+    "facebook_id": "1156058943730053",
+    "posted_utc": "2026-12-18T17:01Z"
   }
 ]
