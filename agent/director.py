@@ -125,6 +125,11 @@ RULES
 - Show HOW it works: animate the step the line describes (things move, fall, spin, open, flow).
   Use flow() for air/water/heat/signals, glow() for the active part, arc= cutaways to show inside,
   arrow() to point, physics() for falling/tipping/balancing.
+- CONTRAST: phones need it. No near-white floors or walls (they wash out the picture and the white captions):
+  use mid-tone or darker grounds/backdrops, or a real sky photo, and keep the hero object clearly lighter or
+  darker than what's behind it.
+- When a scene shows several objects (two bikes, a car and a truck), keep them close together (within about
+  2-3 of their own lengths) so each is big enough to read on a phone; don't spread them across a huge floor.
 - A FULL, BELIEVABLE SET, never a bare floor: real ground (texture or a fitting material: road, grass, sand,
   wood floor, lab bench), a horizon or backdrop that fits the place (sky(...) with a matching kind, hills,
   a wall, a city photo backdrop), and 2-5 simple props that say where we are (kerb and road lines, a few
@@ -147,7 +152,9 @@ RULES
 - Render budget: keep scenes light (no high subdivision, no volumetrics, max ~3 flows of ~40 particles,
   max ~400 copies in rings/rows).
 - Asset requests (free Poly Haven, optional): "hdri": a few words for a real sky/location photo that
-  fits (e.g. "desert sunset clear", "city night", "studio soft", "forest overcast"); "textures": up
+  fits THE PLACE IN THE STORY (e.g. "park road sunny", "desert sunset clear", "city night", "studio soft",
+  "forest overcast"); never something odd for the topic (no cemeteries, churches, snow or interiors unless the
+  story is there); "textures": up
   to 4 {{"key": "rusty metal plate"}}; "models": up to 3 {{"key": "wooden chair"}} — only common props
   exist (furniture, plants, rocks, tools, food, simple vehicles). Always handle model() returning None.
 

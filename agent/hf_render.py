@@ -153,7 +153,8 @@ def captions_html(words: list[dict], title: str, total: float) -> str:
     #cap-prog-in {{ width: 100%; height: 100%; background: {hi}; transform-origin: 0 50%; }}
     .cg {{ position: absolute; left: 0; right: 0; top: 1290px; display: flex; justify-content: center; z-index: 4; }}
     .cgi {{ max-width: 860px; text-align: center; font-weight: 900; line-height: 1.05; color: #fff;
-      -webkit-text-stroke: 14px #000; paint-order: stroke fill; text-shadow: 0 8px 18px rgba(0,0,0,0.55); }}
+      -webkit-text-stroke: 14px #000; paint-order: stroke fill; text-shadow: 0 8px 18px rgba(0,0,0,0.55);
+      background: rgba(8, 12, 24, 0.42); border-radius: 30px; padding: 14px 26px; }}   /* readable on any background */
     .w {{ display: inline-block; margin: 0 10px; }}
   </style>
   <div id="root" data-composition-id="captions" data-width="{W}" data-height="{H}">

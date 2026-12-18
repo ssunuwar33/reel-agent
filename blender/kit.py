@@ -266,7 +266,7 @@ def sky(kind="day", strength=1.0, sun_angle=None, turn=0.0, hdri=True):
         rim = _sun(10, turn + 220, 2.5, "#7aa2ff")      # cool rim light so objects stand out from space
         stars(500)
     else:   # studio / indoor: soft neutral backdrop with key, fill and rim lights
-        bg.inputs["Color"].default_value = (*_rgb("#d9dde3" if kind == "studio" else "#efe6da"), 1)
+        bg.inputs["Color"].default_value = (*_rgb("#7d8590" if kind == "studio" else "#efe6da"), 1)
         bg.inputs["Strength"].default_value = 0.35 * strength
         area((4, -5, 6), 900, "#fff4e6", 4)
         area((-6, -3, 3), 300, "#e6f0ff", 4)
@@ -370,11 +370,11 @@ def ground(kind="sand", size=400, color=None, texture=None, z=0.0):
         o.scale = (40, 30, 1)
         o.location = (0, 0, z)
         bev = o.modifiers.new("curve", "SIMPLE_DEFORM")
-        _assign(o, mat("#e9ecef", rough=0.8))
+        _assign(o, mat("#6e7782", rough=0.75))       # mid-tone slate, so white captions and light objects pop
         bpy.ops.mesh.primitive_plane_add(size=1, location=(0, 15, 10 + z), rotation=(math.radians(90), 0, 0))
         wall = bpy.context.object
         wall.scale = (40, 20, 1)
-        _assign(wall, mat("#e9ecef", rough=0.8))
+        _assign(wall, mat("#59616b", rough=0.8))
         o.modifiers.remove(bev)
         return o
     bpy.ops.mesh.primitive_plane_add(size=size, location=(0, 0, z))
@@ -1330,6 +1330,7 @@ def finish():
     sc.camera = _cam
     _add_shots(sc)
     _follow_subject(sc)
+    _validate_shots(sc)
     for o in _labels:
         _face_cameras(o)
     _fit_labels(sc)
@@ -1451,50 +1452,106 @@ def _follow_subject(sc):
     _cam_info["follow"] = True
 
 
+def _visible(sc, cam, objs, margin=0.03) -> bool:
+    """Is any of these objects' centre inside the camera's frame right now?"""
+    for o in objs:
+        lo, hi = _bounds([o])
+        v = world_to_camera_view(sc, cam, (lo + hi) / 2)
+        if v.z > 0 and margin <= v.x <= 1 - margin and margin <= v.y <= 1 - margin:
+            return True
+    return False
+
+
+def _validate_shots(sc):
+    """Drops an extra camera angle that doesn't actually show the subject (an empty road, a wall): the
+    previous angle simply carries on. No empty frames from cuts."""
+    global _shots
+    if len(_shots) < 2:
+        return
+    subj = [m for o in (_cam_info.get("objs") or []) if o.name in bpy.data.objects for m in (_meshes_under(o) or [o])]
+    close = [m for o in ((_close or ([], 0))[0] or []) if o.name in bpy.data.objects for m in (_meshes_under(o) or [o])]
+    keep = [_shots[0]]
+    for cam, t0, t1 in _shots[1:]:
+        ok = True
+        for t in (t0 + 0.1, (t0 + t1) / 2, max(t0 + 0.1, t1 - 0.05)):
+            sc.frame_set(min(sc.frame_end, frames(t)))
+            if not (_visible(sc, cam, close) or _visible(sc, cam, subj)):
+                ok = False
+                break
+        if ok:
+            keep.append((cam, t0, t1))
+        else:
+            for m in list(sc.timeline_markers):
+                if m.camera == cam:
+                    sc.timeline_markers.remove(m)
+            pc, p0, _ = keep[-1]
+            keep[-1] = (pc, p0, t1)              # the previous angle carries on through this part
+    _shots = keep
+    sc.frame_set(sc.frame_start)
+
+
+def _label_box(sc, cam, o):
+    """The label's on-screen box (x0, y0, x1, y1 in 0-1, y up) and whether it's in front of the camera."""
+    pts = [world_to_camera_view(sc, cam, o.matrix_world @ Vector(c)) for c in o.bound_box]
+    if any(p.z <= 0 for p in pts):
+        return None
+    xs, ys = [p.x for p in pts], [p.y for p in pts]
+    return min(xs), min(ys), max(xs), max(ys)
+
+
 def _nudge_labels(sc):
-    """Moves a label that sits outside the safe zone (under the title, under the app's buttons, off the
-    side) back inside it, in the main camera's view."""
+    """In the main camera angle, a label that is too wide or sits partly outside the safe zone (under the
+    title, under the app's buttons, off a side) is shrunk and moved fully inside it."""
     if not _labels or _cam is None:
         return
     t0, t1 = (_shots[0][1], _shots[0][2]) if _shots else (0.0, DURATION)
     sc.frame_set(min(sc.frame_end, frames((t0 + t1) / 2)))
     cam = _cam
-    m = cam.matrix_world
-    right, up = m.to_3x3() @ Vector((1, 0, 0)), m.to_3x3() @ Vector((0, 1, 0))
+    bx0, by0, bx1, by1 = SAFE_X[0] + 0.02, SAFE_Y[0] + 0.02, SAFE_X[1] - 0.02, SAFE_Y[1] - 0.02
     aspect = sc.render.resolution_x / sc.render.resolution_y
     half_h = math.tan(math.atan(cam.data.sensor_height / 2 / cam.data.lens))
     for o in _labels:
         if o.get("kit_bg"):
             continue
-        v = world_to_camera_view(sc, cam, o.matrix_world.translation)
-        if v.z <= 0:
-            continue
-        dx = (SAFE_X[0] + 0.04 - v.x) if v.x < SAFE_X[0] + 0.04 else (SAFE_X[1] - 0.04 - v.x) if v.x > SAFE_X[1] - 0.04 else 0
-        dy = (SAFE_Y[0] + 0.04 - v.y) if v.y < SAFE_Y[0] + 0.04 else (SAFE_Y[1] - 0.04 - v.y) if v.y > SAFE_Y[1] - 0.04 else 0
-        if not dx and not dy:
-            continue
-        h = 2 * v.z * half_h                       # frame height in metres at the label's distance
-        shift = right * (dx * h * aspect) + up * (dy * h)
-        if o.parent is not None:
-            shift = o.parent.matrix_world.to_3x3().inverted() @ shift
-        fc = o.animation_data.action if o.animation_data else None
-        if fc:                                     # animated label: shift its keys too
-            try:
-                for c in fc.fcurves:
-                    if c.data_path == "location":
-                        for k in c.keyframe_points:
-                            k.co.y += shift[c.array_index]
-                            k.handle_left.y += shift[c.array_index]
-                            k.handle_right.y += shift[c.array_index]
-            except AttributeError:
-                pass
-        o.location += shift
+        for _ in range(2):
+            bpy.context.view_layer.update()
+            box = _label_box(sc, cam, o)
+            if box is None:
+                break
+            x0, y0, x1, y1 = box
+            w, h = x1 - x0, y1 - y0
+            k = min(1.0, (bx1 - bx0) / max(w, 1e-6), (by1 - by0) / max(h, 1e-6))
+            if k < 0.999:                                    # too big for the safe zone → shrink
+                o.scale = tuple(v * k * 0.97 for v in o.scale)
+                continue
+            dx = (bx0 - x0) if x0 < bx0 else (bx1 - x1) if x1 > bx1 else 0.0
+            dy = (by0 - y0) if y0 < by0 else (by1 - y1) if y1 > by1 else 0.0
+            if not dx and not dy:
+                break
+            m = cam.matrix_world.to_3x3()
+            depth = world_to_camera_view(sc, cam, o.matrix_world.translation).z
+            hh = 2 * depth * half_h
+            shift = m @ Vector((dx * hh * aspect, dy * hh, 0))
+            if o.parent is not None:
+                shift = o.parent.matrix_world.to_3x3().inverted() @ shift
+            o.location += shift
+            ad = o.animation_data
+            if ad and ad.action:                             # animated label: move its keys as well
+                try:
+                    for c in ad.action.fcurves:
+                        if c.data_path == "location":
+                            for kp in c.keyframe_points:
+                                kp.co.y += shift[c.array_index]
+                                kp.handle_left.y += shift[c.array_index]
+                                kp.handle_right.y += shift[c.array_index]
+                except AttributeError:
+                    pass
     sc.frame_set(sc.frame_start)
 
 
 def _hide_cut_off_labels(sc):
-    """In the extra camera angles, a label that would sit outside the safe zone (half cut off, or under the
-    app's buttons) is hidden for that shot instead."""
+    """In the extra camera angles, a label that would be even partly cut off or sit under the title or the
+    app's buttons is hidden for that shot instead."""
     if len(_shots) < 2:
         return
     for o in _labels:
@@ -1502,9 +1559,19 @@ def _hide_cut_off_labels(sc):
             continue
         inside = []
         for j, (cam, t0, t1) in enumerate(_shots):
-            sc.frame_set(min(sc.frame_end, frames((t0 + t1) / 2)))
-            v = world_to_camera_view(sc, cam, o.matrix_world.translation)
-            inside.append(j == 0 or (v.z > 0 and SAFE_X[0] <= v.x <= SAFE_X[1] and SAFE_Y[0] <= v.y <= SAFE_Y[1]))
+            if j == 0:
+                inside.append(True)
+                continue
+            ok = True
+            for t in (t0 + 0.05, (t0 + t1) / 2, max(t0 + 0.05, t1 - 0.05)):
+                sc.frame_set(min(sc.frame_end, frames(t)))
+                bpy.context.view_layer.update()
+                box = _label_box(sc, cam, o)
+                if (box is None or box[0] < SAFE_X[0] or box[2] > SAFE_X[1] or box[1] < SAFE_Y[0]
+                        or box[3] > SAFE_Y[1]):
+                    ok = False
+                    break
+            inside.append(ok)
         if all(inside) or o.hide_render:
             continue
         for j, (_, t0, _) in enumerate(_shots):
