@@ -2030,5 +2030,66 @@
     "youtube_id": "aBAiSTxrQxA",
     "facebook_id": "1694552975495838",
     "posted_utc": "2026-12-18T19:05Z"
+  },
+  {
+    "date": "2026-12-18",
+    "slot": "usa",
+    "slot_key": "usa@2026-12-19T01:00Z",
+    "release_tag": "20261219-0100-usa",
+    "topic": "How a 'bomb cyclone' works: a storm that explodes in 24 hours",
+    "title": "The Pressure Drop Bomb",
+    "status": "partly_posted",
+    "posted": {
+      "youtube": "https://youtube.com/shorts/zgc-zCGroqg",
+      "facebook": "https://www.facebook.com/reel/1123240097430242"
+    },
+    "ai_tokens": {
+      "in": 116525,
+      "out": 32159,
+      "cache_read": 28461,
+      "calls": 10,
+      "searches": 0,
+      "api_usd": 0.6885,
+      "steps": {
+        "research": {
+          "in": 15228,
+          "out": 1920,
+          "calls": 1
+        },
+        "writing": {
+          "in": 6716,
+          "out": 5172,
+          "calls": 1
+        },
+        "review": {
+          "in": 20058,
+          "out": 4118,
+          "calls": 3
+        },
+        "rewrite": {
+          "in": 22684,
+          "out": 9787,
+          "calls": 2
+        },
+        "references": {
+          "in": 1165,
+          "out": 742,
+          "calls": 1
+        },
+        "director": {
+          "in": 28826,
+          "out": 6490,
+          "calls": 1
+        },
+        "director-review": {
+          "in": 21848,
+          "out": 3930,
+          "calls": 1
+        }
+      }
+    },
+    "youtube_id": "zgc-zCGroqg",
+    "facebook_id": "1123240097430242",
+    "posted_utc": "2026-12-19T01:01Z"
   }
 ]
