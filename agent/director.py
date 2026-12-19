@@ -234,8 +234,7 @@ OBJECT DESIGNS FROM THE WRITER (rough hints only; the photos win):
 READY MODELS (real, detailed models of the real objects: USE THESE with model(...). A real thing that is NOT
 in this list must not be built from shapes (except big geometric structures, see the rules): keep it off-frame
 and show its effect, or show something else):
-{models or "(none this time: show only what can be shown without faking real things — set dressing, arrows,
-flows, cutaways — and keep real things off-frame)"}
+{models or "(none this time: show only what can be shown without faking real things — set dressing, arrows, flows, cutaways — and keep real things off-frame)"}
 
 Write the Blender scenes now. Exactly {len(scenes)} entries in "scenes"."""
     set_step("director")
