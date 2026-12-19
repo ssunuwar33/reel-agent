@@ -92,7 +92,7 @@ def run(slot_id: str, when: datetime, post: bool = True, demo: bool = False) -> 
     llm.reset_usage()
 
     meta, tried, reasons = None, [], []
-    for attempt in range(1, 3):  # if a topic is unsafe or weak, research a different one once
+    for attempt in range(1, 4):  # if a topic is unsafe, weak or too hard to explain simply, try up to 2 others
         try:
             meta = make_reel(demo=demo, tag=tag, region=region, strict=True, exclude=tried, remember=False)
             break
