@@ -2439,5 +2439,65 @@
         }
       }
     }
+  },
+  {
+    "date": "2026-12-19",
+    "slot": "usa",
+    "slot_key": "usa@2026-12-19T20:25Z",
+    "release_tag": "20261219-2025-usa",
+    "topic": "Why the sky is blue (and what the solstice sunset has to do with it)",
+    "title": "Why The Sky Isn't Violet",
+    "status": "made_not_posted",
+    "posted": {},
+    "ai_tokens": {
+      "in": 216171,
+      "out": 48550,
+      "cache_read": 52243,
+      "calls": 19,
+      "searches": 0,
+      "api_usd": 1.1729,
+      "steps": {
+        "research": {
+          "in": 31721,
+          "out": 2957,
+          "calls": 2
+        },
+        "writing": {
+          "in": 13485,
+          "out": 8718,
+          "calls": 2
+        },
+        "review": {
+          "in": 43553,
+          "out": 4447,
+          "calls": 6
+        },
+        "rewrite": {
+          "in": 45672,
+          "out": 17464,
+          "calls": 4
+        },
+        "references": {
+          "in": 1452,
+          "out": 934,
+          "calls": 1
+        },
+        "models": {
+          "in": 18884,
+          "out": 2064,
+          "calls": 2
+        },
+        "director": {
+          "in": 33478,
+          "out": 6494,
+          "calls": 1
+        },
+        "director-review": {
+          "in": 27926,
+          "out": 5472,
+          "calls": 1
+        }
+      }
+    }
   }
 ]
