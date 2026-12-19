@@ -39,8 +39,10 @@ def cast(script: dict, scenes: list[dict]) -> list[dict]:
 SCENES: {json.dumps(lines, ensure_ascii=False)}
 
 List up to {int(R.get('max_items', 8))} items:
-- Every specific real object, building, vehicle, machine, animal, place or body part the scenes show
-  (things a viewer would recognise if modelled right). Skip generic things (a box, a ball, the sky).
+- Every specific real object, building, vehicle, machine, animal or place the scenes show (things a viewer
+  would recognise if modelled right). Skip generic things (a box, a ball, the sky). Think in real situations,
+  not words: "your eyes see blue" needs a PERSON looking up (item "person"), not an eye; "your hand feels the
+  heat" needs a hand (or person). List a body part on its own only if the topic is how that organ works.
 - use "reference" for things to MODEL (most items).
 - use "texture" for a real photo to wrap ON a model (e.g. "Earth blue marble map", "Moon surface map").
 - use "backdrop" for a real photo to put BEHIND the scene (e.g. "Dubai skyline at dusk").

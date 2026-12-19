@@ -1381,7 +1381,7 @@ def _add_shots(sc):
             return ctr + Vector((math.cos(r) * math.cos(e), math.sin(r) * math.cos(e), math.sin(e))) * b * scale
         if objs:      # frame the close-up subject inside the safe zone too
             k_fit = _safe_fit(cam, objs, [lambda s: pos(s * (d0 + d1) / 2), (lambda s: pos(s * d1), 1.15)])
-            base *= k_fit
+            base *= k_fit * (1.3 if close else 1.0)    # a close-up keeps room around the subject for the action
         key(cam, t0, loc=tuple(pos(d0)))
         key(cam, t1, loc=tuple(pos(d1) + Vector((0, 0, 0.0 if close else 0.15 * base))))
         mk = sc.timeline_markers.new(f"shot{k}", frame=frames(t0))

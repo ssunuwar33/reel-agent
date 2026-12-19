@@ -169,7 +169,25 @@ RULES
   a little exaggerated (at least 1.2 s, bigger than real) so nobody can miss it. Give context: a close-up of a
   part still shows enough of the whole object to know what it is.
 - EVERYDAY COMPARISON: when the line compares to something everyday (a broom balanced on a hand, a ball on a
-  slope), SHOW that thing doing it, simply and clearly, then the real object doing the same.
+  slope, water drying off a wet hand), SHOW that thing actually happening, simply and clearly, then the real
+  object doing the same. Never a photo or a screen() of it instead.
+- SHOW SITUATIONS, NOT WORDS: ask "what would this look like in real life?" before choosing what to show.
+  "Your eyes see blue" = a person looking up at the sky, or the view FROM their eyes (camera on the ground
+  looking up into a real sky) — never a giant eyeball. "Your hand feels the heat" = a hand near the back of
+  the fridge. Body parts (eye, hand, ear, brain, heart) appear only as part of a person in a real moment,
+  never as giant separate organs, unless the topic is how that organ works. With no person model, use the
+  person's point of view: the camera IS their eyes.
+- INVISIBLE THINGS AS FLOWS WITH DIRECTION: heat, cold, air, light, sound, electricity, pressure, a force are
+  shown with flow(...) streams or arrow(...)s that TRAVEL along their real path, big enough to read on a phone
+  (heat red/orange, cold blue, air pale blue/white, light in its colour): heat streams from the food into the
+  pipes and out of the back; air arrows press down on the lid. Never big see-through balls, glows or loose
+  dots as the explanation.
+- THE RIGHT STAGE AND SCALE: things stay their real size in a real place. Sky, sun, light and weather topics
+  happen under a real sky (sky photo + horizon, the camera on the ground looking up or across a landscape);
+  the Sun is far away in the sky, never a ball sitting over the grass; Earth or its air only in a space scene.
+- KEEP THE ACTION IN FRAME: the tool doing the action (the spoon, the water from the tap, the rubber band)
+  must be clearly visible: close_up([object, tool]) together, never so close that the object fills the whole
+  screen. Things enter from the sides or from below, never down from the top (the title sits there).
 - VARIETY: never two scenes in a row with the same set-up and angle; mix wide, close, top-down, front, cutaway.
 - READY MODELS beat shapes: whenever a scene shows a real object that has a ready model, use model(...)
   for it (at its real size, standing on the ground, front turned toward the camera; check rot in the
@@ -311,6 +329,9 @@ Look at every test frame (small, low quality is expected) and the reference phot
    and show the scene without it (off-frame), or use its ready model. Is a part shown alone instead of on the
    whole object? Is the place different from the other scenes? Fix those. Is the object doing it big, and filmed from the angle
    where the motion is obvious (lean from front/behind, steering from above)? If not, fix the camera.
+   Are invisible things (heat, air, light) shown as travelling flows/arrows, not blobs? Is the tool doing the
+   action clearly visible? Is everything at its real size in a real place (no Sun on the lawn, no giant
+   eyeball)? Does anything sit behind the title at the top? Fix those.
    Labels: 1-3 plain words, on their word, the voice says them; fix "at"/"until" or the text if not.
 2b. MOTION: each test image is a STRIP of three stills (start | middle | end). The subject must be in frame
    in ALL three. If a frame is empty, or the subject drives/rolls/flies out of the frame, fix it: give the
