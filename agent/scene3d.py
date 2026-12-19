@@ -639,7 +639,7 @@ def write_labels(workdir, durations: list[float], lengths: list[float], done: li
     labels, start = [], 0.0
     for i, (sc, d) in enumerate(zip(plan.get("scenes") or [], durations)):
         clip0 = start - (T / 2 if i else 0.0)                 # where this scene's clip starts in the reel
-        for lb in (sc.get("labels") or [])[:2] if i < len(done) and done[i] else []:
+        for lb in (sc.get("labels") or [])[:1] if i < len(done) and done[i] else []:
             if not isinstance(lb, dict):
                 continue
             try:
@@ -665,7 +665,7 @@ def write_labels(workdir, durations: list[float], lengths: list[float], done: li
     labels.sort(key=lambda x: x["start"])
     for a, b in zip(labels, labels[1:]):                       # one at a time: the newer one replaces the older
         a["end"] = min(a["end"], b["start"])
-    labels = [x for x in labels if x["end"] - x["start"] >= 0.35]
+    labels = [x for x in labels if x["end"] - x["start"] >= 0.35][: int(V.get("max_labels", 5))]
     if labels:
         out.write_text(json.dumps(labels, indent=1), encoding="utf-8")
         log(f"Labels: {len(labels)} on-screen label(s): " + ", ".join(

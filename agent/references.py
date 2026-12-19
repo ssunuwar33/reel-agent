@@ -53,11 +53,15 @@ List up to {int(R.get('max_items', 8))} items:
 - "category": the closest 3D-site category: animals-pets, architecture, cars-vehicles, characters-creatures,
   cultural-heritage-history, electronics-gadgets, fashion-style, food-drink, furniture-home, music,
   nature-plants, people, places-travel, science-technology, sports-fitness, weapons-military.
+- "simple_shape": true ONLY if the real thing really is a simple geometric object that looks right built
+  from a few basic shapes (a jar, a can, a ball, a box, a plain cup, a plate, a sign, a sphere-like sun
+  or planet with a texture); false for anything with many parts or organic shapes (machines, devices,
+  vehicles, people, hands, animals, plants, food, tools, furniture).
 - "moves_body": true if the story needs it to move its own body (a person walking or pushing, an animal
   running, a hand grabbing), so a model with a skeleton is wanted.
 
 OUTPUT JSON ONLY: {{"items": [{{"key": "short_snake_case", "search": "...", "model_search": "...", "scenes": [1, 3],
-"model_alts": ["..."], "category": "...", "moves_body": false, "use": "reference", "look_for": "..."}}]}}"""
+"model_alts": ["..."], "category": "...", "simple_shape": false, "moves_body": false, "use": "reference", "look_for": "..."}}]}}"""
     set_step("references")
     out = ask_json(CAST_SYSTEM, prompt, max_tokens=3000)
     items = []
@@ -72,7 +76,8 @@ OUTPUT JSON ONLY: {{"items": [{{"key": "short_snake_case", "search": "...", "mod
                           "model_alts": [str(a)[:40] for a in (it.get("model_alts") or []) if str(a).strip()][:2]
                           if isinstance(it.get("model_alts"), list) else [],
                           "category": re.sub(r"[^a-z-]", "", str(it.get("category") or "").lower())[:30],
-                          "moves_body": bool(it.get("moves_body"))})
+                          "moves_body": bool(it.get("moves_body")),
+                          "simple_shape": it.get("simple_shape") is True})
     log("References to find: " + ", ".join(f"{i['key']} ({i['use']})" for i in items))
     return items
 

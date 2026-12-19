@@ -161,8 +161,8 @@ RULES
   the video, in a fixed strip just under the title (22-30% from the top), one at a time:
   {{"text": "Front wheel turns", "at": 1.4, "until": 3.2}}  or  {{"count": [5, 8], "suffix": " m/s", "at": 2.0,
   "until": 3.5}}  (times in that scene's own seconds, taken from "beats": a label appears ON its word, never
-  before). 1-3 plain words the voice is saying, no jargon, no numbers the voice doesn't say, at most 2 per
-  scene, often none. Keep the subject below that strip (the camera does this for you).
+  before). 1-3 plain words the voice is saying, no jargon, no numbers the voice doesn't say. At most ONE per
+  scene and about 4 in the whole video: only the key words of the explanation, most scenes have none. Keep the subject below that strip (the camera does this for you).
 - BIG, CLOSE, OBVIOUS: the object doing the action fills about half the screen. Film the key motion from the
   angle where it is obvious: a lean or tip side-to-side from the FRONT or BEHIND, a steering wheel/handlebar
   turn from ABOVE (top-down), a fall from the side, inside parts with a cutaway. Make the key motion slow and
@@ -306,7 +306,8 @@ Look at every test frame (small, low quality is expected) and the reference phot
 2a. ACTING: for every verb in the line (leans, steers, falls, spins, opens, cancels…) is that object
    VISIBLY doing it across the strip (start | middle | end)? A still object with an arrow does not count:
    rewrite the scene so the object moves, timed on its word in "beats" (labels and counters too: never
-   before their word). Is ANY real thing (person, hand, animal, vehicle, tool…) built from shapes? Remove it
+   before their word). NEVER replace a READY MODEL with shapes: if a ready model looks wrong, fix its rot,
+   size, position or camera, don't rebuild it. Is ANY real thing (person, hand, animal, vehicle, tool…) built from shapes? Remove it
    and show the scene without it (off-frame), or use its ready model. Is a part shown alone instead of on the
    whole object? Is the place different from the other scenes? Fix those. Is the object doing it big, and filmed from the angle
    where the motion is obvious (lean from front/behind, steering from above)? If not, fix the camera.

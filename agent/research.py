@@ -61,11 +61,16 @@ YOUR JOB:
 {past_txt}
 5. For the winner, verify 4-7 key facts (search if you can), each with a source URL. Only include
    facts you are highly confident are true; prefer well-established science over breaking claims.
+6. THE ANGLE IS ONE IDEA that a normal 12-year-old gets after one watch, with an everyday comparison
+   ("a fridge is like a sponge that soaks up heat inside and is squeezed out at the back"). Never stack
+   ideas ("why it's not violet + 3 reasons + the sunset"), never add a myth-busting detour, a study or a
+   year unless that IS the story. If the topic was covered before, choose a different single idea, not
+   a pile of extra twists. Keep facts about that one idea only.
 
 Return JSON with exactly these keys:
 {{
   "topic": "short topic name",
-  "angle": "the specific hook-worthy angle for a 30-40s reel",
+  "angle": "ONE simple idea for a 30-40s reel, with its everyday comparison",
   "format": "fact | how_it_works | how_to",
   "why_now": "why this is trending / timely right now",
   "audience_question": "the question viewers will have in their head",

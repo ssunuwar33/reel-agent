@@ -70,6 +70,7 @@ video:
   split_over_seconds: 2.5          #   (wide → close-up → wide from the other side) so no shot runs much past 2.2 s
   grade: {contrast: 1.05, warm_highlights: 0.04, cool_shadows: 0.04}   # gentle finishing colour grade (enabled: false to turn off)
   max_3d_scenes: 2                 # only used by the older edit (if the 3D scene builder fails)
+  max_labels: 5                    # on-screen labels per reel (one per scene at most): only the key words
   highlight_hex: "#FFE500"         # current-word caption colour (HyperFrames renderer)
   width: 1080
   height: 1920

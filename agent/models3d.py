@@ -551,10 +551,10 @@ def find(refs: list[dict], workdir: Path) -> dict:
                                         "license": {"cc0": "CC0", "free-st": "Sketchfab Free Standard"}.get(c["license"], c["license"]),
                                         "url": c["url"]}
                     log(f"Model for {it['key']}: \"{c['name'][:50]}\" by {c['author']} ({ready[it['key']]['license']})")
-    # Sculta builds from shapes, so only simple things that look right that way (a jar, a can, a box, a sign);
+    # Sculta builds from shapes, so only things the planner marked as simple shapes (a jar, a can, a box);
     # never people, hands, animals, vehicles or complex machines: those come from real models or stay off-frame
     complex_cats = {"people", "characters-creatures", "animals-pets", "cars-vehicles", "weapons-military"}
-    missing = [it for it in items if it["key"] not in ready and not it.get("moves_body")
+    missing = [it for it in items if it["key"] not in ready and it.get("simple_shape") and not it.get("moves_body")
                and it.get("category", "") not in complex_cats
                and not re.search(r"hand|person|man|woman|people|child|animal|bike|bicycle|car|truck|van|engine",
                                  f"{it['key']} {it.get('model_search', '')}", re.I)][: int(M.get("sculta_max", 3))]

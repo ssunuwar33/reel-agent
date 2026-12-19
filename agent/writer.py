@@ -454,7 +454,7 @@ def write_and_review(topic: dict, strict: bool = False) -> tuple[dict, list]:
         return script, reviews
     (clean, clear, score, round_no), best_script, best_summary = best
     passed = clean and clear and score >= pass_mark
-    fallback = clean and not passed and score >= floor and best_summary["scores"].get("clarity", 0) >= min_clarity() - 1
+    fallback = clean and clear and not passed and score >= floor     # never a script that's hard to understand
     verdict = "PASS" if passed else (f"OK (below {pass_mark:g} but above the fallback {floor:g})" if fallback
                                      else "below the bar")
     log(f"Best version: round {round_no}, score {score}/10 → {verdict}")
