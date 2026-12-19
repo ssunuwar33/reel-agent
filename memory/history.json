@@ -2324,5 +2324,65 @@
         }
       }
     }
+  },
+  {
+    "date": "2026-12-19",
+    "slot": "europe",
+    "slot_key": "europe@2026-12-19T19:19Z",
+    "release_tag": "20261219-1919-europe",
+    "topic": "How a fridge keeps food cold",
+    "title": "Fridges Move Heat",
+    "status": "made_not_posted",
+    "posted": {},
+    "ai_tokens": {
+      "in": 165756,
+      "out": 40572,
+      "cache_read": 44932,
+      "calls": 14,
+      "searches": 0,
+      "api_usd": 0.9034,
+      "steps": {
+        "research": {
+          "in": 21651,
+          "out": 1950,
+          "calls": 1
+        },
+        "writing": {
+          "in": 7140,
+          "out": 5576,
+          "calls": 1
+        },
+        "review": {
+          "in": 22596,
+          "out": 3064,
+          "calls": 3
+        },
+        "rewrite": {
+          "in": 26005,
+          "out": 11244,
+          "calls": 2
+        },
+        "references": {
+          "in": 1469,
+          "out": 1067,
+          "calls": 1
+        },
+        "models": {
+          "in": 26052,
+          "out": 5496,
+          "calls": 4
+        },
+        "director": {
+          "in": 36095,
+          "out": 7781,
+          "calls": 1
+        },
+        "director-review": {
+          "in": 24748,
+          "out": 4394,
+          "calls": 1
+        }
+      }
+    }
   }
 ]
