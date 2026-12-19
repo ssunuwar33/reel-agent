@@ -50,7 +50,8 @@ Arranging
   row_of(obj, count, step=(dx,dy,dz))       obj.scale = (sx, sy, sz) to squash circles into ovals
 Storytelling (use these to ACT OUT what the line says)
   person(loc, pose, color, skin, rot=0, scale=1)   pose: stand|point|wave|cheer|think|type (seated, typing)|walk|sit
-        a simple 1.75 m person facing -Y; returns a handle you can move()/follow()/rotate
+        a simple 1.75 m person facing -Y (blocky: ONLY as a small figure far in the background, never
+        the star or close to camera; prefer a ready model or no person at all)
   screen(text_, loc, size=(1.6,0.9), rot=0, color, text_color)   glowing monitor/phone/display with short text
   signal(start, end, t0, dur, color, size=0.2, arc=0)   a glowing pulse travelling A→B (radio, message, data, a throw)
   counter(start, end, t0, t1, loc, size, decimals=0, prefix="", suffix="")   a number counting up/down on screen
@@ -95,8 +96,8 @@ STORYBOARD FIRST
   dish antenna" / "The pulse crosses from Earth to Voyager while a clock counts 0 → 23 h" / "The top
   block slides past the edge and the stack tips and falls".
 - Then build exactly that. Every scene needs at least one ACTION that matches the line's verb (move,
-  travel, fall, open, spin, send, grow, cool, light up, appear/disappear). Use person() whenever people
-  do something, signal() for any message/communication, counter() for every number the line says,
+  travel, fall, open, spin, send, grow, cool, light up, appear/disappear). Show what people do through the
+  object (the bike gets pushed in from off-frame and rolls) rather than a blocky person; signal() for any message/communication, counter() for every number the line says,
   show()/hide() for before → after, follow() for journeys, physics() for falling/tipping, flow() for
   air/water/heat, arc= cutaways to see inside.
 - The first scene shows the hook (the problem / the obvious way failing) AS DRAMATIC MOTION FROM THE VERY
@@ -134,6 +135,18 @@ RULES
   wood floor, lab bench), a horizon or backdrop that fits the place (sky(...) with a matching kind, hills,
   a wall, a city photo backdrop), and 2-5 simple props that say where we are (kerb and road lines, a few
   trees or rocks, a table edge, lamp posts). Keep the props simple so the hero object stays the star.
+- ON THE BEAT: use each scene's "beats". Every action, label and counter happens ON the word that names it:
+  the bike starts to lean at lean@…, the front wheel turns at steers@…, a label pops in when its words are
+  spoken (never before), a counter counts 5→8 while "five to eight" is said. Nothing important happens in
+  silence before its word.
+- ACT OUT EVERY VERB: if the line says something leans, steers, falls, spins, rolls, opens, flows, cancels,
+  pushes or swings, THAT OBJECT VISIBLY DOES IT (rotate it, move it, spin or turn its part with part(...)).
+  Never show it standing still with an arrow pointing at it; arrows and labels only support the motion.
+  Two things moving in opposite directions → both visibly spin/move opposite ways.
+- NO PEOPLE BUILT FROM SHAPES: blocky people look cheap. If there's no ready model of a person, show the
+  object alone (a bike rolling by itself, pushed in from off-frame); person() only tiny, far away.
+- LABELS: one idea per label, never two labels on top of each other; a number and its unit are one label
+  (counter(...) then a separate small "m/s" label beside it, not overlapping). Keep them clear of the title.
 - READY MODELS beat shapes: whenever a scene shows a real object that has a ready model, use model(...)
   for it (at its real size, standing on the ground, front turned toward the camera; check rot in the
   preview) and animate it: drive it, drop it, spin it, cut it open with labels, use part() for wheels,
@@ -181,12 +194,13 @@ def _ref_text(refs: list[dict] | None, shown: list[str]) -> str:
 
 def plan(script: dict, scenes: list[dict], lengths: list[float], refs: list[dict] | None = None,
          images: list[str] | None = None, cuts: list[list[float]] | None = None, models: str = "") -> dict:
-    lines = [{"n": i + 1, "seconds": round(lengths[i], 2), "text": sc.get("text", ""),
+    lines = [{"n": i + 1, "seconds": round(lengths[i], 2), "text": sc.get("text", ""), "beats": sc.get("_beats", ""),
               "cuts": (cuts[i] if cuts else []), "plan_hint": sc.get("scene3d", {})} for i, sc in enumerate(scenes)]
     prompt = f"""{_rules()}
 
 VIDEO: {script.get('title', '')}
-SCENES (seconds = exact length of that scene's animation; cuts = seconds where it switches camera angle):
+SCENES (seconds = exact length of that scene's animation; cuts = seconds where it switches camera angle;
+beats = when each word is spoken, as word@seconds in that scene's own time):
 {json.dumps(lines, indent=1, ensure_ascii=False)[:9000]}
 REFERENCE PHOTOS (look at them; image files are listed at the end):
 {_ref_text(refs, images or [])}
@@ -254,7 +268,8 @@ def review(plan_: dict, scenes: list[dict], previews: dict[int, str], refs: list
     shown = shown[:20]
     items = []
     for i, sc in enumerate(scenes):
-        items.append({"scene": i + 1, "line": sc.get("text", ""), "shot": plan_["scenes"][i].get("shot", ""),
+        items.append({"scene": i + 1, "line": sc.get("text", ""), "beats": sc.get("_beats", ""),
+                      "shot": plan_["scenes"][i].get("shot", ""),
                       "test_frame": Path(previews[i]).name if i in previews else "(no preview)",
                       "too_slow": f"estimated {slow[i]:.0f}s to render: make it at least 2x lighter" if i in slow else ""})
     prompt = f"""{KIT_MANUAL}
@@ -263,6 +278,10 @@ Look at every test frame (small, low quality is expected) and the reference phot
 1. Does the frame clearly show what the line says (the action, not just an object)? Is the subject in frame,
    big enough, lit, not cut off, not hidden behind something?
 2. Do the key objects look like the real thing in the photos (silhouette, proportions, parts, colours)?
+2a. ACTING: for every verb in the line (leans, steers, falls, spins, opens, cancels…) is that object
+   VISIBLY doing it across the strip (start | middle | end)? A still object with an arrow does not count:
+   rewrite the scene so the object moves, timed on its word in "beats" (labels and counters too: never
+   before their word). No people built from shapes; no labels on top of each other.
 2b. MOTION: each test image is a STRIP of three stills (start | middle | end). The subject must be in frame
    in ALL three. If a frame is empty, or the subject drives/rolls/flies out of the frame, fix it: give the
    camera subject=[that object] (the camera then follows a travelling subject automatically) or keep the

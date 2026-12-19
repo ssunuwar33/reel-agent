@@ -580,6 +580,12 @@ def build_visual_track(scenes: list[dict], durations: list[float], clips: list, 
 
     blender_done = [False] * len(scenes)
     cuts_local, cuts_global = shot_cuts(durations, T)
+    start = 0.0
+    for i, (sc, d) in enumerate(zip(scenes, durations)):   # word@time in each clip's own time → actions on cue
+        lead = 0.0 if i == 0 else T / 2
+        sc["_beats"] = " ".join(f"{re.sub(r'[^A-Za-z0-9-]', '', w) or w}@{max(0.0, s - start + lead):.1f}"
+                                for w, s in (sc.get("_words") or []))
+        start += d
     if mode != "stock" and V.get("engine", "blender") == "blender":
         blender_done = _blender_pass(script, scenes, lengths, files, workdir, seed, cuts_local)
         n_cuts = sum(len(c) for c, ok in zip(cuts_local, blender_done) if ok)

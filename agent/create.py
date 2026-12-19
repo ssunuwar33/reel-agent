@@ -163,6 +163,10 @@ def make_reel(demo: bool = False, tag: str = "local", region: dict | None = None
     log(f"Voiceover: {words[-1]['end']:.1f}s, {len(words)} words")
 
     durations = scene_durations(script["scenes"], words)
+    start = 0.0
+    for sc, d in zip(script["scenes"], durations):        # which words are spoken during each scene (for timing)
+        sc["_words"] = [(w["word"], round(w["start"], 2)) for w in words if start - 1e-6 <= w["start"] < start + d]
+        start += d
     clips = [None] * len(script["scenes"]) if demo else find_clips(script["scenes"], durations)
     args = (script["scenes"], durations, clips, audio, words, script["title"], OUT)
     from .config import CFG
@@ -234,7 +238,7 @@ def make_reel(demo: bool = False, tag: str = "local", region: dict | None = None
         "facebook_description": script.get("facebook_description") or script["instagram_caption"],
         "facebook_hashtags": fb_tags,
         "narration": text,
-        "scenes": script["scenes"],
+        "scenes": [{k: v for k, v in s_.items() if k not in ("_words", "_beats")} for s_ in script["scenes"]],
         "sources": [f.get("source") for f in topic.get("key_facts", []) if f.get("source")],
         "reviews": reviews,
         "duration_seconds": round(words[-1]["end"] + 0.6, 1),

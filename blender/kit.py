@@ -1335,6 +1335,7 @@ def finish():
         _face_cameras(o)
     _fit_labels(sc)
     _nudge_labels(sc)
+    _separate_labels(sc)
     _hide_cut_off_labels(sc)
     if _physics and sc.rigidbody_world is not None:
         try:
@@ -1499,21 +1500,81 @@ def _label_box(sc, cam, o):
     return min(xs), min(ys), max(xs), max(ys)
 
 
-def _nudge_labels(sc):
-    """In the main camera angle, a label that is too wide or sits partly outside the safe zone (under the
-    title, under the app's buttons, off a side) is shrunk and moved fully inside it."""
-    if not _labels or _cam is None:
-        return
-    t0, t1 = (_shots[0][1], _shots[0][2]) if _shots else (0.0, DURATION)
-    sc.frame_set(min(sc.frame_end, frames((t0 + t1) / 2)))
-    cam = _cam
-    bx0, by0, bx1, by1 = SAFE_X[0] + 0.02, SAFE_Y[0] + 0.02, SAFE_X[1] - 0.02, SAFE_Y[1] - 0.02
+def _fcurves(o):
+    """All animation curves of an object (works with old and new Blender actions)."""
+    ad = o.animation_data
+    if not ad or not ad.action:
+        return []
+    fcs = getattr(ad.action, "fcurves", None)
+    if fcs is None:
+        fcs = [fc for layer in ad.action.layers for strip in layer.strips
+               for bag in strip.channelbags for fc in bag.fcurves]
+    return list(fcs)
+
+
+def _shown(o):
+    """Is the label actually on screen right now (not hidden, not popped down to nothing)?"""
+    return not o.hide_render and max(abs(v) for v in o.matrix_world.to_scale()) > 1e-3
+
+
+def _move_label(sc, cam, o, dx, dy):
+    """Move a label (and its animation keys) by dx, dy in 0-1 screen units of camera `cam`."""
     aspect = sc.render.resolution_x / sc.render.resolution_y
     half_h = math.tan(math.atan(cam.data.sensor_height / 2 / cam.data.lens))
+    m = cam.matrix_world.to_3x3()
+    depth = world_to_camera_view(sc, cam, o.matrix_world.translation).z
+    hh = 2 * depth * half_h
+    shift = m @ Vector((dx * hh * aspect, dy * hh, 0))
+    if o.parent is not None:
+        shift = o.parent.matrix_world.to_3x3().inverted() @ shift
+    o.location += shift
+    for c in _fcurves(o):                                    # animated label: move its keys as well
+        if c.data_path == "location":
+            for kp in c.keyframe_points:
+                kp.co.y += shift[c.array_index]
+                kp.handle_left.y += shift[c.array_index]
+                kp.handle_right.y += shift[c.array_index]
+
+
+def _main_times(n=12):
+    t0, t1 = (_shots[0][1], _shots[0][2]) if _shots else (0.0, DURATION)
+    return [t0 + (t1 - t0) * (i + 0.5) / n for i in range(n)]
+
+
+def _peak_frame(sc, cam, o):
+    """The moment in the main angle where the label is biggest on screen (after it popped in / grew)."""
+    best, best_f = -1.0, None
+    for t in _main_times(10):
+        f = min(sc.frame_end, frames(t))
+        sc.frame_set(f)
+        bpy.context.view_layer.update()
+        if not _shown(o):
+            continue
+        box = _label_box(sc, cam, o)
+        if box is None:
+            continue
+        a = (box[2] - box[0]) * (box[3] - box[1])
+        if a > best:
+            best, best_f = a, f
+    return best_f
+
+
+def _nudge_labels(sc):
+    """In the main camera angle, a label that is too wide or sits partly outside the safe zone (under the
+    title, under the app's buttons, off a side) is shrunk and moved fully inside it. Checked at the moment
+    the label is biggest, so labels that pop in or grow later are caught too."""
+    if not _labels or _cam is None:
+        return
+    cam = _cam
+    bx0, by0, bx1, by1 = SAFE_X[0] + 0.02, SAFE_Y[0] + 0.02, SAFE_X[1] - 0.02, SAFE_Y[1] - 0.02
     for o in _labels:
         if o.get("kit_bg"):
             continue
-        for _ in range(2):
+        f = _peak_frame(sc, cam, o)
+        if f is None:
+            continue
+        sc.frame_set(f)
+        for _ in range(3):
             bpy.context.view_layer.update()
             box = _label_box(sc, cam, o)
             if box is None:
@@ -1523,29 +1584,65 @@ def _nudge_labels(sc):
             k = min(1.0, (bx1 - bx0) / max(w, 1e-6), (by1 - by0) / max(h, 1e-6))
             if k < 0.999:                                    # too big for the safe zone → shrink
                 o.scale = tuple(v * k * 0.97 for v in o.scale)
+                for c in _fcurves(o):                        # popping label: shrink its scale keys too
+                    if c.data_path == "scale":
+                        for kp in c.keyframe_points:
+                            for a in (kp.co, kp.handle_left, kp.handle_right):
+                                a.y *= k * 0.97
                 continue
             dx = (bx0 - x0) if x0 < bx0 else (bx1 - x1) if x1 > bx1 else 0.0
             dy = (by0 - y0) if y0 < by0 else (by1 - y1) if y1 > by1 else 0.0
             if not dx and not dy:
                 break
-            m = cam.matrix_world.to_3x3()
-            depth = world_to_camera_view(sc, cam, o.matrix_world.translation).z
-            hh = 2 * depth * half_h
-            shift = m @ Vector((dx * hh * aspect, dy * hh, 0))
-            if o.parent is not None:
-                shift = o.parent.matrix_world.to_3x3().inverted() @ shift
-            o.location += shift
-            ad = o.animation_data
-            if ad and ad.action:                             # animated label: move its keys as well
-                try:
-                    for c in ad.action.fcurves:
-                        if c.data_path == "location":
-                            for kp in c.keyframe_points:
-                                kp.co.y += shift[c.array_index]
-                                kp.handle_left.y += shift[c.array_index]
-                                kp.handle_right.y += shift[c.array_index]
-                except AttributeError:
-                    pass
+            _move_label(sc, cam, o, dx, dy)
+    sc.frame_set(sc.frame_start)
+
+
+def _overlap(a, b):
+    ix = min(a[2], b[2]) - max(a[0], b[0])
+    iy = min(a[3], b[3]) - max(a[1], b[1])
+    if ix <= 0 or iy <= 0:
+        return 0.0
+    small = min((a[2] - a[0]) * (a[3] - a[1]), (b[2] - b[0]) * (b[3] - b[1]))
+    return ix * iy / max(small, 1e-9)
+
+
+def _separate_labels(sc):
+    """Two labels on screen at the same time must never sit on top of each other. The newer one moves
+    above or below the older one; if there's no room, the older one goes away when the newer one appears."""
+    if _cam is None:
+        return
+    cam = _cam
+    labs = [o for o in _labels if not o.get("kit_bg")]
+    if len(labs) < 2:
+        return
+    done = set()
+    gap = 0.03
+    for t in _main_times(14):
+        f = min(sc.frame_end, frames(t))
+        sc.frame_set(f)
+        bpy.context.view_layer.update()
+        boxes = {o.name: _label_box(sc, cam, o) for o in labs if _shown(o)}
+        for i, a in enumerate(labs):
+            for b in labs[i + 1:]:
+                ba, bb = boxes.get(a.name), boxes.get(b.name)
+                if not ba or not bb or (a.name, b.name) in done or _overlap(ba, bb) < 0.05:
+                    continue
+                done.add((a.name, b.name))
+                below = ba[1] - gap - bb[3]                  # move b's top under a's bottom
+                above = ba[3] + gap - bb[1]                  # move b's bottom over a's top
+                if bb[1] + below >= SAFE_Y[0] + 0.01:
+                    _move_label(sc, cam, b, 0.0, below)
+                elif bb[3] + above <= SAFE_Y[1] - 0.01:
+                    _move_label(sc, cam, b, 0.0, above)
+                else:                                        # no room: older label leaves as newer arrives
+                    a.hide_render = False
+                    a.keyframe_insert("hide_render", frame=max(sc.frame_start, f - 1))
+                    a.hide_render = True
+                    a.keyframe_insert("hide_render", frame=f)
+                    a.hide_render = False
+                bpy.context.view_layer.update()
+                boxes[b.name] = _label_box(sc, cam, b)
     sc.frame_set(sc.frame_start)
 
 
@@ -1563,9 +1660,11 @@ def _hide_cut_off_labels(sc):
                 inside.append(True)
                 continue
             ok = True
-            for t in (t0 + 0.05, (t0 + t1) / 2, max(t0 + 0.05, t1 - 0.05)):
+            for t in [t0 + 0.05 + (t1 - t0 - 0.1) * q / 4 for q in range(5)]:
                 sc.frame_set(min(sc.frame_end, frames(t)))
                 bpy.context.view_layer.update()
+                if not _shown(o):
+                    continue
                 box = _label_box(sc, cam, o)
                 if (box is None or box[0] < SAFE_X[0] or box[2] > SAFE_X[1] or box[1] < SAFE_Y[0]
                         or box[3] > SAFE_Y[1]):

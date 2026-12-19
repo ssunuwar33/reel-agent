@@ -43,7 +43,9 @@ SCULTA = ROOT / "node_modules" / ".bin" / "sculta"
 NO_CREDIT = {"cc0", "free-st"}                  # CC0 and Sketchfab "Free Standard": no attribution required
                                                 # ("st" is the paid store Standard licence: never used)
 INTERESTING_PARTS = re.compile(r"wheel|tire|tyre|rim|door|lid|hatch|blade|propel|rotor|fan|wing|arm|leg|head|"
-                               r"handle|cap|screen|valve|piston|gear|spring|engine|turbine|nozzle", re.I)
+                               r"handle|cap|screen|valve|piston|gear|spring|engine|turbine|nozzle|fork|steer|"
+                               r"bar|pedal|crank|chain|sprocket|seat|saddle|hinge|axle|lever|trigger|jaw|tail|"
+                               r"neck|spoke|hub|shaft|pump|key|knob|dial|needle", re.I)
 
 
 def _token() -> str:
