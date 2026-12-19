@@ -2152,5 +2152,60 @@
     "youtube_id": "mKWdw7zYIZI",
     "facebook_id": "943804378726341",
     "posted_utc": "2026-12-19T14:01Z"
+  },
+  {
+    "date": "2026-12-19",
+    "slot": "europe",
+    "slot_key": "europe@2026-12-19T13:35Z",
+    "release_tag": "20261219-1335-europe",
+    "topic": "Why a moving bicycle stays upright (and a still one falls over)",
+    "title": "Why Bikes Stay Up",
+    "status": "made_not_posted",
+    "posted": {},
+    "ai_tokens": {
+      "in": 115906,
+      "out": 22581,
+      "cache_read": 42530,
+      "calls": 10,
+      "searches": 0,
+      "api_usd": 0.5473,
+      "steps": {
+        "research": {
+          "in": 22557,
+          "out": 1848,
+          "calls": 1
+        },
+        "writing": {
+          "in": 6830,
+          "out": 5415,
+          "calls": 1
+        },
+        "review": {
+          "in": 7088,
+          "out": 1421,
+          "calls": 1
+        },
+        "references": {
+          "in": 1242,
+          "out": 431,
+          "calls": 1
+        },
+        "models": {
+          "in": 23086,
+          "out": 4999,
+          "calls": 4
+        },
+        "director": {
+          "in": 28801,
+          "out": 5223,
+          "calls": 1
+        },
+        "director-review": {
+          "in": 26302,
+          "out": 3244,
+          "calls": 1
+        }
+      }
+    }
   }
 ]
