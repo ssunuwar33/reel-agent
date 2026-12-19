@@ -2384,5 +2384,60 @@
         }
       }
     }
+  },
+  {
+    "date": "2026-12-19",
+    "slot": "gulf",
+    "slot_key": "gulf@2026-12-19T19:19Z",
+    "release_tag": "20261219-1919-gulf",
+    "topic": "How to open a stuck jar lid easily: break the vacuum, don't fight the grip",
+    "title": "Open A Stuck Jar",
+    "status": "made_not_posted",
+    "posted": {},
+    "ai_tokens": {
+      "in": 121539,
+      "out": 18501,
+      "cache_read": 42567,
+      "calls": 9,
+      "searches": 0,
+      "api_usd": 0.5169,
+      "steps": {
+        "research": {
+          "in": 16805,
+          "out": 1459,
+          "calls": 1
+        },
+        "writing": {
+          "in": 6706,
+          "out": 5141,
+          "calls": 1
+        },
+        "review": {
+          "in": 7309,
+          "out": 592,
+          "calls": 1
+        },
+        "references": {
+          "in": 1463,
+          "out": 908,
+          "calls": 1
+        },
+        "models": {
+          "in": 29554,
+          "out": 3224,
+          "calls": 3
+        },
+        "director": {
+          "in": 33945,
+          "out": 4104,
+          "calls": 1
+        },
+        "director-review": {
+          "in": 25757,
+          "out": 3073,
+          "calls": 1
+        }
+      }
+    }
   }
 ]
