@@ -691,7 +691,8 @@ def model(name, loc=(0, 0, 0), rot=(0, 0, 0), size=1.0):
               int(ASSETS.get("model_faces", 150000)))
     g = group(name, *new)
     bpy.context.view_layer.update()
-    lo, hi = _bounds([o for o in bpy.data.objects if o not in before])
+    meshes = _drop_backdrops([o for o in bpy.data.objects if o not in before and o.type == "MESH"])
+    lo, hi = _shape_bounds(meshes)
     big = max(hi - lo) or 1
     for o in new:
         o.location -= Vector(((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, lo.z))
@@ -699,6 +700,66 @@ def model(name, loc=(0, 0, 0), rot=(0, 0, 0), size=1.0):
     g.location = loc
     g.rotation_euler = Euler([math.radians(a) for a in rot])
     return g
+
+
+def _mesh_box(o, dg):
+    """World-space box of a mesh AS IT LOOKS (skinned/posed models included), from a sample of its vertices."""
+    try:
+        ev = o.evaluated_get(dg)
+        me = ev.to_mesh()
+    except RuntimeError:
+        return None
+    vs = me.vertices
+    if not len(vs):
+        ev.to_mesh_clear()
+        return None
+    step = max(1, len(vs) // 4000)
+    mw = o.matrix_world
+    pts = [mw @ vs[i].co for i in range(0, len(vs), step)]
+    ev.to_mesh_clear()
+    lo = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
+    hi = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
+    return lo, hi
+
+
+def _shape_bounds(meshes):
+    """Bounds of what you actually see (deformed by its skeleton if it has one); falls back to bound boxes."""
+    dg = bpy.context.evaluated_depsgraph_get()
+    lo, hi = Vector((1e9,) * 3), Vector((-1e9,) * 3)
+    for o in meshes:
+        b = _mesh_box(o, dg)
+        if b is None:
+            continue
+        lo, hi = Vector(map(min, lo, b[0])), Vector(map(max, hi, b[1]))
+    if lo.x > hi.x:
+        return _bounds(meshes)
+    return lo, hi
+
+
+def _drop_backdrops(meshes):
+    """Downloaded models sometimes come with their own floor or backdrop plane, far bigger than the object;
+    it made the real object come out tiny. Such flat, oversized meshes are hidden and ignored."""
+    if len(meshes) < 2:
+        return meshes
+    dg = bpy.context.evaluated_depsgraph_get()
+    boxes = {o: _mesh_box(o, dg) for o in meshes}
+    keep = []
+    for o in meshes:
+        b = boxes[o]
+        if b is None:
+            continue
+        d = b[1] - b[0]
+        others = [boxes[x] for x in meshes if x is not o and boxes[x] is not None]
+        if others:
+            olo = Vector(map(min, *[x[0] for x in others])) if len(others) > 1 else others[0][0]
+            ohi = Vector(map(max, *[x[1] for x in others])) if len(others) > 1 else others[0][1]
+            rest = max(ohi - olo) or 1e-6
+            if min(d) < 0.03 * max(d) and max(d) > 3 * rest:
+                o.hide_render = True
+                o.hide_viewport = True
+                continue
+        keep.append(o)
+    return keep or meshes
 
 
 def _simplify(meshes, target):
@@ -927,7 +988,14 @@ def person(loc=(0, 0, 0), pose="stand", color="#3a86ff", skin="#d9a07a", rot=0.0
            t0=0.0):
     """A simple 1.75 m person facing -Y (towards a front camera). pose: stand | point | wave | cheer | think |
     type (seated at a desk, hands moving) | walk (legs and arms swing; move it with move()/follow()) | sit.
-    rot = turn in degrees. Returns a handle (group) you can move/rotate."""
+    rot = turn in degrees. Returns a handle (group) you can move/rotate.
+    Blocky shape-built people look cheap, so this now returns an EMPTY handle (nothing is drawn): old scene
+    code keeps working, and people only appear as real ready models."""
+    if not ASSETS.get("shape_people", False):
+        e = bpy.data.objects.new("person_hidden", None)
+        bpy.context.scene.collection.objects.link(e)
+        e.location = _vec3(loc)
+        return e
     shirt, legs_m, skin_m = mat("fabric", color=color), mat("fabric", color=pants), mat("skin", color=skin)
     seated = pose in ("type", "sit")
     hip_z = 0.55 if seated else 0.95

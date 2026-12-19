@@ -551,7 +551,13 @@ def find(refs: list[dict], workdir: Path) -> dict:
                                         "license": {"cc0": "CC0", "free-st": "Sketchfab Free Standard"}.get(c["license"], c["license"]),
                                         "url": c["url"]}
                     log(f"Model for {it['key']}: \"{c['name'][:50]}\" by {c['author']} ({ready[it['key']]['license']})")
-    missing = [it for it in items if it["key"] not in ready][: int(M.get("sculta_max", 3))]
+    # Sculta builds from shapes, so only simple things that look right that way (a jar, a can, a box, a sign);
+    # never people, hands, animals, vehicles or complex machines: those come from real models or stay off-frame
+    complex_cats = {"people", "characters-creatures", "animals-pets", "cars-vehicles", "weapons-military"}
+    missing = [it for it in items if it["key"] not in ready and not it.get("moves_body")
+               and it.get("category", "") not in complex_cats
+               and not re.search(r"hand|person|man|woman|people|child|animal|bike|bicycle|car|truck|van|engine",
+                                 f"{it['key']} {it.get('model_search', '')}", re.I)][: int(M.get("sculta_max", 3))]
     if missing and "sculta" in sources:
         for key, path in sculta_build(missing, sizes, workdir).items():
             ready[key] = {"path": path, "size_m": sizes.get(key), "parts": [], "source": "sculta",
@@ -559,7 +565,7 @@ def find(refs: list[dict], workdir: Path) -> dict:
             log(f"Model for {key}: built with Sculta")
     left = [it["key"] for it in items if it["key"] not in ready]
     if left:
-        log("No ready model for: " + ", ".join(left) + " → the director builds them")
+        log("No ready model for: " + ", ".join(left) + " → the director keeps them off-frame (no shape-built fakes)")
     (workdir / "models.json").write_text(json.dumps(ready, indent=1, ensure_ascii=False), encoding="utf-8")
     return ready
 

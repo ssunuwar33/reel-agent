@@ -50,9 +50,6 @@ Arranging
   ring_of(obj, count, radius, z=None, squash=1, face_center=True, start=0, arc=360)  (seats, bolts, blades)
   row_of(obj, count, step=(dx,dy,dz))       obj.scale = (sx, sy, sz) to squash circles into ovals
 Storytelling (use these to ACT OUT what the line says)
-  person(loc, pose, color, skin, rot=0, scale=1)   pose: stand|point|wave|cheer|think|type (seated, typing)|walk|sit
-        a simple 1.75 m person facing -Y (blocky: ONLY as a small figure far in the background, never
-        the star or close to camera; prefer a ready model or no person at all)
   screen(text_, loc, size=(1.6,0.9), rot=0, color, text_color)   glowing monitor/phone/display with short text
   signal(start, end, t0, dur, color, size=0.2, arc=0)   a glowing pulse travelling A→B (radio, message, data, a throw)
   counter(...)   don't use: numbers that count go in the scene's "labels" list with "count" (crisp, flat)
@@ -134,8 +131,9 @@ RULES
   2-3 of their own lengths) so each is big enough to read on a phone; don't spread them across a huge floor.
 - A FULL, BELIEVABLE SET, never a bare floor: real ground (texture or a fitting material: road, grass, sand,
   wood floor, lab bench), a horizon or backdrop that fits the place (sky(...) with a matching kind, hills,
-  a wall, a city photo backdrop), and 2-5 simple props that say where we are (kerb and road lines, a few
-  trees or rocks, a table edge, lamp posts). Keep the props simple so the hero object stays the star.
+  a wall, a city photo backdrop), and 2-5 props that say where we are: plain set dressing (kerb and road
+  lines, a wall, a table edge) or real props as models (request trees, rocks, lamp posts, benches in
+  assets.models). Keep the props simple so the hero object stays the star.
 - ON THE BEAT: use each scene's "beats". Every action, label and counter happens ON the word that names it:
   the bike starts to lean at lean@…, the front wheel turns at steers@…, a label pops in when its words are
   spoken (never before), a counter counts 5→8 while "five to eight" is said. Nothing important happens in
@@ -144,8 +142,21 @@ RULES
   pushes or swings, THAT OBJECT VISIBLY DOES IT (rotate it, move it, spin or turn its part with part(...)).
   Never show it standing still with an arrow pointing at it; arrows and labels only support the motion.
   Two things moving in opposite directions → both visibly spin/move opposite ways.
-- NO PEOPLE BUILT FROM SHAPES: blocky people look cheap. If there's no ready model of a person, show the
-  object alone (a bike rolling by itself, pushed in from off-frame); person() only tiny, far away.
+- REAL THINGS ARE NEVER BUILT FROM SHAPES. Anything a viewer would recognise as a real thing (people, hands,
+  animals, vehicles, machines, tools, food, furniture, products, plants) comes ONLY from READY MODELS. Shapes
+  (box, cyl, sphere…) are only for: arrows, flow lines, diagram pieces, cutaway slices, and plain set dressing
+  (ground, walls, kerbs, road lines, a plain table top). If a real thing has no ready model, plan the scene
+  WITHOUT it: keep it off-frame and show its effect (the bike rolls in as if pushed; the broom tips and is
+  caught from below the frame edge), or show a different real thing that has a model. Never fake it.
+  The one exception: big man-made structures made of geometric parts (a building, stadium, tower, bridge,
+  dam, spacecraft, satellite) may be modelled carefully from the reference photos when no ready model exists.
+  Never people, hands, animals, plants, food, vehicles or tools.
+- THE WHOLE OBJECT, NEVER A LONE PART: show a part working ON the whole object (the front wheel turning on
+  the whole bike, the lid opening on the whole jar). A part floating alone in an empty room is not
+  understood. For detail, use close_up(...) on the part of the whole object.
+- ONE PLACE: all scenes happen in the same place with the same sky, ground and light (build it once in
+  "shared"), unless the line itself moves somewhere else. A comparison (the broom on a hand) happens in that
+  same place too, not in a different studio. No bright white studios in the middle of a video.
 - LABELS are NOT built in Blender. Each scene has a "labels" list that is drawn flat and sharp on top of
   the video, in a fixed strip just under the title (22-30% from the top), one at a time:
   {{"text": "Front wheel turns", "at": 1.4, "until": 3.2}}  or  {{"count": [5, 8], "suffix": " m/s", "at": 2.0,
@@ -171,7 +182,7 @@ RULES
   (size ~1% of the subject's width). One clear
   subject per scene; vary camera moves and angles between scenes. Keep the same look (sky, materials,
   colours) across scenes of one video so it feels like one world.
-- MODEL FROM THE REFERENCE PHOTOS: you are given real photos of the key objects. Match their real
+- MODEL FROM THE REFERENCE PHOTOS (only for big geometric structures with no ready model, see above): match their real
   silhouette, proportions, characteristic parts and colours (e.g. the Burj Khalifa's Y-shaped base and
   stepped setbacks tapering to a spire; Voyager's big white dish, ten-sided bus and long booms). Build
   them in "shared" with enough detail to be recognised instantly (often 20-80 parts), and reuse them.
@@ -220,10 +231,11 @@ REFERENCE PHOTOS (look at them; image files are listed at the end):
 {_ref_text(refs, images or [])}
 OBJECT DESIGNS FROM THE WRITER (rough hints only; the photos win):
 {json.dumps(script.get('models') or {}, ensure_ascii=False)[:3000]}
-READY MODELS (real, detailed models of the real objects: USE THESE with model(...) instead of building those
-objects from boxes/cylinders; build from shapes only what has no ready model, plus arrows, flow lines,
-labels, cutaways and diagram pieces):
-{models or "(none this time: build objects from the reference photos)"}
+READY MODELS (real, detailed models of the real objects: USE THESE with model(...). A real thing that is NOT
+in this list must not be built from shapes (except big geometric structures, see the rules): keep it off-frame
+and show its effect, or show something else):
+{models or "(none this time: show only what can be shown without faking real things — set dressing, arrows,
+flows, cutaways — and keep real things off-frame)"}
 
 Write the Blender scenes now. Exactly {len(scenes)} entries in "scenes"."""
     set_step("director")
@@ -295,7 +307,9 @@ Look at every test frame (small, low quality is expected) and the reference phot
 2a. ACTING: for every verb in the line (leans, steers, falls, spins, opens, cancels…) is that object
    VISIBLY doing it across the strip (start | middle | end)? A still object with an arrow does not count:
    rewrite the scene so the object moves, timed on its word in "beats" (labels and counters too: never
-   before their word). No people built from shapes. Is the object doing it big, and filmed from the angle
+   before their word). Is ANY real thing (person, hand, animal, vehicle, tool…) built from shapes? Remove it
+   and show the scene without it (off-frame), or use its ready model. Is a part shown alone instead of on the
+   whole object? Is the place different from the other scenes? Fix those. Is the object doing it big, and filmed from the angle
    where the motion is obvious (lean from front/behind, steering from above)? If not, fix the camera.
    Labels: 1-3 plain words, on their word, the voice says them; fix "at"/"until" or the text if not.
 2b. MOTION: each test image is a STRIP of three stills (start | middle | end). The subject must be in frame

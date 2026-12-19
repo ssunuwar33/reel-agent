@@ -57,7 +57,8 @@ RUBRIC = """SCORING RUBRIC: score each criterion 1-10 using these anchors.
 - clarity (could a normal 12-year-old, or a second-language viewer, understand it after ONE watch and
   retell it in one sentence?): 9-10 = one idea, explained with an everyday comparison, every word plain,
   every sentence something you can see. 7-8 = one clear idea but one word or step needs a little
-  thinking. 5-6 = two or more ideas competing, OR any unexplained term (jargon, "that effect", "this
+  thinking. 5-6 = two or more ideas competing (a side story such as an experiment, a study, a year or
+  a myth next to the main idea counts as a second idea), OR any unexplained term (jargon, "that effect", "this
   force") OR no everyday comparison for a hidden mechanism. 1-4 = confusing.
 - accuracy: 9-10 = every claim is supported by the research or is well-established textbook
   knowledge, numbers are correct. 7-8 = correct but one claim could be hedged better.
@@ -106,6 +107,8 @@ def _rules() -> str:
 - EASY FOR EVERYONE (most important): a normal 12-year-old must understand it after ONE watch, with
   the sound on, and be able to retell it in one sentence.
   * ONE IDEA per reel. Cut side facts (studies, years, records, numbers) unless they ARE the idea.
+    No side story: no "in 2011 scientists…", "researchers proved…", "a study found…" and no myth-busting
+    detour, unless that experiment IS the topic. Explain the thing itself, not who discovered it.
   * EVERYDAY COMPARISON: explain the mechanism with something everyone has done or seen ("it's like
     balancing a broom on your hand: when it tips, you move your hand under it"). Say it right after
     the turn, then show how the real thing does the same.

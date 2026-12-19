@@ -19,6 +19,7 @@ import shutil
 import subprocess
 
 from .config import CFG, MUSIC_DIR, ROOT, log
+from .voice import ends_with
 
 V = CFG["video"]
 W, H, FPS = V["width"], V["height"], V["fps"]
@@ -106,7 +107,7 @@ def _groups(words: list[dict]) -> list[list[dict]]:
     groups, cur = [], []
     for w in words:
         cur.append(w)
-        if len(cur) >= V["words_per_caption"] or w["word"][-1:] in ".,!?;:":
+        if len(cur) >= V["words_per_caption"] or ends_with(w):
             groups.append(cur)
             cur = []
     if cur:

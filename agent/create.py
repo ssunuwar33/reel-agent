@@ -155,6 +155,8 @@ def make_reel(demo: bool = False, tag: str = "local", region: dict | None = None
             words = _demo_voice(text, audio)
     else:
         words = synthesize(text, audio)
+    from .voice import restore_punctuation
+    words = restore_punctuation(words, text)
     try:
         from .voice import add_turn_pauses
         words = add_turn_pauses(audio, words)
