@@ -17,8 +17,9 @@ CC0 and Standard don't require it).
 import hashlib
 import io
 import json
-import time
+import math
 import os
+import time
 import re
 import shutil
 import subprocess
@@ -84,11 +85,15 @@ def _licence(lic, asked: str) -> str:
 
 
 _down = {"fails": 0, "off": False}
+CATEGORIES = {"animals-pets", "architecture", "art-abstract", "cars-vehicles", "characters-creatures",
+              "cultural-heritage-history", "electronics-gadgets", "fashion-style", "food-drink", "furniture-home",
+              "music", "nature-plants", "news-politics", "people", "places-travel", "science-technology",
+              "sports-fitness", "weapons-military"}
 
 
-def _search_api(query: str, lic: str) -> list | None:
-    """One licence's search results, from a 14-day cache or the API (with one retry). None = no answer."""
-    key = hashlib.sha1(f"{query.lower()}|{lic}|{M.get('max_faces', 150000)}".encode()).hexdigest()[:16]
+def _search_api(query: str, lic: str, sort: str = "", category: str = "", rigged: bool = False) -> list | None:
+    """One search's results, from a 14-day cache or the API (with one retry). None = no answer."""
+    key = hashlib.sha1(f"{query.lower()}|{lic}|{sort}|{category}|{rigged}".encode()).hexdigest()[:16]
     cached = CACHE / "search" / f"{key}.json"
     fresh = cached.exists() and time.time() - cached.stat().st_mtime < 14 * 86400
     if fresh or _down["off"]:
@@ -96,11 +101,16 @@ def _search_api(query: str, lic: str) -> list | None:
             return json.loads(cached.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             return None
+    params = {"type": "models", "q": query, "downloadable": "true", "license": lic, "count": 24}
+    if sort:
+        params["sort_by"] = sort
+    if category in CATEGORIES:
+        params["categories"] = category
+    if rigged:
+        params["rigged"] = "true"
     for attempt in range(2):
         try:
-            r = requests.get(f"{API}/search", headers=_headers(), timeout=20, params={
-                "type": "models", "q": query, "downloadable": "true", "license": lic, "count": 24,
-                "max_face_count": int(M.get("max_faces", 150000))})
+            r = requests.get(f"{API}/search", headers=_headers(), timeout=20, params=params)
             r.raise_for_status()
             res = r.json().get("results", [])
             cached.parent.mkdir(parents=True, exist_ok=True)
@@ -123,32 +133,107 @@ def _search_api(query: str, lic: str) -> list | None:
         return None
 
 
-def search(query: str, n: int) -> list[dict]:
-    """Free, downloadable, no-credit models for a query, best first."""
+def _usable(m: dict, allowed: set, lic: str) -> str | None:
+    """The model's licence code if it may be used (no credit, downloadable, not NoAI, not paid…), else None."""
+    slug = _licence(m.get("license"), lic)
+    tags = {str(t.get("slug", t.get("name", ""))).lower() for t in (m.get("tags") or [])}
+    if (not m.get("uid") or slug not in allowed or not m.get("isDownloadable", True) or m.get("isAgeRestricted")
+            or (M.get("skip_noai", True) and tags & {"noai", "no-ai"}) or m.get("price")
+            or int(m.get("faceCount") or 0) > int(M.get("max_faces_search", 2000000))):
+        return None
+    return slug
+
+
+def search(queries, n: int, category: str = "", rigged: bool = False) -> list[dict]:
+    """Free, downloadable, no-credit models, best first. Searches every name the object goes by, each both by
+    relevance and by likes (the best-made models are the most liked), plus within its category and, for things
+    that move their body, models with a skeleton. Everything is merged and ranked: relevant AND well liked wins.
+    Detailed models are kept (Blender simplifies them when they're loaded)."""
+    if isinstance(queries, str):
+        queries = [queries]
     allowed = {str(x).lower() for x in M.get("licenses", ["cc0", "free-st"])} & NO_CREDIT
-    found, seen = [], set()
-    for lic in sorted(allowed):
-        results = _search_api(query, lic)
+    runs = []
+    for q in [q for q in queries if q][:3]:
+        for lic in sorted(allowed):
+            runs.append((q, lic, "", "", False))
+            runs.append((q, lic, "-likeCount", "", False))
+            if category in CATEGORIES:
+                runs.append((q, lic, "", category, False))
+            if rigged:
+                runs.append((q, lic, "-likeCount", "", True))
+    found: dict[str, dict] = {}
+    for q, lic, sort, cat, rig in runs:
+        results = _search_api(q, lic, sort, cat, rig)
         if not results:
             continue
-        for m in results:
-            uid = m.get("uid")
-            slug = _licence(m.get("license"), lic)
-            tags = {str(t.get("slug", t.get("name", ""))).lower() for t in (m.get("tags") or [])}
-            if (not uid or uid in seen or slug not in allowed or not m.get("isDownloadable", True)
-                    or m.get("isAgeRestricted") or (M.get("skip_noai", True) and tags & {"noai", "no-ai"})
-                    or m.get("price") or int(m.get("faceCount") or 0) > int(M.get("max_faces", 150000))):
+        for rank, m in enumerate(results):
+            slug = _usable(m, allowed, lic)
+            if not slug:
                 continue
-            seen.add(uid)
+            uid = m["uid"]
+            rel = 1.0 / (1 + rank) if not sort else 0.35 / (1 + rank)   # relevance lists count more than like lists
+            rel *= 1.0 if q == queries[0] else 0.7                       # the main name counts more than synonyms
+            if uid in found:
+                found[uid]["_rel"] += rel
+                found[uid]["_hits"] += 1
+                continue
             thumbs = sorted((m.get("thumbnails") or {}).get("images", []), key=lambda t: t.get("width", 0))
             thumb = next((t["url"] for t in thumbs if t.get("width", 0) >= 256), thumbs[-1]["url"] if thumbs else None)
-            found.append({"uid": uid, "name": m.get("name", ""), "license": slug,
+            found[uid] = {"uid": uid, "name": m.get("name", ""), "license": slug,
                           "author": (m.get("user") or {}).get("displayName") or (m.get("user") or {}).get("username", ""),
                           "url": m.get("viewerUrl", f"https://sketchfab.com/3d-models/{uid}"),
-                          "faces": m.get("faceCount", 0), "likes": m.get("likeCount", 0), "thumb": thumb})
-    # relevance from the API first, popularity as a tie-break between the two licence lists
-    found.sort(key=lambda c: -min(c["likes"], 200) / 200.0)
-    return found[:n]
+                          "faces": m.get("faceCount", 0), "likes": m.get("likeCount", 0),
+                          "views": m.get("viewCount", 0), "rigged": bool(rig or m.get("isRigged")),
+                          "animations": int(m.get("animationCount") or 0), "thumb": thumb, "_rel": rel, "_hits": 1}
+
+    def score(c):
+        pop = math.log10(1 + c["likes"]) / 3 + math.log10(1 + c["views"]) / 15       # ~0-1.3
+        found_often = 0.15 * (c["_hits"] - 1)                                     # turns up in several searches
+        return c["_rel"] + found_often + 0.6 * pop + (0.3 if rigged and c["rigged"] else 0)
+    ranked = sorted(found.values(), key=score, reverse=True)
+    for c in ranked:
+        c.pop("_rel", None)
+        c.pop("_hits", None)
+    return ranked[:n]
+
+
+# ── library: models that worked before are offered first next time ──────────────
+LIBRARY = CACHE.parent / "model_library.json"
+
+
+def _lib_key(word: str) -> str:
+    return re.sub(r"[^a-z0-9]+", " ", str(word).lower()).strip()
+
+
+def library_get(it: dict) -> list[dict]:
+    try:
+        lib = json.loads(LIBRARY.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    out = []
+    for w in [it.get("model_search", ""), *it.get("model_alts", []), it.get("key", "").replace("_", " ")]:
+        for c in lib.get(_lib_key(w), []):
+            if c["uid"] not in {o["uid"] for o in out}:
+                out.append(dict(c, used_before=True))
+    return out[:3]
+
+
+def library_add(it: dict, c: dict) -> None:
+    try:
+        lib = json.loads(LIBRARY.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        lib = {}
+    k = _lib_key(it.get("model_search") or it.get("key", "").replace("_", " "))
+    if not k:
+        return
+    keep = {x: c[x] for x in ("uid", "name", "license", "author", "url", "faces", "likes", "views", "rigged",
+                              "animations", "thumb") if x in c}
+    entries = [e for e in lib.get(k, []) if e.get("uid") != c["uid"]]
+    old = next((e for e in lib.get(k, []) if e.get("uid") == c["uid"]), {})
+    keep["uses"] = int(old.get("uses", 0)) + 1
+    lib[k] = sorted([keep] + entries, key=lambda e: -e.get("uses", 0))[:5]
+    LIBRARY.parent.mkdir(parents=True, exist_ok=True)
+    LIBRARY.write_text(json.dumps(lib, indent=1, ensure_ascii=False), encoding="utf-8")
 
 
 PHOTO_WORDS = {"single", "macro", "close", "closeup", "close-up", "up", "photo", "photograph", "profile", "view",
@@ -159,13 +244,14 @@ PHOTO_WORDS = {"single", "macro", "close", "closeup", "close-up", "up", "photo",
 def _queries(it: dict) -> list[str]:
     """Short searches work best on Sketchfab: the item's model_search word(s), then 2 and 1 key words."""
     out = []
-    if str(it.get("model_search", "")).strip():
-        out.append(str(it["model_search"]).strip())
+    for q in [it.get("model_search", ""), *it.get("model_alts", [])]:
+        if str(q).strip() and str(q).strip().lower() not in [o.lower() for o in out]:
+            out.append(str(q).strip())
     words = [w for w in re.findall(r"[a-zA-Z0-9-]+", it.get("search", "")) if w.lower() not in PHOTO_WORDS]
     for q in (" ".join(words[-2:]) if len(words) >= 2 else "", words[-1] if words else ""):
         if q and q.lower() not in [o.lower() for o in out]:
             out.append(q)
-    return out[:3]
+    return out[:4]
 
 
 def _grid(cands: list[dict], dest: Path) -> Path | None:
@@ -199,6 +285,9 @@ def _grid(cands: list[dict], dest: Path) -> Path | None:
             sheet.paste(t, (x, y))
         d.rectangle((x, y, x + 40, y + 36), fill=(255, 214, 64))
         d.text((x + 10, y + 2), str(k + 1), font=font, fill=(0, 0, 0))
+        if cands[k].get("used_before"):
+            d.rectangle((x + 44, y, x + 70, y + 36), fill=(80, 200, 120))
+            d.text((x + 48, y + 2), "*", font=font, fill=(0, 0, 0))
     dest.parent.mkdir(parents=True, exist_ok=True)
     sheet.save(dest, "JPEG", quality=85)
     return dest
@@ -226,9 +315,14 @@ def pick(items: list[dict], cands: dict, grids: dict) -> dict:
         ref = next((c["path"] for c in it.get("images", []) if c.get("path")), None)
         if ref:
             images.append(ref)
-        names = "; ".join(f"{k + 1}: {c['name'][:60]} ({c['faces'] // 1000}k faces)" for k, c in enumerate(cands[key]))
+        names = "; ".join(f"{k + 1}: {c['name'][:60]} ({c['faces'] // 1000}k faces, {c.get('likes', 0)} likes"
+                          + (", has a skeleton" if c.get("rigged") else "")
+                          + (", worked well in an earlier video" if c.get("used_before") else "") + ")"
+                          for k, c in enumerate(cands[key]))
         lines.append(f"- {key} = \"{it['search']}\" ({it.get('look_for', '')}). Grid: {Path(grids[key]).name}"
-                     + (f", reference photo: {Path(ref).name}" if ref else "") + f". Candidates: {names}")
+                     + (f", reference photo: {Path(ref).name}" if ref else "")
+                     + (" — it must move its body in the story: prefer one with a skeleton" if it.get("moves_body") else "")
+                     + f". Candidates: {names}")
     if not lines:
         return {}
     prompt = ("For each object, open its candidate grid (numbered tiles) and its reference photo, then pick.\n"
@@ -419,12 +513,14 @@ def find(refs: list[dict], workdir: Path) -> dict:
             log("No SKETCHFAB_TOKEN → skipping Sketchfab models (add the secret to use real downloaded models)")
         else:
             for it in items:
-                cs, used = [], ""
-                for q in _queries(it):
-                    cs, used = search(q, int(M.get("candidates", 6))), q
-                    if cs:
-                        break
-                log(f"Sketchfab: {len(cs)} free no-credit candidate(s) for {it['key']} ('{used}')")
+                qs = _queries(it)
+                n_c = int(M.get("candidates", 9))
+                lib = library_get(it)
+                cs = lib + [c for c in search(qs, n_c, it.get("category", ""), it.get("moves_body", False))
+                            if c["uid"] not in {x["uid"] for x in lib}]
+                cs = cs[:n_c]
+                log(f"Sketchfab: {len(cs)} free no-credit candidate(s) for {it['key']} ({', '.join(qs)}"
+                    + (f"; {len(lib)} from earlier videos" if lib else "") + ")")
                 if cs:
                     cands[it["key"]] = cs
                     g = _grid(cs, workdir / "models" / f"{it['key']}_candidates.jpg")
@@ -448,7 +544,9 @@ def find(refs: list[dict], workdir: Path) -> dict:
                 c = cands[it["key"]][k - 1]
                 path = download(c)
                 if path:
+                    library_add(it, c)
                     ready[it["key"]] = {"path": str(path), "size_m": p.get("size_m"), "parts": _parts(path),
+                                        "rigged": c.get("rigged", False), "animations": c.get("animations", 0),
                                         "source": "sketchfab", "name": c["name"], "author": c["author"],
                                         "license": {"cc0": "CC0", "free-st": "Sketchfab Free Standard"}.get(c["license"], c["license"]),
                                         "url": c["url"]}

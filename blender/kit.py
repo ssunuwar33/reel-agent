@@ -687,6 +687,8 @@ def model(name, loc=(0, 0, 0), rot=(0, 0, 0), size=1.0):
     new = [o for o in bpy.data.objects if o not in before and o.parent is None]
     if not new:
         return None
+    _simplify([o for o in bpy.data.objects if o not in before and o.type == "MESH"],
+              int(ASSETS.get("model_faces", 150000)))
     g = group(name, *new)
     bpy.context.view_layer.update()
     lo, hi = _bounds([o for o in bpy.data.objects if o not in before])
@@ -697,6 +699,25 @@ def model(name, loc=(0, 0, 0), rot=(0, 0, 0), size=1.0):
     g.location = loc
     g.rotation_euler = Euler([math.radians(a) for a in rot])
     return g
+
+
+def _simplify(meshes, target):
+    """Very detailed downloaded models are simplified to about `target` faces: on a phone screen they look the
+    same, and they render much faster. Small parts keep their detail (only meshes above the average shrink)."""
+    total = sum(len(o.data.polygons) for o in meshes)
+    if total <= target or not meshes:
+        return total
+    ratio = max(0.05, target / total)
+    seen = set()
+    for o in meshes:
+        n = len(o.data.polygons)
+        if n < 500 or o.data.name in seen:                  # tiny parts (bolts, logos) stay as they are
+            continue
+        seen.add(o.data.name)
+        mod = o.modifiers.new("simplify", "DECIMATE")
+        mod.ratio = ratio
+        mod.use_collapse_triangulate = True
+    return total
 
 
 def part(handle, name):

@@ -474,6 +474,7 @@ def _blender_pass(script, scenes, lengths, files, workdir, seed, cuts=None) -> l
     assets = bs.fetch_assets(plan.get("assets") or {})
     assets["photos"] = photos
     assets.setdefault("models", {}).update({k: m["path"] for k, m in ready.items()})
+    assets["model_faces"] = int(CFG.get("models3d", {}).get("model_faces", 150000))
     cuts = cuts or [[] for _ in range(n)]
     A = lambda i: {**assets, "cuts": cuts[i]}   # noqa: E731  (each scene gets its own camera cut times)
 
