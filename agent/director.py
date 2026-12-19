@@ -32,7 +32,8 @@ Shapes (all return the object; loc = centre; rot = degrees; m = material)
         arc<360 → CUTAWAY (slice removed, facing the camera side -Y)
   cone(r, h, loc, rot, m)   sphere(r, loc, m, scale=(1,1,1), half=False)   torus(R, r, loc, rot, m, scale)
   plane(size=(x,y), loc, rot, m)   tube(points, radius, m)  (pipes, cables, rails)   arrow(start, end, color)
-  text(body, size, loc, m)   (3D label that turns to face the camera; keep to 1-3 words)
+  text(body, size, loc, m)   3D text: ONLY for words that physically exist in the world (a sign, a number
+        painted on a road). Explanation labels and numbers go in the scene's "labels" list instead (see LABELS).
   model(key, loc, rot, size)  a READY-MADE model by key: the real downloaded / Sculta-built ones listed under
         "READY MODELS", or a Poly Haven model you requested in assets.models. size = its real largest side in
         metres; it stands on the ground at loc. Returns ONE handle (move/spin/drop/pop_in it), or None if it
@@ -54,7 +55,7 @@ Storytelling (use these to ACT OUT what the line says)
         the star or close to camera; prefer a ready model or no person at all)
   screen(text_, loc, size=(1.6,0.9), rot=0, color, text_color)   glowing monitor/phone/display with short text
   signal(start, end, t0, dur, color, size=0.2, arc=0)   a glowing pulse travelling A→B (radio, message, data, a throw)
-  counter(start, end, t0, t1, loc, size, decimals=0, prefix="", suffix="")   a number counting up/down on screen
+  counter(...)   don't use: numbers that count go in the scene's "labels" list with "count" (crisp, flat)
   show(obj, t) / hide(obj, t)   make something appear / disappear at time t (before → after)
   follow(obj, points, t0, t1)   move along a path (car, plane, ball, person walking)
 Motion
@@ -70,7 +71,7 @@ Camera (call exactly once, LAST)
         If the subject TRAVELS (drives off, rolls away, flies), the camera follows it automatically.
         move: orbit|push_orbit|dolly_in|dolly_out|pan_left|pan_right|crane_up|crane_down|static
         height 0 = eye level … 1 = overhead. angle -90 = from the front (-Y). subject=[objs] frames just those.
-        "auto" framing keeps the subject inside the phone's SAFE ZONE (10-90% width, 22-80% height from the top).
+        "auto" framing keeps the subject inside the phone's SAFE ZONE (10-90% width, 30-80% height from the top; the label strip sits above).
   close_up(obj_or_list)   what the automatic close-up angle shows. Scenes longer than ~2.5 s are cut into 2-3
         camera angles automatically (wide → close-up → wide from the other side; see "cuts" per scene):
         pick the detail that matters for the line (the part that moves, the nozzle, the gear) — call it
@@ -97,7 +98,7 @@ STORYBOARD FIRST
   block slides past the edge and the stack tips and falls".
 - Then build exactly that. Every scene needs at least one ACTION that matches the line's verb (move,
   travel, fall, open, spin, send, grow, cool, light up, appear/disappear). Show what people do through the
-  object (the bike gets pushed in from off-frame and rolls) rather than a blocky person; signal() for any message/communication, counter() for every number the line says,
+  object (the bike gets pushed in from off-frame and rolls) rather than a blocky person; signal() for any message/communication, a "count" label for every number the line says,
   show()/hide() for before → after, follow() for journeys, physics() for falling/tipping, flow() for
   air/water/heat, arc= cutaways to see inside.
 - The first scene shows the hook (the problem / the obvious way failing) AS DRAMATIC MOTION FROM THE VERY
@@ -145,16 +146,28 @@ RULES
   Two things moving in opposite directions → both visibly spin/move opposite ways.
 - NO PEOPLE BUILT FROM SHAPES: blocky people look cheap. If there's no ready model of a person, show the
   object alone (a bike rolling by itself, pushed in from off-frame); person() only tiny, far away.
-- LABELS: one idea per label, never two labels on top of each other; a number and its unit are one label
-  (counter(...) then a separate small "m/s" label beside it, not overlapping). Keep them clear of the title.
+- LABELS are NOT built in Blender. Each scene has a "labels" list that is drawn flat and sharp on top of
+  the video, in a fixed strip just under the title (22-30% from the top), one at a time:
+  {{"text": "Front wheel turns", "at": 1.4, "until": 3.2}}  or  {{"count": [5, 8], "suffix": " m/s", "at": 2.0,
+  "until": 3.5}}  (times in that scene's own seconds, taken from "beats": a label appears ON its word, never
+  before). 1-3 plain words the voice is saying, no jargon, no numbers the voice doesn't say, at most 2 per
+  scene, often none. Keep the subject below that strip (the camera does this for you).
+- BIG, CLOSE, OBVIOUS: the object doing the action fills about half the screen. Film the key motion from the
+  angle where it is obvious: a lean or tip side-to-side from the FRONT or BEHIND, a steering wheel/handlebar
+  turn from ABOVE (top-down), a fall from the side, inside parts with a cutaway. Make the key motion slow and
+  a little exaggerated (at least 1.2 s, bigger than real) so nobody can miss it. Give context: a close-up of a
+  part still shows enough of the whole object to know what it is.
+- EVERYDAY COMPARISON: when the line compares to something everyday (a broom balanced on a hand, a ball on a
+  slope), SHOW that thing doing it, simply and clearly, then the real object doing the same.
+- VARIETY: never two scenes in a row with the same set-up and angle; mix wide, close, top-down, front, cutaway.
 - READY MODELS beat shapes: whenever a scene shows a real object that has a ready model, use model(...)
   for it (at its real size, standing on the ground, front turned toward the camera; check rot in the
   preview) and animate it: drive it, drop it, spin it, cut it open with labels, use part() for wheels,
   lids, blades. Keep shapes for arrows, flows, labels, cutaways and abstract ideas.
 - SAFE ZONE: phones cover the edges with buttons and text. Keep every key object, action and label inside
-  10-90% of the width and 22-80% of the height (from the top); the title card sits just above that and the
+  10-90% of the width and 30-80% of the height (from the top); the title and label strip sit above that and the
   captions in the lower part. camera(distance="auto") does this for you; with a fixed distance it's on you.
-  Put text() labels just above the subject, never near the top edge or the sides. Make flows big enough to see
+  Make flows big enough to see
   (size ~1% of the subject's width). One clear
   subject per scene; vary camera moves and angles between scenes. Keep the same look (sky, materials,
   colours) across scenes of one video so it feels like one world.
@@ -174,8 +187,9 @@ RULES
 OUTPUT JSON ONLY:
 {{"assets": {{"hdri": "...", "textures": {{}}, "models": {{}}}},
  "shared": "python defining helper functions used by several scenes (may be empty)",
- "scenes": [{{"shot": "one-sentence storyboard", "code": "python for scene 1"}}, ...]}}
-   (exactly one entry per scene, same order)"""
+ "scenes": [{{"shot": "one-sentence storyboard", "code": "python for scene 1",
+             "labels": [{{"text": "Front wheel turns", "at": 1.4, "until": 3.2}}]}}, ...]}}
+   (exactly one entry per scene, same order; "labels" may be [])"""
 
 
 def _ref_text(refs: list[dict] | None, shown: list[str]) -> str:
@@ -269,7 +283,7 @@ def review(plan_: dict, scenes: list[dict], previews: dict[int, str], refs: list
     items = []
     for i, sc in enumerate(scenes):
         items.append({"scene": i + 1, "line": sc.get("text", ""), "beats": sc.get("_beats", ""),
-                      "shot": plan_["scenes"][i].get("shot", ""),
+                      "shot": plan_["scenes"][i].get("shot", ""), "labels": plan_["scenes"][i].get("labels", []),
                       "test_frame": Path(previews[i]).name if i in previews else "(no preview)",
                       "too_slow": f"estimated {slow[i]:.0f}s to render: make it at least 2x lighter" if i in slow else ""})
     prompt = f"""{KIT_MANUAL}
@@ -281,7 +295,9 @@ Look at every test frame (small, low quality is expected) and the reference phot
 2a. ACTING: for every verb in the line (leans, steers, falls, spins, opens, cancels…) is that object
    VISIBLY doing it across the strip (start | middle | end)? A still object with an arrow does not count:
    rewrite the scene so the object moves, timed on its word in "beats" (labels and counters too: never
-   before their word). No people built from shapes; no labels on top of each other.
+   before their word). No people built from shapes. Is the object doing it big, and filmed from the angle
+   where the motion is obvious (lean from front/behind, steering from above)? If not, fix the camera.
+   Labels: 1-3 plain words, on their word, the voice says them; fix "at"/"until" or the text if not.
 2b. MOTION: each test image is a STRIP of three stills (start | middle | end). The subject must be in frame
    in ALL three. If a frame is empty, or the subject drives/rolls/flies out of the frame, fix it: give the
    camera subject=[that object] (the camera then follows a travelling subject automatically) or keep the
@@ -289,7 +305,7 @@ Look at every test frame (small, low quality is expected) and the reference phot
 3. READY MODELS: does each model(...) look right: the real thing at a believable size next to the rest,
    standing on the ground (not floating, not sunk), facing a sensible way? Fix loc/rot/size if not.
    If a scene builds a real object from shapes although a ready model exists, switch it to model(...).
-3b. SAFE ZONE: is everything important inside 10-90% of the width and 22-80% of the height (from the top)?
+3b. SAFE ZONE: is everything important inside 10-90% of the width and 30-80% of the height (from the top)?
    Nothing key at the very top, bottom or sides (the app's buttons cover those).
 4. Scene 1 only: is it already dramatic motion in its first frame (snapping, collapsing, bursting, tipping)?
    If it starts calm, empty or with things popping in from nothing, rewrite it to start mid-action.
@@ -310,7 +326,8 @@ SCENE CODE:
 
 OUTPUT JSON ONLY: {{"notes": "one line per scene: what is wrong or ok",
  "shared": "corrected shared code, or empty string if unchanged",
- "scenes": [{{"scene": n, "code": "full corrected code for that scene"}}]}}"""
+ "scenes": [{{"scene": n, "code": "full corrected code for that scene",
+             "labels": [optional corrected labels list, same format]}}]}}"""
     set_step("director-review")
     out = ask_json(REVIEW_SYSTEM, prompt, max_tokens=24000, images=shown)
     if out.get("notes"):
@@ -323,6 +340,8 @@ OUTPUT JSON ONLY: {{"notes": "one line per scene: what is wrong or ok",
     for x in out.get("scenes") or []:
         try:
             i = int(x["scene"]) - 1
+            if 0 <= i < len(new["scenes"]) and isinstance(x.get("labels"), list):
+                new["scenes"][i]["labels"] = x["labels"]
             if 0 <= i < len(new["scenes"]) and isinstance(x.get("code"), str) and x["code"].strip():
                 new["scenes"][i]["code"] = x["code"]
                 changed.append(i)

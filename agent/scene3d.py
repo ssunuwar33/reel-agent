@@ -623,4 +623,50 @@ def build_visual_track(scenes: list[dict], durations: list[float], clips: list, 
         t += d
         boundaries.append(round(t, 3))
     (workdir / "scenes3d.json").write_text(json.dumps(specs, indent=1), encoding="utf-8")
+    write_labels(workdir, durations, lengths, blender_done, T)
     return visual, boundaries
+
+
+def write_labels(workdir, durations: list[float], lengths: list[float], done: list[bool], T: float) -> list[dict]:
+    """The director's labels (scene time) → one list on the reel's timeline, drawn flat on top by the editor."""
+    out = workdir / "labels.json"
+    out.unlink(missing_ok=True)
+    try:
+        plan = json.loads((workdir / "blender_scenes.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    labels, start = [], 0.0
+    for i, (sc, d) in enumerate(zip(plan.get("scenes") or [], durations)):
+        clip0 = start - (T / 2 if i else 0.0)                 # where this scene's clip starts in the reel
+        for lb in (sc.get("labels") or [])[:2] if i < len(done) and done[i] else []:
+            if not isinstance(lb, dict):
+                continue
+            try:
+                at = max(0.0, float(lb.get("at", 0)))
+                until = min(lengths[i], float(lb.get("until", at + 1.5)))
+            except (TypeError, ValueError):
+                continue
+            text = str(lb.get("text") or "").strip()[:40]
+            count = lb.get("count")
+            if isinstance(count, (list, tuple)) and len(count) == 2:
+                try:
+                    count = [float(count[0]), float(count[1])]
+                except (TypeError, ValueError):
+                    count = None
+            else:
+                count = None
+            if until - at < 0.4 or not (text or count):
+                continue
+            labels.append({"text": text, "count": count, "prefix": str(lb.get("prefix") or "")[:12],
+                           "suffix": str(lb.get("suffix") or "")[:16],
+                           "start": round(clip0 + at, 3), "end": round(clip0 + until, 3)})
+        start += d
+    labels.sort(key=lambda x: x["start"])
+    for a, b in zip(labels, labels[1:]):                       # one at a time: the newer one replaces the older
+        a["end"] = min(a["end"], b["start"])
+    labels = [x for x in labels if x["end"] - x["start"] >= 0.35]
+    if labels:
+        out.write_text(json.dumps(labels, indent=1), encoding="utf-8")
+        log(f"Labels: {len(labels)} on-screen label(s): " + ", ".join(
+            (x["text"] or f"{x['count'][0]:g}→{x['count'][1]:g}{x['suffix']}") for x in labels)[:300])
+    return labels

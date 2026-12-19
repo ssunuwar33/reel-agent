@@ -1179,7 +1179,7 @@ def _measure_frame(sc, objs):
 # the width, 15%-80% of the height from the top. The title card sits in the top ~7% of that box, so 3D
 # subjects start just below it (22% from the top).
 SAFE_X = (0.10, 0.90)
-SAFE_Y = (0.20, 0.78)      # measured from the bottom (Blender's camera view counts up from the bottom)
+SAFE_Y = (0.20, 0.70)      # measured from the bottom (Blender's camera view counts up from the bottom)
 
 
 def _scene_objs(sc):

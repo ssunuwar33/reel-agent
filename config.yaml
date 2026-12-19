@@ -32,7 +32,8 @@ ai:
 
 script:
   target_words: [80, 110]          # about 30-40 seconds of voice (calm step-by-step style)
-  min_review_score: 7.5            # pass mark (weighted: hook 35%, retention 25%, clarity 15%, accuracy 15%, post text 10%)
+  min_review_score: 7.5            # pass mark (weighted: hook 30%, retention 20%, clarity 25%, accuracy 15%, post text 10%)
+  min_clarity: 8                   # "easy to understand" must score at least this, whatever the total
   max_review_rounds: 2             # improvement rounds (best version is kept)
   fallback_min_score: 6            # if nothing reaches the pass mark, still post the best safe, fact-checked version scoring at least this
 
