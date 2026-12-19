@@ -2207,5 +2207,67 @@
         }
       }
     }
+  },
+  {
+    "date": "2026-12-19",
+    "slot": "gulf",
+    "slot_key": "gulf@2026-12-19T17:00Z",
+    "release_tag": "20261219-1700-gulf",
+    "topic": "How a helicopter flies on Mars (SkyFall)",
+    "title": "Flying A Helicopter On Mars",
+    "status": "posted",
+    "posted": {
+      "youtube": "https://youtube.com/shorts/CdRue3kpLd0",
+      "facebook": "https://www.facebook.com/reel/1187318930828706",
+      "instagram": "https://www.instagram.com/reel/DhIrJ7ihuFL/"
+    },
+    "ai_tokens": {
+      "in": 121736,
+      "out": 31930,
+      "cache_read": 29450,
+      "calls": 10,
+      "searches": 0,
+      "api_usd": 0.7151,
+      "steps": {
+        "research": {
+          "in": 18726,
+          "out": 2168,
+          "calls": 1
+        },
+        "writing": {
+          "in": 6951,
+          "out": 4945,
+          "calls": 1
+        },
+        "review": {
+          "in": 20991,
+          "out": 3940,
+          "calls": 3
+        },
+        "rewrite": {
+          "in": 22906,
+          "out": 8892,
+          "calls": 2
+        },
+        "references": {
+          "in": 1156,
+          "out": 740,
+          "calls": 1
+        },
+        "director": {
+          "in": 27636,
+          "out": 6269,
+          "calls": 1
+        },
+        "director-review": {
+          "in": 23370,
+          "out": 4976,
+          "calls": 1
+        }
+      }
+    },
+    "youtube_id": "CdRue3kpLd0",
+    "facebook_id": "1187318930828706",
+    "posted_utc": "2026-12-19T15:42Z"
   }
 ]
