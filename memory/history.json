@@ -2091,5 +2091,66 @@
     "youtube_id": "zgc-zCGroqg",
     "facebook_id": "1123240097430242",
     "posted_utc": "2026-12-19T01:01Z"
+  },
+  {
+    "date": "2026-12-19",
+    "slot": "south_asia",
+    "slot_key": "south_asia@2026-12-19T14:00Z",
+    "release_tag": "20261219-1400-south_asia",
+    "topic": "Solargraphy: a soda-can camera that records the Sun's path for months",
+    "title": "A Can That Records The Sun",
+    "status": "partly_posted",
+    "posted": {
+      "youtube": "https://youtube.com/shorts/mKWdw7zYIZI",
+      "facebook": "https://www.facebook.com/reel/943804378726341"
+    },
+    "ai_tokens": {
+      "in": 127566,
+      "out": 37741,
+      "cache_read": 32922,
+      "calls": 10,
+      "searches": 0,
+      "api_usd": 0.7606,
+      "steps": {
+        "research": {
+          "in": 20260,
+          "out": 2172,
+          "calls": 1
+        },
+        "writing": {
+          "in": 6821,
+          "out": 4608,
+          "calls": 1
+        },
+        "review": {
+          "in": 20064,
+          "out": 3783,
+          "calls": 3
+        },
+        "rewrite": {
+          "in": 24203,
+          "out": 10222,
+          "calls": 2
+        },
+        "references": {
+          "in": 1159,
+          "out": 768,
+          "calls": 1
+        },
+        "director": {
+          "in": 29748,
+          "out": 13662,
+          "calls": 1
+        },
+        "director-review": {
+          "in": 25311,
+          "out": 2526,
+          "calls": 1
+        }
+      }
+    },
+    "youtube_id": "mKWdw7zYIZI",
+    "facebook_id": "943804378726341",
+    "posted_utc": "2026-12-19T14:01Z"
   }
 ]
