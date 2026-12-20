@@ -30,7 +30,7 @@
         "body & brain",
         "weird nature"
       ],
-      "time_utc": "19:00"
+      "time_utc": "18:00"
     },
     "usa": {
       "days": "daily",
@@ -45,8 +45,8 @@
         "engineering",
         "weird nature"
       ],
-      "time_utc": "01:00"
+      "time_utc": "00:00"
     }
   },
-  "why": "Owner's choice (20 Dec): UK and US only, 2 reels a day: UK 19:00 UK time and US 01:00 UK time (8 pm New York). Each reel is made in its own Claude usage window. The themes lean on what did best so far (practical everyday tricks); space and news-event topics did worst. Times are pinned so the two reels never share a usage window."
+  "why": "Owner's choice (20 Dec): UK and US only, 2 reels a day: UK at 18:00 UTC (6 pm UK) and US at 00:00 UTC (7 pm New York, 4 pm Los Angeles), an hour before the evening peak. Each reel is made in its own Claude usage window; times are pinned so they never share one. Themes lean on what did best so far (practical everyday tricks); space and news-event topics did worst."
 }
