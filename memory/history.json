@@ -2614,5 +2614,71 @@
         }
       }
     }
+  },
+  {
+    "date": "2026-12-20",
+    "slot": "south_asia",
+    "slot_key": "south_asia@2026-12-20T14:00Z",
+    "release_tag": "20261220-1400-south_asia",
+    "topic": "Raw or boiled? The egg spin trick",
+    "title": "Raw or Boiled Egg?",
+    "status": "partly_posted",
+    "posted": {
+      "youtube": "https://youtube.com/shorts/LPo5U3ZsN9Q",
+      "facebook": "https://www.facebook.com/reel/1068210792966903"
+    },
+    "ai_tokens": {
+      "in": 163555,
+      "out": 57755,
+      "cache_read": 42127,
+      "calls": 11,
+      "searches": 0,
+      "api_usd": 1.5978,
+      "steps": {
+        "research": {
+          "in": 21835,
+          "out": 2315,
+          "calls": 1
+        },
+        "writing": {
+          "in": 7256,
+          "out": 4780,
+          "calls": 1
+        },
+        "review": {
+          "in": 22168,
+          "out": 3578,
+          "calls": 3
+        },
+        "rewrite": {
+          "in": 25221,
+          "out": 11087,
+          "calls": 2
+        },
+        "references": {
+          "in": 1749,
+          "out": 866,
+          "calls": 1
+        },
+        "models": {
+          "in": 15141,
+          "out": 1091,
+          "calls": 1
+        },
+        "director": {
+          "in": 32385,
+          "out": 25473,
+          "calls": 1
+        },
+        "director-review": {
+          "in": 37800,
+          "out": 8565,
+          "calls": 1
+        }
+      }
+    },
+    "youtube_id": "LPo5U3ZsN9Q",
+    "facebook_id": "1068210792966903",
+    "posted_utc": "2026-12-20T14:01Z"
   }
 ]
