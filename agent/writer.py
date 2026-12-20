@@ -65,7 +65,9 @@ RUBRIC = """SCORING RUBRIC: score each criterion 1-10 using these anchors.
   1-6 = contains a wrong or invented claim/number (also list it in fact_errors).
 - post_text (titles, descriptions, captions, hashtags): 9-10 = honest, click-worthy, searchable,
   right hashtag counts (YouTube 8-10, Facebook 3), a 3-5 sentence YouTube description with search
-  keywords and no sources. 7-8 = good. 5-6 = bland or too thin. 1-4 = misleading or broken.
+  keywords and no sources, and TITLES THAT SAY CLEARLY WHAT THE VIEWER GETS ("Put Salt On Ice And Watch
+  This 🧊", "Why Onions Make You Cry 🧅"). 7-8 = good. 5-6 = bland, too thin, OR a vague title a stranger
+  wouldn't understand ("Confusing The Wind", "Air Down To Float"). 1-4 = misleading or broken.
 
 FACT ERRORS = only claims that are WRONG, or specific numbers/records/quotes that are neither in
 the research nor well-established common knowledge. Style notes, missing nuance, or wording you
@@ -196,6 +198,10 @@ def _rules() -> str:
 
 POST TEXT RULES (titles, descriptions, captions, hashtags):
 - Must match the video honestly. Curiosity yes, false clickbait no.
+- Every title (on-screen title, YouTube, Facebook) must tell a stranger what they will get or learn, in
+  plain words: "Put Salt On Ice And Watch This", "Open Any Stuck Jar In 5 Seconds", "Why Onions Make You
+  Cry". Never vague or poetic ("Confusing The Wind", "The Wall Around Our Sun"). Use the research's
+  "title_idea" as a starting point.
 - Use words people actually search for. Hashtags must be relevant, no generic spam
   like #fyp #viral #explore.
 - YouTube: 8-10 hashtags and a 3-5 sentence description (no sources). Facebook: exactly 3 hashtags and a one-sentence description. Instagram: max 5 hashtags.

@@ -26,14 +26,19 @@ UPCOMING LOCAL MOMENTS:
 STRATEGY LEARNINGS: {'; '.join(region.get('learnings', [])) or '(none yet)'}
 NEVER TOUCH: {'; '.join(region.get('avoid_topics', []))}
 
-Focus your trend research on what people in THESE countries are searching, watching and
-talking about right now (local news sites, local Reddit/X, YouTube trending in those countries,
-Google Trends for those countries). The topic must make sense to an English-speaking viewer there.
+Look at what people in THESE countries are watching and talking about right now (YouTube and
+Shorts trending there, Reddit, everyday seasonal life). The topic must work for ANY English-speaking
+viewer scrolling Shorts, not only locals.
 """
 
 
 def find_topic(region: dict | None = None, exclude: list[str] | None = None) -> dict:
     hint = os.environ.get("TOPIC_HINT", "").strip()[:200]
+    try:
+        from .performance import summary
+        performance_txt = summary() if not hint else ""
+    except Exception:
+        performance_txt = ""
     past = memory.recent_topics() + (exclude or [])
     past_txt = "\n".join(f"- {t}" for t in past) or "(none yet)"
     prompt = f"""Today is {date.today():%A %d %B %Y}.
@@ -41,21 +46,21 @@ def find_topic(region: dict | None = None, exclude: list[str] | None = None) -> 
 CHANNEL NICHE:
 {CFG['niche']}
 {_region_block(region)}
+{performance_txt}
+WHAT MAKES PEOPLE STOP SCROLLING (from our own results: practical everyday tricks did best; space, news
+events and abstract topics did worst):
+- Use PROVEN SHORTS FORMATS, not news: a trick that really works ("Open any stuck jar in 5 seconds"),
+  "you've been doing X wrong", "what happens if…", an everyday mystery ("Why do onions make you cry?"),
+  how an everyday thing is made or works. Things from the viewer's OWN life that surprise them or that
+  they can use or try at home. Only safe, legal things; no medical or money advice.
+- News, holidays and sky events are at most a HOOK into such a topic, never the topic itself.
 YOUR JOB:
-1. Search the web deeply for what is trending RIGHT NOW (last 7 days) across TikTok,
-   Instagram Reels, YouTube Shorts, X/Twitter, Reddit (r/todayilearned, r/science,
-   r/interestingasfuck, r/explainlikeimfive), Google Trends and the news.
-2. Collect at least 6 candidate topics that fit the niche. Prefer topics that mix a
-   current trend with a "how does that actually work?" or "wait, that's true?!" angle.
-   ALSO include at least 2 candidates of each of these kinds (they can be evergreen, but tie
-   them to something current or local when you can):
-   - "How X works": the mechanism behind an everyday thing or a thing in the news
-     (how a lock opens, how a plane stays up, how a dam holds water, how UPI payments work).
-   - "How to do X": a clever trick or method shown step by step, where the obvious way fails
-     (how blocks balance past a table's edge, how to open a jar that's stuck, how to cool a
-     drink in 2 minutes). Only safe, legal, easy-to-show things; no medical or money advice.
-3. Score each candidate 1-10 for: curiosity gap, shareability, freshness, visual
-   potential (easy to show as a 3D animation), and fact-checkability.
+1. Look at what is popular right now (YouTube/Shorts trending in the target countries, Reddit
+   r/todayilearned, r/lifehacks, r/interestingasfuck, r/explainlikeimfive, seasonal everyday life).
+2. Come up with EXACTLY 5 candidate topics in the formats above (mix at least 3 different formats).
+   For each give a clear title idea that says what the viewer gets ("Put salt on ice and watch this"),
+   its main real object, and 2-3 key facts with a source URL each.
+3. Pick your favourite as "topic" below, but the 5 candidates are judged again by a separate scorer.
 {('0. THE OWNER CHOSE THE TOPIC FOR THIS RUN: "' + hint + '". Make that the winner (find its best angle and '
    'verify its facts); skip steps 1-4.' + chr(10)) if hint else ''}4. Pick the single best one. It must NOT repeat or closely resemble these past topics:
 {past_txt}
@@ -76,7 +81,10 @@ Return JSON with exactly these keys:
   "audience_question": "the question viewers will have in their head",
   "local_hook": "how this connects to the target region's viewers (places, life, events), or empty",
   "key_facts": [{{"fact": "...", "source": "https://..."}}],
-  "candidates": [{{"topic": "...", "score": 0, "reason": "..."}}]
+  "candidates": [{{"topic": "...", "angle": "one simple idea + everyday comparison", "format": "trick | doing_it_wrong |
+                  what_if | everyday_mystery | how_its_made | how_it_works", "title_idea": "...",
+                  "main_object": "the one real thing the video must show", "why_stop": "why a scroller stops",
+                  "key_facts": [{{"fact": "...", "source": "https://..."}}]}}]
 }}"""
     from .trends import gather
     prompt = prompt.replace("YOUR JOB:", f"""LIVE TREND SIGNALS COLLECTED A FEW MINUTES AGO (news headlines, Wikipedia
@@ -87,5 +95,71 @@ YOUR JOB:""", 1)
     log("Researching trends…")
     set_step("research")
     result = ask_json(SYSTEM, prompt, web_search=True, max_tokens=12000)
+    if not hint:
+        result = contest(result, region, performance_txt)
     log(f"Topic chosen ({result.get('format', 'fact')}): {result['topic']} — {result['angle']}")
     return result
+
+
+SCORER = """You are a ruthless Shorts editor for a UK and US audience. You judge topic ideas only by whether a
+normal person scrolling their phone would stop, watch to the end and share — not by how interesting they
+are to experts."""
+
+
+def _showable(obj: str) -> int:
+    """How many free, no-credit 3D models exist for a candidate's main object (no AI, cached searches)."""
+    try:
+        from . import models3d
+        qs = [obj] + ([obj.split()[-1]] if len(obj.split()) > 1 else [])
+        n = len(models3d.search_nasa(qs, 3)) + len(models3d.search_polyhaven(qs, 3))
+        if models3d._token():
+            n += len(models3d.search(qs, 9))
+        return n
+    except Exception:
+        return -1
+
+
+def contest(result: dict, region: dict | None, performance_txt: str) -> dict:
+    """The "would you stop scrolling?" contest: 5 ideas scored by a separate editor; the winner is made."""
+    cands = [c for c in (result.get("candidates") or []) if isinstance(c, dict) and c.get("topic")][:5]
+    if len(cands) < 2:
+        return result
+    for c in cands:
+        c["models_found"] = _showable(str(c.get("main_object") or c["topic"]))
+    rows = "\n".join(f'{i + 1}. {c["topic"]} | format: {c.get("format", "")} | title: {c.get("title_idea", "")} | '
+                     f'idea: {c.get("angle", "")} | main thing: {c.get("main_object", "")} '
+                     f'(free 3D models found: {c["models_found"] if c["models_found"] >= 0 else "unknown"})'
+                     for i, c in enumerate(cands))
+    prompt = f"""AUDIENCE: {(region or {}).get('audience', 'UK and US viewers, 18-44')}
+{performance_txt}
+
+CANDIDATES:
+{rows}
+
+Score each 1-10 on: stop (would a scroller stop in the first second?), everyday (part of the viewer's own
+life), surprise, useful (can use or try it), visual (easy to SHOW, the main thing has real 3D models: 0
+found = hard to show), simple (one idea a 12-year-old gets), title (says clearly what the viewer gets).
+Then pick the winner (highest total; ties → the one most like what did well before).
+OUTPUT JSON ONLY: {{"scores": [{{"n": 1, "stop": 0, "everyday": 0, "surprise": 0, "useful": 0, "visual": 0,
+"simple": 0, "title": 0, "total": 0}}], "winner": 1, "why": "one sentence"}}"""
+    try:
+        from .llm import set_step as _step
+        _step("topic-contest")
+        out = ask_json(SCORER, prompt, max_tokens=1500)
+        w = int(out.get("winner") or 1) - 1
+        if not 0 <= w < len(cands):
+            return result
+    except Exception as e:
+        log(f"Topic contest skipped ({str(e)[:150]})")
+        return result
+    totals = {int(s.get("n", 0)): s.get("total") for s in out.get("scores") or [] if isinstance(s, dict)}
+    log("Topic contest: " + "; ".join(f'{c["topic"][:40]} {totals.get(i + 1, "?")}' for i, c in enumerate(cands))
+        + f' → winner: {cands[w]["topic"][:60]} ({str(out.get("why", ""))[:150]})')
+    c = cands[w]
+    win = dict(result)
+    win.update({"topic": c["topic"], "angle": c.get("angle") or result.get("angle", ""),
+                "format": c.get("format") or result.get("format", ""), "title_idea": c.get("title_idea", ""),
+                "main_object": c.get("main_object", ""),
+                "key_facts": c.get("key_facts") or (result.get("key_facts") if c["topic"] == result.get("topic") else []),
+                "contest": {"scores": out.get("scores"), "why": out.get("why")}})
+    return win

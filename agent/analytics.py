@@ -102,7 +102,8 @@ def youtube(days: int = 28) -> dict:
             log(f"YouTube stats unavailable: {e}")
         safe("retention_first_seconds", lambda: retention(yta, posts[-25:], durations, q))
         for h in posts[-50:]:
-            row = {"slot": h.get("slot"), "topic": h.get("topic"), "posted_utc": h.get("posted_utc"),
+            row = {"slot": h.get("slot"), "topic": h.get("topic"), "format": h.get("format"),
+                   "posted_utc": h.get("posted_utc"),
                    "stats": stats.get(h["youtube_id"], {})}
             try:
                 row["top_countries"] = _rows(yta.reports().query(

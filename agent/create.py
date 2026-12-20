@@ -232,6 +232,7 @@ def make_reel(demo: bool = False, tag: str = "local", region: dict | None = None
         "region": region["id"] if region else None,
         "topic": topic["topic"],
         "angle": topic.get("angle"),
+        "format": topic.get("format"),
         "why_now": topic.get("why_now"),
         "title": script["title"],
         "youtube_title": script["youtube_title"],

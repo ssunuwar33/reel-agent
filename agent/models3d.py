@@ -216,14 +216,18 @@ def _score(hay: str, queries: list[str]) -> float:
     return best
 
 
+_ph_down = {"off": False}
+
+
 def search_polyhaven(queries: list[str], n: int = 2) -> list[dict]:
     """Photoreal CC0 models from Poly Haven (everyday objects, furniture, tools, plants, rocks)."""
-    if "polyhaven" not in M.get("sources", []):
+    if "polyhaven" not in M.get("sources", []) or _ph_down["off"]:
         return []
     try:
         from .blender_scene import _assets
         assets = _assets("models")
     except Exception as e:
+        _ph_down["off"] = True
         log(f"Poly Haven model list unavailable ({str(e)[:100]})")
         return []
     found = []
