@@ -560,7 +560,7 @@ def _blender_pass(script, scenes, lengths, files, workdir, seed, cuts=None) -> l
     for i, sc_ in enumerate(plan.get("scenes") or []):
         if sc_.get("shot"):
             log(f"Shot {i + 1}: {str(sc_['shot'])[:160]}")
-    assets = bs.fetch_assets(plan.get("assets") or {})
+    assets = bs.fetch_assets(bs.auto_wanted(plan, plan.get("assets") or {}))
     assets["photos"] = photos
     assets.setdefault("models", {}).update({k: m["path"] for k, m in ready.items()})
     assets["model_faces"] = int(CFG.get("models3d", {}).get("model_faces", 150000))

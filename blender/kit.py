@@ -14,6 +14,7 @@ Everything is in metres, Z is up, times are in SECONDS. The runner calls kit.ini
 script and kit.finish() + kit.render_frames(...) after it.
 """
 import math
+import sys
 import random
 
 import bpy
@@ -108,7 +109,19 @@ PRESETS = {
     "paper": dict(color="#f5f1e8", rough=0.9), "skin": dict(color="#d9a07a", rough=0.55),
     "white": dict(color="#f2f2f2", rough=0.5), "black": dict(color="#111111", rough=0.5),
     "screen": dict(color="#0d1b2a", rough=0.15, emit="#4cc9f0", emit_strength=1.5),
+    "marble": dict(color="#e6e2da", rough=0.25), "tiles": dict(color="#d9d6cf", rough=0.35),
+    "plaster": dict(color="#d8d2c6", rough=0.9), "leather": dict(color="#5a3825", rough=0.55),
+    "carpet": dict(color="#6b5b4b", rough=1.0), "granite": dict(color="#6d6a66", rough=0.4),
+    "dirt": dict(color="#6b5038", rough=0.95), "mud": dict(color="#4a3a2a", rough=0.7),
+    "gravel": dict(color="#8b8580", rough=0.95), "bark": dict(color="#5b4636", rough=0.95),
+    "cardboard": dict(color="#b48a5a", rough=0.85), "ceramic": dict(color="#f1efe9", rough=0.15),
+    "rust": dict(color="#8a4a2b", rough=0.8, metal=0.3), "painted_metal": dict(color="#4f6d7a", rough=0.4, metal=0.6),
 }
+# presets that get a real photo-scanned surface (Poly Haven, CC0) when one was fetched for this reel
+SURFACES = {"wood", "concrete", "asphalt", "brick", "rock", "sand", "grass", "snow", "fabric", "iron", "steel",
+            "marble", "tiles", "plaster", "leather", "carpet", "granite", "dirt", "mud", "gravel", "bark",
+            "cardboard", "rust", "paper", "aluminium", "painted_metal"}
+NO_DETAIL = {"glass", "water", "ice", "screen", "chrome", "white", "black"}
 _mats = {}
 
 
@@ -150,6 +163,15 @@ def mat(kind="white", color=None, rough=None, metal=None, glass=None, emit=None,
     if base.get("alpha") is not None and float(base["alpha"]) < 1:
         b.inputs["Alpha"].default_value = float(base["alpha"])
     tex = ASSETS.get("textures", {}).get(texture) if texture else None
+    preset = kind if isinstance(kind, str) and kind in PRESETS else None
+    if not tex and preset in SURFACES:
+        auto = ASSETS.get("textures", {}).get(f"_auto_{preset}")
+        if auto:
+            _real_surface(nt, b, auto, color if color is not None else None)
+            _mats[key] = m
+            return m
+    if not tex and preset and preset not in NO_DETAIL and not base.get("glass") and not base.get("emit"):
+        _micro_detail(nt, b, float(base.get("rough", 0.5)))
     if tex:
         coord = nt.nodes.new("ShaderNodeTexCoord")
         mapn = nt.nodes.new("ShaderNodeMapping")
@@ -173,6 +195,72 @@ def mat(kind="white", color=None, rough=None, metal=None, glass=None, emit=None,
             nt.links.new(nm.outputs["Normal"], b.inputs["Normal"])
     _mats[key] = m
     return m
+
+
+def _real_surface(nt, b, tex, tint=None):
+    """A photo-scanned surface wrapped by box projection in real-world size (no UVs needed, no stretching on
+    boxes, cylinders or the ground). tint recolours it (e.g. blue fabric) while keeping its detail."""
+    coord = nt.nodes.new("ShaderNodeTexCoord")
+    mapn = nt.nodes.new("ShaderNodeMapping")
+    s = 1.0 / max(0.05, float(tex.get("size_m") or 2.0))
+    mapn.inputs["Scale"].default_value = (s, s, s)
+    nt.links.new(coord.outputs["Object"], mapn.inputs["Vector"])
+
+    def img(path, colour):
+        n = nt.nodes.new("ShaderNodeTexImage")
+        n.image = bpy.data.images.load(path, check_existing=True)
+        n.projection, n.projection_blend = "BOX", 0.25
+        if not colour:
+            n.image.colorspace_settings.name = "Non-Color"
+        nt.links.new(mapn.outputs["Vector"], n.inputs["Vector"])
+        return n
+    if tex.get("diffuse"):
+        d = img(tex["diffuse"], True)
+        out = d.outputs["Color"]
+        if tint is not None:
+            bw = nt.nodes.new("ShaderNodeRGBToBW")
+            nt.links.new(out, bw.inputs["Color"])
+            mul = nt.nodes.new("ShaderNodeMath")
+            mul.operation, mul.use_clamp = "MULTIPLY", False
+            mul.inputs[1].default_value = 2.0
+            nt.links.new(bw.outputs["Val"], mul.inputs[0])
+            mix = nt.nodes.new("ShaderNodeMix")
+            mix.data_type, mix.blend_type = "RGBA", "MULTIPLY"
+            mix.inputs["Factor"].default_value = 1.0
+            mix.inputs["A"].default_value = (*_rgb(tint), 1)
+            nt.links.new(mul.outputs[0], mix.inputs["B"])
+            out = mix.outputs["Result"]
+        nt.links.new(out, b.inputs["Base Color"])
+    if tex.get("rough"):
+        nt.links.new(img(tex["rough"], False).outputs["Color"], b.inputs["Roughness"])
+    if tex.get("normal"):
+        nm = nt.nodes.new("ShaderNodeNormalMap")
+        nm.inputs["Strength"].default_value = 0.8
+        nt.links.new(img(tex["normal"], False).outputs["Color"], nm.inputs["Color"])
+        nt.links.new(nm.outputs["Normal"], b.inputs["Normal"])
+
+
+def _micro_detail(nt, b, rough):
+    """Real surfaces are never perfectly even: a little roughness variation and fine bumps stop a material
+    looking like smooth plastic (cheap: two noise nodes)."""
+    coord = nt.nodes.new("ShaderNodeTexCoord")
+    n1 = nt.nodes.new("ShaderNodeTexNoise")
+    n1.inputs["Scale"].default_value = 6.0
+    n1.inputs["Detail"].default_value = 4.0
+    nt.links.new(coord.outputs["Object"], n1.inputs["Vector"])
+    rmap = nt.nodes.new("ShaderNodeMapRange")
+    rmap.inputs["To Min"].default_value = max(0.02, rough - 0.12)
+    rmap.inputs["To Max"].default_value = min(1.0, rough + 0.12)
+    nt.links.new(n1.outputs["Fac"], rmap.inputs["Value"])
+    nt.links.new(rmap.outputs["Result"], b.inputs["Roughness"])
+    n2 = nt.nodes.new("ShaderNodeTexNoise")
+    n2.inputs["Scale"].default_value = 140.0
+    nt.links.new(coord.outputs["Object"], n2.inputs["Vector"])
+    bump = nt.nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.06
+    bump.inputs["Distance"].default_value = 0.002
+    nt.links.new(n2.outputs["Fac"], bump.inputs["Height"])
+    nt.links.new(bump.outputs["Normal"], b.inputs["Normal"])
 
 
 def glow(obj, color="#7fd8ff", strength=6, pulse=0.0):
@@ -268,6 +356,19 @@ def sky(kind="day", strength=1.0, sun_angle=None, turn=0.0, hdri=True):
     else:   # studio / indoor: soft neutral backdrop with key, fill and rim lights
         bg.inputs["Color"].default_value = (*_rgb("#7d8590" if kind == "studio" else "#efe6da"), 1)
         bg.inputs["Strength"].default_value = 0.35 * strength
+        studio = ASSETS.get("hdri_studio")
+        if studio:   # the camera sees the plain backdrop; light and reflections come from a real studio photo
+            env = nt.nodes.new("ShaderNodeTexEnvironment")
+            env.image = bpy.data.images.load(studio, check_existing=True)
+            bg2 = nt.nodes.new("ShaderNodeBackground")
+            bg2.inputs["Strength"].default_value = 0.6 * strength
+            nt.links.new(env.outputs["Color"], bg2.inputs["Color"])
+            lp = nt.nodes.new("ShaderNodeLightPath")
+            mix = nt.nodes.new("ShaderNodeMixShader")
+            nt.links.new(lp.outputs["Is Camera Ray"], mix.inputs["Fac"])
+            nt.links.new(bg2.outputs[0], mix.inputs[1])
+            nt.links.new(bg.outputs[0], mix.inputs[2])
+            nt.links.new(mix.outputs[0], out.inputs[0])
         area((4, -5, 6), 900, "#fff4e6", 4)
         area((-6, -3, 3), 300, "#e6f0ff", 4)
         area((0, 6, 5), 500, "#ffffff", 3)
@@ -988,84 +1089,105 @@ def fog(height=1.2, size=60.0, density=0.5, color="#dfe7ef", layers=6):
 
 
 # ── storytelling ─────────────────────────────────────────────────────────────
-def _limb(parent_pos, length, radius, m, name):
-    pivot = bpy.data.objects.new(name, None)
-    bpy.context.scene.collection.objects.link(pivot)
-    pivot.location = parent_pos
-    seg = cyl(r=radius, h=length, loc=(0, 0, -length / 2), m=m, verts=16)
-    seg.parent = pivot
-    return pivot, seg
+def _tone(skin):
+    """Old code passed a hex skin colour: map it to light / medium / dark."""
+    if isinstance(skin, str) and skin.startswith("#") and len(skin) == 7:
+        lum = sum(int(skin[i:i + 2], 16) for i in (1, 3, 5)) / 3
+        return "light" if lum > 170 else ("medium" if lum > 115 else "dark")
+    return skin or "light"
 
 
-def person(loc=(0, 0, 0), pose="stand", color="#3a86ff", skin="#d9a07a", rot=0.0, scale=1.0, pants="#1d3557",
-           t0=0.0):
-    """A simple 1.75 m person facing -Y (towards a front camera). pose: stand | point | wave | cheer | think |
-    type (seated at a desk, hands moving) | walk (legs and arms swing; move it with move()/follow()) | sit.
-    rot = turn in degrees. Returns a handle (group) you can move/rotate.
-    Blocky shape-built people look cheap, so this now returns an EMPTY handle (nothing is drawn): old scene
-    code keeps working, and people only appear as real ready models."""
-    if not ASSETS.get("shape_people", False):
-        e = bpy.data.objects.new("person_hidden", None)
-        bpy.context.scene.collection.objects.link(e)
-        e.location = _vec3(loc)
-        return e
-    shirt, legs_m, skin_m = mat("fabric", color=color), mat("fabric", color=pants), mat("skin", color=skin)
-    seated = pose in ("type", "sit")
-    hip_z = 0.55 if seated else 0.95
-    parts = []
-    torso = sphere(r=0.21, loc=(0, 0, hip_z + 0.32), scale=(1, 0.65, 1.55), m=shirt)
-    head = sphere(r=0.125, loc=(0, 0, hip_z + 0.74), m=skin_m)
-    parts += [torso, head]
-    legs, arms = [], []
-    for sx in (-1, 1):
-        lp, ls = _limb((0.1 * sx, 0, hip_z), 0.9 if not seated else 0.5, 0.075, legs_m, "leg")
-        ap, as_ = _limb((0.27 * sx, 0, hip_z + 0.55), 0.62, 0.055, shirt, "arm")
-        legs.append(lp)
-        arms.append(ap)
-        parts += [lp, ls, ap, as_]
-        ap.rotation_euler.y = math.radians(8 * sx)
-    R, L = arms[1], arms[0]          # right arm is +X
-    if seated:
-        for lp in legs:
-            lp.rotation_euler.x = math.radians(-90)
-    if pose == "point":
-        R.rotation_euler = Euler((math.radians(-85), 0, math.radians(-10)))
-    elif pose in ("wave", "cheer"):
-        R.rotation_euler.y = math.radians(-150)
-        if pose == "cheer":
-            L.rotation_euler.y = math.radians(150)
-        t = 0.0
-        while t <= DURATION:
-            R.rotation_euler.y = math.radians(-150 + (12 if int(t / 0.25) % 2 else -12))
-            R.keyframe_insert("rotation_euler", frame=frames(t))
-            t += 0.25
-    elif pose == "think":
-        R.rotation_euler = Euler((math.radians(-150), 0, math.radians(25)))
-    elif pose == "type":
-        for a in arms:
-            a.rotation_euler.x = math.radians(-65)
-        t = 0.0
-        while t <= DURATION:
-            for i, a in enumerate(arms):
-                a.rotation_euler.x = math.radians(-65 + (6 if (int(t / 0.15) + i) % 2 else -2))
-                a.keyframe_insert("rotation_euler", frame=frames(t))
-            t += 0.15
-    elif pose == "walk":
-        t = 0.0
-        while t <= DURATION:
-            ph = math.sin(t / 0.9 * 2 * math.pi)
-            for i, (lp, ap) in enumerate(zip(legs, arms)):
-                sgn = 1 if i else -1
-                lp.rotation_euler.x = math.radians(25 * ph * sgn)
-                ap.rotation_euler.x = math.radians(-22 * ph * sgn)
-                lp.keyframe_insert("rotation_euler", frame=frames(t))
-                ap.keyframe_insert("rotation_euler", frame=frames(t))
-            t += 0.15
-    g = group("person", torso, head, legs, arms)
-    g.location = _vec3(loc)
-    g.rotation_euler.z = math.radians(float(rot) if isinstance(rot, (int, float)) else _vec3(rot)[2])
-    g.scale = (scale,) * 3
-    return g
+def person(loc=(0, 0, 0), pose="stand", gender="female", age=30, skin="light", build="average", outfit="casual",
+           rot=0.0, scale=1.0, look_up=0.0, look_at=None, point_at=None, t0=0.0, color=None, pants=None):
+    """A REAL-LOOKING dressed person (MakeHuman, CC0) standing on the ground at loc, facing -Y (the front camera).
+    pose: stand | idle | talk | point | wave | cheer | think | shrug | hold (both hands forward, e.g. a box) |
+    hold_one (right hand) | walk (legs swing; move it with move()/follow()) | sit | type | crouch | look_up.
+    pose can also be a timeline: [(0, "stand"), (1.6, "point")] → changes pose on those seconds (on the beat).
+    gender male|female, age in years (or child|teen|adult|old), skin light|medium|dark, build slim|average|
+    athletic|heavy, outfit casual|work|suit|sport. look_up = degrees, look_at = a point (x,y,z) to face/look at,
+    point_at = a point the right arm points to. rot = turn in degrees. Returns ONE handle to move/rotate.
+    hand(p, "R") gives the palm, to hold things (parent an object to it) or aim a close_up at."""
+    handle = bpy.data.objects.new("person", None)
+    bpy.context.scene.collection.objects.link(handle)
+    handle.location = _vec3(loc)
+    handle.rotation_euler.z = math.radians(float(rot) if isinstance(rot, (int, float)) else _vec3(rot)[2])
+    handle.scale = (float(scale),) * 3
+    try:
+        import people
+        if not people.available():
+            return handle
+        rig, meshes = people.make(gender=gender, age=age, build=build, skin=_tone(skin), outfit=outfit,
+                                  seed=_rng.randint(0, 999))
+    except Exception as e:                       # no people kit → an empty handle (nothing drawn), never a fake
+        print(f"PEOPLE: not drawn ({type(e).__name__}: {str(e)[:120]})", file=sys.stderr)
+        return handle
+    rig.parent = handle
+    bpy.context.view_layer.update()
+    handle["rig"] = rig.name
+
+    def local_dir(pt, bone):
+        bpy.context.view_layer.update()
+        b = rig.pose.bones.get(bone)
+        p = rig.matrix_world.inverted() @ Vector(_vec3(pt))
+        return tuple(p - (b.head if b else Vector((0, 0, 1.4))))
+
+    def look_angles():
+        if look_at is None:
+            return float(look_up or 0), 0.0
+        d = Vector(local_dir(look_at, "head"))
+        turn = math.degrees(math.atan2(d.x, -d.y)) if d.length else 0
+        up = math.degrees(math.atan2(d.z, math.hypot(d.x, d.y))) if d.length else 0
+        return up, max(-70, min(70, turn))
+    timeline = pose if isinstance(pose, (list, tuple)) else [(float(t0), pose)]
+    timeline = sorted((float(t), str(p)) for t, p in timeline)
+    cyclic = {"walk", "wave", "talk", "type"}
+    end = frames(DURATION)
+
+    def set_pose(name, phase):
+        up, turn = look_angles()
+        if name == "look_up" and not up:
+            up = 40
+        pt = None
+        if point_at is not None and name == "point":
+            pt = Vector(local_dir(point_at, "upperarm01.R"))
+            if pt.x > 0.15:
+                pt = Vector(local_dir(point_at, "upperarm01.L"))
+            pt = tuple(pt)
+        people.pose(rig, name, phase=phase, look_up=up, look_turn=turn, point=pt)
+    for k, (t, name) in enumerate(timeline):
+        t_next = timeline[k + 1][0] if k + 1 < len(timeline) else DURATION + 1
+        f0 = max(1, frames(max(0.0, t)) if k else 1)
+        if k:                                     # hold the previous pose until just before the change
+            set_pose(timeline[k - 1][1], 0.0)
+            people.key_all(rig, max(1, f0 - max(2, round(FPS * 0.3))))
+        if name in cyclic:
+            step = max(1, round(FPS * 0.12))
+            f = f0
+            while f <= min(end, frames(min(DURATION, t_next))):
+                set_pose(name, ((f - f0) / FPS) / (0.9 if name == "walk" else 0.5))
+                people.key_all(rig, f)
+                f += step
+        else:
+            set_pose(name, 0.0)
+            people.key_all(rig, f0)
+    sc = bpy.context.scene
+    sc.frame_set(1)
+    bpy.context.view_layer.update()
+    vis = [o for o in meshes if not o.hide_render]
+    lo, _hi = _shape_bounds(vis)                  # feet on the ground (sitting → the seat is the shins' height)
+    rig.location.z -= (lo.z - handle.location.z) / max(1e-6, handle.scale.z)
+    return handle
+
+
+def hand(p, side="R"):
+    """The palm of a person from person(): parent a held object to it (obj.parent = hand(p)) or aim a camera at it.
+    Returns None if the person isn't drawn."""
+    try:
+        import people
+        rig = bpy.data.objects.get(p["rig"]) if p is not None and "rig" in p else None
+        return people.hand_anchor(rig, side) if rig else None
+    except Exception:
+        return None
 
 
 def screen(text_="", loc=(0, 0, 1.2), size=(1.6, 0.9), rot=0.0, color="#4cc9f0", text_color="#ffffff",

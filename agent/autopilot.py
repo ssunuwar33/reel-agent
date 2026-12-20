@@ -18,6 +18,7 @@ from .llm import AIError
 from .writer import SkipReel
 
 MAX_WAIT_MIN = 75  # if the reel is ready early, wait (up to this long) and post at the exact slot time
+MAKE_MIN = 215            # about how long one reel takes to make (research → render → checks)
 LIMIT_WAIT_MAX_MIN = 100  # if the Claude plan's usage limit resets soon enough, wait for it instead of skipping
 
 
@@ -141,9 +142,9 @@ def run(slot_id: str, when: datetime, post: bool = True, demo: bool = False) -> 
         except AIError as e:  # e.g. the Claude plan's 5-hour limit, or the free AI quota used up
             reset = _limit_reset(str(e))
             wait = (reset - datetime.now(timezone.utc)).total_seconds() + 120 if reset else None
-            # a reel takes ~60 min: wait only if it can still go out at most ~30 min after the slot time
+            # a reel takes ~3.5 h: wait only if it can still go out at most ~30 min after the slot time
             if (not waited and wait and 0 < wait <= LIMIT_WAIT_MAX_MIN * 60
-                    and reset + timedelta(minutes=65) <= when + timedelta(minutes=30)):
+                    and reset + timedelta(minutes=MAKE_MIN) <= when + timedelta(minutes=30)):
                 log(f"Claude usage limit reached; it resets at {reset:%H:%M} UTC → waiting {wait / 60:.0f} min, then trying again")
                 time.sleep(wait)
                 waited, attempt = True, attempt - 1

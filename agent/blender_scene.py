@@ -106,6 +106,43 @@ def _download(url: str, dest: Path) -> Path:
     return dest
 
 
+# real photo-scanned surfaces for the material presets the scenes use (Poly Haven search words)
+SURFACE_QUERY = {"wood": "wood planks", "concrete": "concrete floor", "asphalt": "asphalt road", "brick": "red brick",
+                 "rock": "rock ground", "sand": "beach sand", "grass": "grass ground", "snow": "snow ground",
+                 "fabric": "fabric cloth", "iron": "metal plate", "steel": "brushed metal", "marble": "white marble",
+                 "tiles": "white tiles", "plaster": "plaster wall", "leather": "leather", "carpet": "carpet",
+                 "granite": "granite", "dirt": "dirt ground", "mud": "mud ground", "gravel": "gravel",
+                 "bark": "tree bark", "cardboard": "cardboard", "rust": "rusty metal", "aluminium": "brushed metal",
+                 "painted_metal": "painted metal"}
+SKY_HDRI = {"day": "sunny meadow clear", "sunset": "sunset field", "sunrise": "sunrise field",
+            "overcast": "overcast field", "indoor": "interior living room"}
+
+
+def auto_wanted(plan: dict, wanted: dict) -> dict:
+    """Adds what makes every scene look real without the director asking: a real sky photo for the sky the
+    scenes use, and photo-scanned surfaces for the material presets they use (wood, concrete, fabric…)."""
+    wanted = dict(wanted or {})
+    code = "\n".join([str(plan.get("shared") or "")] + [str(s.get("code", "")) for s in plan.get("scenes", [])])
+    used = re.findall(r"""(?:mat|ground)\(\s*["']([a-z_]+)["']""", code)
+    counts = {}
+    for u in used:
+        u = {"floor": "concrete"}.get(u, u)
+        if u in SURFACE_QUERY:
+            counts[u] = counts.get(u, 0) + 1
+    tex = dict(wanted.get("textures") or {})
+    for k in sorted(counts, key=lambda k: -counts[k])[: int(B.get("auto_surfaces", 6))]:
+        tex[f"_auto_{k}"] = SURFACE_QUERY[k]
+    wanted["textures"] = tex
+    kinds = re.findall(r"""sky\(\s*(?:kind\s*=\s*)?["']([a-z]+)["']""", code)
+    if not wanted.get("hdri") and kinds:
+        kind = max(set(kinds), key=kinds.count)
+        if kind in SKY_HDRI:
+            wanted["hdri"] = SKY_HDRI[kind]
+    if "studio" in kinds:
+        wanted["hdri_studio"] = "photo studio softbox"
+    return wanted
+
+
 def fetch_assets(wanted: dict) -> dict:
     """wanted = {"hdri": "desert sunset", "textures": {"key": "rusty metal"}, "models": {"key": "wooden chair"}}
     → local file paths for kit.ASSETS. Anything not found is simply left out."""
@@ -120,7 +157,15 @@ def fetch_assets(wanted: dict) -> dict:
                 url = files["hdri"]["1k"]["hdr"]["url"]
                 out["hdri"] = str(_download(url, CACHE / "hdri" / Path(url).name))
                 log(f"Sky photo: {aid}")
-        for key, q in list((wanted.get("textures") or {}).items())[:4]:
+        if wanted.get("hdri_studio"):              # studio scenes: lit and reflected by a real studio photo
+            aid = _best("hdris", str(wanted["hdri_studio"]))
+            if aid:
+                files = requests.get(f"{API}/files/{aid}", timeout=30).json()
+                url = files["hdri"]["1k"]["hdr"]["url"]
+                out["hdri_studio"] = str(_download(url, CACHE / "hdri" / Path(url).name))
+        asked = [(k, q) for k, q in (wanted.get("textures") or {}).items() if not str(k).startswith("_auto_")][:4]
+        auto = [(k, q) for k, q in (wanted.get("textures") or {}).items() if str(k).startswith("_auto_")]
+        for key, q in asked + auto:
             aid = _best("textures", str(q))
             if not aid:
                 continue
@@ -133,6 +178,9 @@ def fetch_assets(wanted: dict) -> dict:
                 except (KeyError, TypeError):
                     pass
             if tex:
+                dims = (_assets("textures").get(aid) or {}).get("dimensions") or []
+                if dims:
+                    tex["size_m"] = max(0.1, float(max(dims)) / 1000)   # real width in metres (from mm)
                 out["textures"][str(key)] = tex
                 log(f"Texture {key}: {aid}")
         for key, q in list((wanted.get("models") or {}).items())[:4]:
@@ -198,7 +246,7 @@ print("SCENE_OK")
 
 MODES = {   # resolution, samples, fps, bloom
     "full": (tuple(B.get("resolution", [540, 960])), int(B.get("samples", 6)), int(B.get("fps", 15)), True),
-    "fast": ((360, 640), 3, 12, False),
+    "fast": ((540, 960), 5, 12, True),       # still sharp: only fewer pixels and samples than "full"
     "preview": ((270, 480), 4, int(B.get("fps", 15)), True),
 }
 

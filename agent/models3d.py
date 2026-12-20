@@ -245,6 +245,117 @@ def search_polyhaven(queries: list[str], n: int = 2) -> list[dict]:
              "kind": "model", "asset": aid} for _, aid, a in found[:n]]
 
 
+BK_API = "https://www.blenderkit.com/api/v1"
+BK_LICENCES = {"cc_zero": "cc0", "royalty_free": "bk-rf"}     # both: commercial use, no credit needed
+_bk = {"fails": 0, "scene": None}
+
+
+def _bk_headers() -> dict:
+    return {"User-Agent": "reel-agent (github.com/ssunuwar33/reel-agent)", "Accept": "application/json"}
+
+
+def _bk_search(query: str) -> list | None:
+    key = hashlib.sha1(f"bk|{query.lower()}".encode()).hexdigest()[:16]
+    cached = CACHE / "search" / f"{key}.json"
+    if cached.exists() and time.time() - cached.stat().st_mtime < 14 * 86400:
+        try:
+            return json.loads(cached.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            pass
+    if _bk["fails"] >= 2:
+        return None
+    from urllib.parse import quote_plus
+    url = (f"{BK_API}/search/?query={quote_plus(query)}+asset_type:model+order:-score,_score"
+           f"&dict_parameters=1&page_size=24")
+    try:
+        r = requests.get(url, headers=_bk_headers(), timeout=25)
+        r.raise_for_status()
+        res = r.json().get("results", [])
+    except (requests.RequestException, ValueError) as e:
+        _bk["fails"] += 1
+        log(f"BlenderKit search '{query}' failed: {str(e)[:120]}")
+        return None
+    cached.parent.mkdir(parents=True, exist_ok=True)
+    cached.write_text(json.dumps(res), encoding="utf-8")
+    return res
+
+
+def search_blenderkit(queries: list[str], n: int = 3) -> list[dict]:
+    """BlenderKit's FREE models only (CC0 or Royalty Free: commercial use, no credit), realistic ones first:
+    tens of thousands of everyday props, furniture, food, tools, plants and vehicles."""
+    if "blenderkit" not in M.get("sources", []):
+        return []
+    found = {}
+    for qi, q in enumerate([q for q in queries if q][:2]):
+        for rank, a in enumerate(_bk_search(q) or []):
+            lic = BK_LICENCES.get(str(a.get("license", "")).lower())
+            dp = a.get("dictParameters") or {}
+            faces = int(float(dp.get("faceCount") or 0))
+            if (not lic or not a.get("isFree") or a.get("isPrivate") or dp.get("sexualizedContent") in (True, "true")
+                    or faces > int(M.get("max_faces_search", 2000000)) or not a.get("files")):
+                continue
+            uid = f"blenderkit:{a.get('assetBaseId') or a.get('id')}"
+            style = str(dp.get("modelStyle", "")).lower()
+            rel = (1.0 / (1 + rank)) * (1.0 if qi == 0 else 0.7) + (0.25 if style in ("", "realistic") else -0.4)
+            if uid in found:
+                found[uid]["_rel"] += rel
+                continue
+            thumb = a.get("thumbnailMiddleUrl") or a.get("thumbnailSmallUrl")
+            author = (a.get("author") or {}).get("fullName") or "BlenderKit artist"
+            found[uid] = {"uid": uid, "name": a.get("name", ""), "license": lic, "author": author,
+                          "url": f"https://www.blenderkit.com/asset-gallery-detail/{a.get('id')}/",
+                          "faces": faces, "likes": 0, "views": 0, "thumb": thumb, "source": "blenderkit",
+                          "kind": "model", "files": a["files"], "_rel": rel + float(a.get("score") or 0) / 2000}
+    ranked = sorted(found.values(), key=lambda c: -c["_rel"])
+    for c in ranked:
+        c.pop("_rel", None)
+    return ranked[:n]
+
+
+def _bk_download(c: dict, base: Path) -> Path | None:
+    """Signed download of a free BlenderKit model: a small-texture .blend when there is one, else the original."""
+    import uuid
+    done = next(iter(sorted(base.glob("*.blend")) + sorted(base.rglob("*.glb"))), None) if base.exists() else None
+    if done:
+        return done
+    files = {f.get("fileType"): f for f in c.get("files") or [] if f.get("downloadUrl")}
+    f = files.get("resolution_1K") or files.get("resolution_2K") or files.get("blend")
+    if not f:
+        return None
+    size = int(f.get("fileUploadSize") or 0)
+    if size > float(M.get("max_download_mb", 80)) * 1e6:
+        log(f"BlenderKit model {c['name'][:40]} is too big ({size / 1e6:.0f} MB), skipped")
+        return None
+    _bk["scene"] = _bk["scene"] or str(uuid.uuid4())
+    r = requests.get(f["downloadUrl"], params={"scene_uuid": _bk["scene"]}, headers=_bk_headers(), timeout=30)
+    r.raise_for_status()
+    info = r.json()
+    urls = [p.get("url") for p in info.get("filePaths") or [] if str(p.get("url", "")).startswith("https://")]
+    urls += [info["filePath"]] if str(info.get("filePath", "")).startswith("https://") else []
+    for url in urls:
+        try:
+            data = requests.get(url, timeout=300).content
+        except requests.RequestException:
+            continue
+        base.mkdir(parents=True, exist_ok=True)
+        if data[:2] == b"PK":
+            with zipfile.ZipFile(io.BytesIO(data)) as z:
+                for m in z.infolist():
+                    target = (base / m.filename).resolve()
+                    if base.resolve() in target.parents and not m.is_dir():
+                        target.parent.mkdir(parents=True, exist_ok=True)
+                        target.write_bytes(z.read(m))
+        elif data[:7] == b"BLENDER" or data[:2] in (b"\x1f\x8b", b"(\xb5"):   # plain or compressed .blend
+            (base / "model.blend").write_bytes(data)
+        elif data[:4] == b"glTF":
+            (base / "model.glb").write_bytes(data)
+        else:
+            continue
+        return next(iter(sorted(base.rglob("*.blend")) + sorted(base.rglob("*.glb")) + sorted(base.rglob("*.gltf"))),
+                    None)
+    return None
+
+
 def search_nasa(queries: list[str], n: int = 2) -> list[dict]:
     """NASA 3D Resources: spacecraft, rockets, rovers, asteroids, and real planet/moon maps for globes."""
     if "nasa" not in M.get("sources", []):
@@ -277,6 +388,8 @@ def _download_other(c: dict) -> Path | None:
     safe = re.sub(r"[^A-Za-z0-9._-]+", "_", c["uid"])[:120]
     base = CACHE / safe
     try:
+        if c["source"] == "blenderkit":
+            return _bk_download(c, base)
         if c["source"] == "polyhaven":
             done = next(iter(sorted(base.rglob("*.gltf"))), None) if base.exists() else None
             if done:
@@ -348,7 +461,7 @@ def library_add(it: dict, c: dict) -> None:
     if not k:
         return
     keep = {x: c[x] for x in ("uid", "name", "license", "author", "url", "faces", "likes", "views", "rigged",
-                              "animations", "thumb", "source", "kind", "asset", "file") if x in c}
+                              "animations", "thumb", "source", "kind", "asset", "file", "files") if x in c}
     entries = [e for e in lib.get(k, []) if e.get("uid") != c["uid"]]
     old = next((e for e in lib.get(k, []) if e.get("uid") == c["uid"]), {})
     keep["uses"] = int(old.get("uses", 0)) + 1
@@ -490,7 +603,7 @@ def _shrink_textures(folder: Path, px: int) -> None:
 
 def download(c: dict) -> Path | None:
     """Downloads one model into the cache → path of its .gltf/.glb (or a planet's map image), or None."""
-    if c.get("source") in ("polyhaven", "nasa"):
+    if c.get("source") in ("polyhaven", "nasa", "blenderkit"):
         return _download_other(c)
     base = CACHE / c["uid"]
     done = next(iter(sorted(base.rglob("*.gltf")) + sorted(base.rglob("*.glb"))), None) if base.exists() else None
@@ -642,6 +755,20 @@ def find(refs: list[dict], workdir: Path) -> dict:
         return {}
     sources = M.get("sources", ["sketchfab", "polyhaven", "nasa", "sculta"])
     ready, sizes, cands, grids = {}, {}, {}, {}
+    try:
+        from .humans import available as people_ok
+        people = people_ok()
+    except Exception:
+        people = False
+    if people:                       # people (and hands) are made as real dressed humans in Blender, not searched
+        for it in [it for it in items if is_person(it)]:
+            ready[it["key"]] = {"path": "", "kind": "person", "size_m": 1.75, "parts": [], "source": "MakeHuman",
+                                "name": "real-looking dressed person", "author": "MakeHuman (MPFB)",
+                                "license": "CC0", "url": "https://static.makehumancommunity.org/mpfb.html",
+                                "effects": it.get("effects", []), "looks_like": it.get("looks_like", ""),
+                                "main": it.get("main", True)}
+            log(f"Model for {it['key']}: a real-looking person (MakeHuman, CC0)")
+        items = [it for it in items if it["key"] not in ready]
     use_sf = "sketchfab" in sources and bool(_token())
     if "sketchfab" in sources and not use_sf:
         log("No SKETCHFAB_TOKEN → searching only Poly Haven and NASA (add the secret for Sketchfab too)")
@@ -649,7 +776,7 @@ def find(refs: list[dict], workdir: Path) -> dict:
     for it in items:
         qs = _queries(it)
         lib = library_get(it)
-        other = search_nasa(qs, 2) + search_polyhaven(qs, 2)
+        other = search_nasa(qs, 2) + search_polyhaven(qs, 2) + search_blenderkit(qs, 3)
         sf = search(qs, n_c, it.get("category", ""), it.get("moves_body", False)) if use_sf else []
         cs, seen = [], set()
         for c in lib + other + sf:
@@ -674,7 +801,8 @@ def find(refs: list[dict], workdir: Path) -> dict:
             picks = pick(items, cands, grids)
         except Exception as e:
             log(f"Model picking failed ({str(e)[:150]})")
-    lic_name = {"cc0": "CC0", "free-st": "Sketchfab Free Standard", "nasa": "NASA (copyright-free)"}
+    lic_name = {"cc0": "CC0", "free-st": "Sketchfab Free Standard", "nasa": "NASA (copyright-free)",
+                "bk-rf": "BlenderKit Royalty Free (no credit needed)"}
     for it in items:
         p = picks.get(it["key"]) or {}
         if p.get("size_m"):
@@ -717,6 +845,16 @@ def find(refs: list[dict], workdir: Path) -> dict:
     return ready
 
 
+PERSON_WORDS = re.compile(r"\b(person|people|man|men|woman|women|boy|girl|child|children|kid|kids|worker|driver|"
+                          r"crowd|student|chef|cook|doctor|nurse|runner|athlete|human|hiker|player|shopper|"
+                          r"passenger|customer|someone|viewer|hand|hands|arm|face)\b", re.I)
+
+
+def is_person(it: dict) -> bool:
+    return it.get("category") == "people" or bool(PERSON_WORDS.search(
+        f"{it.get('key', '').replace('_', ' ')} {it.get('model_search', '')}"))
+
+
 def for_director(ready: dict, refs: list[dict] | None = None) -> str:
     """The ready models and every item's recipe (real look, base model, effects), as lines for the director."""
     rows = []
@@ -724,6 +862,10 @@ def for_director(ready: dict, refs: list[dict] | None = None) -> str:
         size = f"{m['size_m']:g}" if m.get("size_m") else "<realistic size>"
         fx = f"; ADD EFFECTS: {', '.join(m['effects'])}" if m.get("effects") else ""
         look = f"; real look: {m['looks_like']}" if m.get("looks_like") else ""
+        if m.get("kind") == "person":
+            rows.append(f'- {k}: person(loc=(x, y, 0), pose=..., gender=..., age=..., skin=..., outfit=...)  ← a REAL-LOOKING '
+                        f'dressed person (MakeHuman){look}{fx}; for a hand, film this person\'s hand(p) up close')
+            continue
         if m.get("kind") == "planet":
             rows.append(f'- planet("{k}", radius=<r>, loc=(x, y, z))  ← a real globe with {m["name"][:50]}{look}{fx}')
             continue

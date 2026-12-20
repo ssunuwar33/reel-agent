@@ -118,20 +118,23 @@ posting:
 blender:                           # realistic 3D scenes (headless Blender / Cycles)
   enabled: true
   polyhaven: true                  # free CC0 sky photos, textures and props from polyhaven.com
-  resolution: [540, 960]           # rendered size, then sharpened up to 1080x1920
-  fps: 15                          # rendered frames per second, smoothed to 30
-  samples: 6                       # Cycles samples (denoised); higher = cleaner but slower
+  resolution: [720, 1280]          # rendered size, then sharpened up to 1080x1920
+  fps: 12                          # rendered frames per second, motion-smoothed to 30
+  samples: 10                      # Cycles samples (denoised); higher = cleaner but slower
   smooth: true                     # motion-interpolate 15 → 30 fps
-  time_budget_min: 60              # Blender time per reel, shared fairly between scenes (slow ones use fast mode)
+  time_budget_min: 170             # Blender time per reel, shared fairly between scenes (slow ones use fast mode;
+                                   # GitHub time is free for this public repo, so we spend it on sharp pictures)
+  auto_surfaces: 6                 # real photo-scanned surfaces fetched for the material presets scenes use
   review: true                     # Claude compares test frames with the reference photos and fixes scenes once
   est_sec_per_frame: 3.0           # used to plan the budget
 
 models3d:                          # ready-made 3D models, so real objects look real (not built from boxes)
   enabled: true
-  sources: [sketchfab, polyhaven, nasa, sculta]   # all searched for every object, the best one picked:
+  sources: [sketchfab, polyhaven, nasa, blenderkit, sculta]   # all searched for every object, the best one picked:
                                    # Sketchfab (needs the SKETCHFAB_TOKEN secret), Poly Haven (CC0, photoreal
                                    # everyday objects), NASA 3D Resources (copyright-free: space, planets),
-                                   # then Sculta-built for simple shapes only
+                                   # BlenderKit free models (CC0 / Royalty Free: no credit needed), then
+                                   # Sculta-built for simple shapes only. People = MakeHuman (CC0), not searched
   licenses: [cc0, free-st]         # ONLY licences that need no credit: CC0 and Sketchfab "Free Standard"
                                    # (never CC BY / NC / ND / Editorial, never paid store models)
   skip_noai: true                  # skip models whose creator tagged them "NoAI"

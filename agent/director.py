@@ -55,6 +55,14 @@ Storytelling (use these to ACT OUT what the line says)
   counter(...)   don't use: numbers that count go in the scene's "labels" list with "count" (crisp, flat)
   show(obj, t) / hide(obj, t)   make something appear / disappear at time t (before → after)
   follow(obj, points, t0, t1)   move along a path (car, plane, ball, person walking)
+People (REAL-LOOKING dressed humans; only when a person is listed under READY MODELS)
+  person(loc, pose="stand", gender="female"|"male", age=30, skin="light"|"medium"|"dark", build="average",
+         outfit="casual"|"work"|"suit"|"sport", rot=0, look_up=0, look_at=None, point_at=None) → ONE handle
+        pose: stand idle talk point wave cheer think shrug hold hold_one walk sit type crouch look_up, or a
+        timeline [(0, "stand"), (1.6, "point")] so the pose changes ON the beat. They face -Y (the front
+        camera); feet on the ground at loc. Real height ~1.6-1.8 m: frame them with camera(subject=[p, ...]).
+  hand(p, "R"|"L")   the palm: parent a held thing to it (cup.parent = hand(p)) or close_up(hand(p)) for a
+        hand doing something (a hand near the fridge, a hand sprinkling salt).
 Motion
   key(obj, t, loc=None, rot=None, scale=None)   pop_in(obj, t, dur=0.5)   move(obj, to, t0, t1)
   spin(obj, rate_deg_per_s, axis="z")   bob(obj, height, period)
@@ -110,8 +118,9 @@ STORYBOARD FIRST
   dish antenna" / "The pulse crosses from Earth to Voyager while a clock counts 0 → 23 h" / "The top
   block slides past the edge and the stack tips and falls".
 - Then build exactly that. Every scene needs at least one ACTION that matches the line's verb (move,
-  travel, fall, open, spin, send, grow, cool, light up, appear/disappear). Show what people do through the
-  object (the bike gets pushed in from off-frame and rolls) rather than a blocky person; signal() for any message/communication, a "count" label for every number the line says,
+  travel, fall, open, spin, send, grow, cool, light up, appear/disappear). When a READY person is listed,
+  people act it out (person(...) pushes, points, looks up, holds); without one, show it through the object
+  (the bike gets pushed in from off-frame and rolls); signal() for any message/communication, a "count" label for every number the line says,
   show()/hide() for before → after, follow() for journeys, physics() for falling/tipping, flow() for
   air/water/heat, arc= cutaways to see inside.
 - The first scene shows the hook (the problem / the obvious way failing) AS DRAMATIC MOTION FROM THE VERY
@@ -159,9 +168,12 @@ RULES
   Never show it standing still with an arrow pointing at it; arrows and labels only support the motion.
   Two things moving in opposite directions → both visibly spin/move opposite ways.
 - REAL THINGS ARE NEVER BUILT FROM SHAPES. Anything a viewer would recognise as a real thing (people, hands,
-  animals, vehicles, machines, tools, food, furniture, products, plants) comes ONLY from READY MODELS. Shapes
-  (box, cyl, sphere…) are only for: arrows, flow lines, diagram pieces, cutaway slices, and plain set dressing
-  (ground, walls, kerbs, road lines, a plain table top). If a real thing has no ready model, plan the scene
+  animals, vehicles, machines, tools, food, furniture, products, plants) comes ONLY from READY MODELS (people
+  from person(...)). Shapes (box, cyl, sphere…) are only for: arrows, flow lines, diagram pieces, cutaway
+  slices, and plain set dressing (ground, walls, kerbs, road lines, a plain table top) — and set dressing
+  always gets a REAL SURFACE: mat("wood"), mat("concrete"), mat("brick"), mat("steel"), mat("fabric"),
+  mat("marble"), mat("tiles"), mat("plaster")… are real photo-scanned surfaces, never flat colours. Use plain
+  hex colours only for arrows, flows and diagram pieces. If a real thing has no ready model, plan the scene
   WITHOUT it: keep it off-frame and show its effect (the bike rolls in as if pushed; the broom tips and is
   caught from below the frame edge), or show a different real thing that has a model. Never fake it.
   The one exception: big man-made structures made of geometric parts (a building, stadium, tower, bridge,
@@ -195,8 +207,8 @@ RULES
   "Your eyes see blue" = a person looking up at the sky, or the view FROM their eyes (camera on the ground
   looking up into a real sky) — never a giant eyeball. "Your hand feels the heat" = a hand near the back of
   the fridge. Body parts (eye, hand, ear, brain, heart) appear only as part of a person in a real moment,
-  never as giant separate organs, unless the topic is how that organ works. With no person model, use the
-  person's point of view: the camera IS their eyes.
+  never as giant separate organs, unless the topic is how that organ works. With a ready person, show them
+  doing it (person(..., pose="look_up")); with none, use the person's point of view: the camera IS their eyes.
 - INVISIBLE THINGS AS FLOWS WITH DIRECTION: heat, cold, air, light, sound, electricity, pressure, a force are
   shown with flow(...) streams or arrow(...)s that TRAVEL along their real path, big enough to read on a phone
   (heat red/orange, cold blue, air pale blue/white, light in its colour): heat streams from the food into the
