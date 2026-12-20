@@ -459,8 +459,11 @@ def _check_showable(refs: list[dict], ready: dict, script: dict) -> None:
     hands are the exception (the camera can be their eyes, or they stay just off-frame)."""
     if not CFG.get("models3d", {}).get("require_main", True):
         return
+    shown_by_effect = {"fire_trail", "glow_trail", "tail", "flow", "light_rays", "lightning", "flame", "smoke",
+                       "steam", "splash", "drops", "sparks"}
     missing = [it["key"] for it in refs
                if it.get("main") and not it.get("pure_effect") and it.get("use") in ("reference", "texture")
+               and not (set(it.get("effects") or []) & shown_by_effect)      # its effect alone can show it
                and it["key"] not in ready and not it.get("moves_body") and it.get("category") != "people"
                and not re.search(r"person|people|hand|man|woman|child|viewer|eye", it["key"])]
     if missing:

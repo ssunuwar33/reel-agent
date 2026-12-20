@@ -232,6 +232,7 @@ def search_polyhaven(queries: list[str], n: int = 2) -> list[dict]:
                         " ".join(a.get("categories", []))])
         s = _score(hay, queries)
         if s >= 1.5:
+            s += 0.5 * _score(aid.replace("_", " ") + " " + a.get("name", ""), queries[:1])   # named for it: better
             found.append((s + a.get("download_count", 0) / 1e7, aid, a))
     found.sort(reverse=True)
     return [{"uid": f"polyhaven:{aid}", "name": a.get("name", aid), "license": "cc0", "author": "Poly Haven",
@@ -363,6 +364,8 @@ def _queries(it: dict) -> list[str]:
     for q in [it.get("model_search", ""), *it.get("model_alts", [])]:
         if str(q).strip() and str(q).strip().lower() not in [o.lower() for o in out]:
             out.append(str(q).strip())
+    if out:                     # the recipe's base model is what to search for, not the script's words
+        return out[:4]
     words = [w for w in re.findall(r"[a-zA-Z0-9-]+", it.get("search", "")) if w.lower() not in PHOTO_WORDS]
     for q in (" ".join(words[-2:]) if len(words) >= 2 else "", words[-1] if words else ""):
         if q and q.lower() not in [o.lower() for o in out]:

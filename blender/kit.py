@@ -1189,7 +1189,13 @@ def trail(obj, kind="fire", length=12, size=None, t0=0.0, t1=None, color=None):
     lo, hi = _bounds([obj] if obj.type == "MESH" else _meshes_under(obj) or [obj])
     size = size or max(0.05, max(hi - lo) * 0.55)
     n = _budget_take(min(int(length), 18))
-    lag = max(1, round(FPS * 0.025))
+    lag = 0.45                                            # frames between segments: overlapping, one smooth streak
+
+    def at(fr):                                          # position at a fractional frame
+        a_ = max(1.0, fr)
+        f0 = int(a_)
+        f1 = min(f0 + 1, max(path))
+        return path[f0].lerp(path[f1], a_ - f0)
     fire = ["#fff6d8", "#ffe27a", "#ffb43c", "#ff7a1f", "#e8401a", "#a8240f"]
     out = []
     for i in range(n):
@@ -1198,15 +1204,15 @@ def trail(obj, kind="fire", length=12, size=None, t0=0.0, t1=None, color=None):
         o = _puff(size * (1 - 0.75 * k), mat(col, emit=col, emit_strength=(30 if kind == "fire" else 12) * (1 - 0.6 * k)))
         for f in range(1, frames(DURATION) + 1):
             t = (f - 1) / FPS
-            src = max(1, f - i * lag)
-            moving = (path[f] - path[max(1, f - 1)]).length > 1e-4 or (path[src] - path[f]).length > 1e-4
+            src = f - i * lag
+            moving = (path[f] - path[max(1, f - 1)]).length > 1e-4 or (at(src) - path[f]).length > 1e-4
             if t < t0 or t > t1 or not moving:
                 _key_hide(o, f)
                 o.location = path[f]
                 o.keyframe_insert("location", frame=f)
                 continue
             jit = Vector((_rng.uniform(-1, 1), _rng.uniform(-1, 1), _rng.uniform(-1, 1))) * size * 0.25 * k
-            o.location = path[src] + jit
+            o.location = at(src) + jit
             s = (1 - 0.75 * k) * (0.85 + 0.3 * _rng.random() if kind == "fire" else 1)
             o.scale = (s, s, s)
             o.keyframe_insert("location", frame=f)
@@ -1215,9 +1221,17 @@ def trail(obj, kind="fire", length=12, size=None, t0=0.0, t1=None, color=None):
     return out[0] if out else None
 
 
+def _attach(child, parent):
+    """Parents child to parent without moving it on screen (keeps its world position, rotation and size)."""
+    mw = child.matrix_world.copy()
+    child.parent = parent
+    child.matrix_world = mw
+
+
 def tail(obj, away=(0, 1, 0), length=4.0, width=None, color="#bfe6ff", dust_color="#ffe7b0"):
     """A comet's tails: a long, straight blue gas tail and a curved yellowish dust tail, pointing `away`
     (away from the Sun). They stay attached to obj wherever it moves."""
+    bpy.context.view_layer.update()
     lo, hi = _bounds(_meshes_under(obj) or [obj])
     r = max(hi - lo) / 2 or 0.5
     width = width or r * 1.6
@@ -1259,14 +1273,14 @@ def tail(obj, away=(0, 1, 0), length=4.0, width=None, color="#bfe6ff", dust_colo
         o.rotation_mode = "QUATERNION"
         o.rotation_quaternion = z.rotation_difference(dirv)
         o.location = obj.matrix_world.translation + dirv * (ln / 2 + r * 0.3)
-        o.parent = obj
-        o.matrix_parent_inverse = obj.matrix_world.inverted()
+        bpy.context.view_layer.update()
+        _attach(o, obj)
         made.append(o)
     coma = _puff(r * 1.6, _fade_mat("#e4f4ff", emit=1.0, rough=1.0), 24)   # the soft glowing haze round the head
     coma.color = (1, 1, 1, 0.15)
     coma.location = obj.matrix_world.translation
-    coma.parent = obj
-    coma.matrix_parent_inverse = obj.matrix_world.inverted()
+    bpy.context.view_layer.update()
+    _attach(coma, obj)
     return made[0]
 
 

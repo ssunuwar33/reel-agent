@@ -1104,30 +1104,16 @@
 "image_urls": [
 "https://commons.wikimedia.org/wiki/Special:FilePath/Whole_world_-_land_and_oceans_12000.jpg?width=4096",
 "https://commons.wikimedia.org/wiki/Special:FilePath/Blue_Marble_2002.jpg?width=4096",
-"https://commons.wikimedia.org/wiki/Special:FilePath/MODIS_Map.jpg?width=4096"
+"https://commons.wikimedia.org/wiki/Special:FilePath/MODIS_Map.jpg?width=4096",
+"https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/Images%20and%20Textures/Earth%20%28A%29/Earth%20%28A%29.jpg"
 ],
 "thumb_url": "https://commons.wikimedia.org/wiki/Special:FilePath/Whole_world_-_land_and_oceans_12000.jpg?width=256",
 "note": "NASA Blue Marble (public domain), via Wikimedia Commons"
 },
 {
-"name": "Discovery Flight Deck Panels",
-"image": "Images and Textures/Discovery Flight Deck Panels/Discovery Flight Deck Panels s103e0163.jpg",
-"thumb": "Images and Textures/Discovery Flight Deck Panels/preview1.webp"
-},
-{
 "name": "Earth (A) relief map",
 "image": "Images and Textures/Earth (A)/Earth (A).jpg",
 "thumb": "Images and Textures/Earth (A)/preview.webp"
-},
-{
-"name": "Hipparcos Star Map",
-"image": "Images and Textures/Hipparcos Star Map/Hipparcos Star Map.jpg",
-"thumb": "Images and Textures/Hipparcos Star Map/preview.webp"
-},
-{
-"name": "ISS Panels",
-"image": "Images and Textures/ISS Panels/ISS Panels IMG-038.jpg",
-"thumb": "Images and Textures/ISS Panels/preview1.webp"
 },
 {
 "name": "Jupiter",
@@ -1165,11 +1151,6 @@
 "thumb": "Images and Textures/Mars/preview.webp"
 },
 {
-"name": "Mars - Cambridge Bay",
-"image": "Images and Textures/Mars - Cambridge Bay/Mars - Cambridge Bay.jpg",
-"thumb": "Images and Textures/Mars - Cambridge Bay/preview.webp"
-},
-{
 "name": "Mars - Deimos",
 "image": "Images and Textures/Mars - Deimos/Mars - Deimos.jpg",
 "thumb": "Images and Textures/Mars - Deimos/preview.webp"
@@ -1183,61 +1164,6 @@
 "name": "Moon",
 "image": "Images and Textures/Moon/Moon.jpg",
 "thumb": "Images and Textures/Moon/preview.webp"
-},
-{
-"name": "Moon - Apollo Astronaut Bootprint",
-"image": "Images and Textures/Moon - Apollo Astronaut Bootprint/Moon - Apollo Astronaut Bootprint.jpg",
-"thumb": "Images and Textures/Moon - Apollo Astronaut Bootprint/preview.webp"
-},
-{
-"name": "Moon - Apollo Crater",
-"image": "Images and Textures/Moon - Apollo Crater/Moon - Apollo Crater.jpg",
-"thumb": "Images and Textures/Moon - Apollo Crater/preview.webp"
-},
-{
-"name": "Moon - Bright Halo Craters",
-"image": "Images and Textures/Moon - Bright Halo Craters/Moon - Bright Halo Craters.jpg",
-"thumb": "Images and Textures/Moon - Bright Halo Craters/preview.webp"
-},
-{
-"name": "Moon - Bruce Crater",
-"image": "Images and Textures/Moon - Bruce Crater/Moon - Bruce Crater.jpg",
-"thumb": "Images and Textures/Moon - Bruce Crater/preview.webp"
-},
-{
-"name": "Moon - Far Side Crater",
-"image": "Images and Textures/Moon - Far Side Crater/Moon - Far Side Crater.jpg",
-"thumb": "Images and Textures/Moon - Far Side Crater/preview.webp"
-},
-{
-"name": "Moon - Hypatia Rille",
-"image": "Images and Textures/Moon - Hypatia Rille/Moon - Hypatia Rille.jpg",
-"thumb": "Images and Textures/Moon - Hypatia Rille/preview.webp"
-},
-{
-"name": "Moon - Lunar Color",
-"image": "Images and Textures/Moon - Lunar Color/Moon - Lunar Color.jpg",
-"thumb": "Images and Textures/Moon - Lunar Color/preview.webp"
-},
-{
-"name": "Moon - Lunar Crater",
-"image": "Images and Textures/Moon - Lunar Crater/Moon - Lunar Crater.jpg",
-"thumb": "Images and Textures/Moon - Lunar Crater/preview.webp"
-},
-{
-"name": "Moon - Lunar Far Side",
-"image": "Images and Textures/Moon - Lunar Far Side/Moon - Lunar Far Side.jpg",
-"thumb": "Images and Textures/Moon - Lunar Far Side/preview.webp"
-},
-{
-"name": "Moon - Lunar Terrain",
-"image": "Images and Textures/Moon - Lunar Terrain/Moon - Lunar Terrain.jpg",
-"thumb": "Images and Textures/Moon - Lunar Terrain/preview.webp"
-},
-{
-"name": "Moon - Southern Sea",
-"image": "Images and Textures/Moon - Southern Sea/Moon - Southern Sea.jpg",
-"thumb": "Images and Textures/Moon - Southern Sea/preview.webp"
 },
 {
 "name": "Neptune",
@@ -1300,11 +1226,6 @@
 "thumb": "Images and Textures/Saturn - Titan/preview.webp"
 },
 {
-"name": "Tycho Star Map",
-"image": "Images and Textures/Tycho Star Map/Tycho Star Map.jpg",
-"thumb": "Images and Textures/Tycho Star Map/preview.webp"
-},
-{
 "name": "Uranus - Ariel",
 "image": "Images and Textures/Uranus - Ariel/Uranus - Ariel.jpg",
 "thumb": "Images and Textures/Uranus - Ariel/preview.webp"
@@ -1333,11 +1254,6 @@
 "name": "Venus",
 "image": "Images and Textures/Venus/Venus.jpg",
 "thumb": "Images and Textures/Venus/preview.webp"
-},
-{
-"name": "Yale Bright Star Map",
-"image": "Images and Textures/Yale Bright Star Map/Yale Bright Star Map.jpg",
-"thumb": "Images and Textures/Yale Bright Star Map/preview.webp"
 }
 ]
 }
