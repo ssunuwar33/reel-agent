@@ -454,6 +454,45 @@ def _simpler_same_scene(plan, i, lengths, files, workdir, A, sid, left) -> bool:
         return False
 
 
+def _verify_art_fixes(plan, scenes, new_previews, notes, refs, ref_images, previews, est, previews_for,
+                      lengths, workdir, A, sid):
+    """The art reviewer's fixes are checked on the NEW test frames (not taken on its word). Scenes where the
+    problem is still visible get one more, focused fix; that version is kept only if it builds."""
+    from . import director
+    from . import blender_scene as bs
+    if not new_previews or not CFG.get("blender", {}).get("verify_fixes", True):
+        return plan
+    try:
+        still = director.verify_fixes(scenes, plan, new_previews, notes)
+    except Exception as e:
+        log(f"Fix check skipped ({str(e)[:150]})")
+        return plan
+    ok = [i for i in new_previews if i not in still]
+    log(f"Fix check: {len(ok)} of {len(new_previews)} fixed scene(s) really show the fix"
+        + (" — still wrong: " + "; ".join(f"scene {i + 1}: {w}" for i, w in still.items())[:400] if still else ""))
+    if not still:
+        return plan
+    try:
+        again = director.review(plan, scenes, {i: new_previews[i] for i in still}, refs, ref_images, {}, focus=still)
+        changed = [i for i in again.pop("_changed", []) if i in still]
+        again.pop("_notes", None)
+        trial = dict(plan)
+        trial["scenes"] = [dict(s) for s in plan["scenes"]]
+        for i in changed:
+            trial["scenes"][i] = again["scenes"][i]
+            if bs.check(director.full_code(trial, i), lengths[i], workdir, A(i), sid(i)):
+                trial["scenes"][i] = plan["scenes"][i]       # broke it: keep the previous version
+            else:
+                log(f"Scene {i + 1}: second fix applied")
+        p3, e3 = previews_for([i for i in changed if trial["scenes"][i] is not plan["scenes"][i]])
+        previews.update(p3)
+        est.update(e3)
+        return trial
+    except Exception as e:
+        log(f"Second fix skipped ({str(e)[:150]})")
+        return plan
+
+
 def _check_showable(refs: list[dict], ready: dict, script: dict) -> None:
     """Only make topics the system can show: every MAIN thing needs a real model or is a pure effect. People and
     hands are the exception (the camera can be their eyes, or they stay just off-frame)."""
@@ -579,6 +618,8 @@ def _blender_pass(script, scenes, lengths, files, workdir, seed, cuts=None) -> l
                 p2, e2 = previews_for([i for i in changed if i not in bad])
                 previews.update(p2)
                 est.update(e2)
+                plan = _verify_art_fixes(plan, scenes, p2, reviewed.get("_notes", ""), refs, ref_images,
+                                         previews, est, previews_for, lengths, workdir, A, sid)
         except Exception as e:
             log(f"Art review skipped ({str(e)[:200]})")
     (workdir / "blender_scenes.json").write_text(json.dumps(plan, indent=1, ensure_ascii=False), encoding="utf-8")

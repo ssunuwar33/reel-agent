@@ -220,6 +220,8 @@ def write_script(topic: dict) -> dict:
     log("Writing script…")
     prompt = f"""RESEARCH:
 {json.dumps(topic, indent=2, ensure_ascii=False)}
+(Each key fact was checked against its own source page: "verified": true = the page confirms it;
+"verified": false = the page couldn't be opened, so don't use that fact's exact numbers.)
 
 {_rules()}
 
@@ -308,6 +310,8 @@ def review_script(topic: dict, script: dict) -> dict:
     """Judges ONE script (no rewriting here, so the reply stays short and easy to read)."""
     prompt = f"""RESEARCH FACTS (sources for specific numbers/claims):
 {json.dumps(topic.get('key_facts', []), indent=2, ensure_ascii=False)}
+(Checked against their source pages: "verified": false = unconfirmed. A specific number in the script that
+comes only from an unconfirmed fact, or from no fact at all and isn't common knowledge, is a FACT ERROR.)
 
 {_rules()}
 
@@ -378,6 +382,8 @@ def improve_script(topic: dict, script: dict, review: dict) -> dict:
     weakest = sorted(review["scores"].items(), key=lambda kv: kv[1])[:2]
     prompt = f"""RESEARCH:
 {json.dumps(topic, indent=2, ensure_ascii=False)}
+(Each key fact was checked against its own source page: "verified": true = the page confirms it;
+"verified": false = the page couldn't be opened, so don't use that fact's exact numbers.)
 
 {_rules()}
 

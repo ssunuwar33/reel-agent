@@ -314,6 +314,39 @@ OUTPUT JSON ONLY: {{"shared": "fixed shared code (or the same)", "scenes": [{{"s
     return new
 
 
+VERIFY_SYSTEM = """You check whether fixes really worked. You only trust what you SEE in the new test frames,
+never what the fix notes say was done."""
+
+
+def verify_fixes(scenes: list[dict], plan_: dict, previews: dict[int, str], notes: str) -> dict[int, str]:
+    """After the art review changed scenes: look at the NEW test frames and say which problems are still there.
+    → {scene_index: what is still wrong} (empty = every fix really shows)."""
+    if not previews:
+        return {}
+    items = [{"scene": i + 1, "line": scenes[i].get("text", ""), "shot": plan_["scenes"][i].get("shot", ""),
+              "new_test_frames": Path(p).name} for i, p in sorted(previews.items())]
+    prompt = f"""The art reviewer found these problems and says it fixed them:
+{notes[:2500]}
+
+Here are the NEW test frames (start | middle | end) of the scenes it changed:
+{json.dumps(items, ensure_ascii=False)}
+
+For each scene, look at its new frames and answer: is the problem it named really gone, and does the frame now
+clearly show what the line says? Judge only what you can see.
+OUTPUT JSON ONLY: {{"scenes": [{{"scene": n, "fixed": true, "still_wrong": "short, empty if fixed"}}]}}"""
+    set_step("director-verify")
+    out = ask_json(VERIFY_SYSTEM, prompt, max_tokens=1500, images=[previews[i] for i in sorted(previews)])
+    bad = {}
+    for x in out.get("scenes") or []:
+        try:
+            i = int(x["scene"]) - 1
+            if i in previews and x.get("fixed") is False:
+                bad[i] = str(x.get("still_wrong") or "the problem is still visible")[:200]
+        except (KeyError, TypeError, ValueError):
+            pass
+    return bad
+
+
 def full_code(plan_: dict, i: int) -> str:
     return HEADER + (plan_.get("shared") or "") + "\n\n" + (plan_["scenes"][i].get("code") or "")
 
@@ -324,7 +357,7 @@ the key objects look like the real thing? You fix problems by editing the Blende
 
 
 def review(plan_: dict, scenes: list[dict], previews: dict[int, str], refs: list[dict] | None,
-           ref_images: list[str], slow: dict[int, float]) -> dict:
+           ref_images: list[str], slow: dict[int, float], focus: dict[int, str] | None = None) -> dict:
     """One look-and-fix round: Claude sees each scene's test frame next to the reference photos and returns
     corrected code for the scenes that need it (and lighter versions of scenes that are too slow)."""
     shown = list(previews.values()) + [p for p in ref_images if p not in previews.values()]
@@ -335,8 +368,13 @@ def review(plan_: dict, scenes: list[dict], previews: dict[int, str], refs: list
                       "shot": plan_["scenes"][i].get("shot", ""), "labels": plan_["scenes"][i].get("labels", []),
                       "test_frame": Path(previews[i]).name if i in previews else "(no preview)",
                       "too_slow": f"estimated {slow[i]:.0f}s to render: make it at least 2x lighter" if i in slow else ""})
+    focus_txt = ""
+    if focus:
+        focus_txt = ("\nSECOND LOOK — after your last fix, these scenes STILL have the problem (checked on the new test "
+                     "frames). Fix ONLY these scenes, and make sure the fix really shows on screen:\n"
+                     + "\n".join(f"- scene {i + 1}: {why}" for i, why in focus.items()) + "\n")
     prompt = f"""{KIT_MANUAL}
-
+{focus_txt}
 Look at every test frame (small, low quality is expected) and the reference photos. For each scene decide:
 1. Does the frame clearly show what the line says (the action, not just an object)? Is the subject in frame,
    big enough, lit, not cut off, not hidden behind something?
@@ -388,6 +426,7 @@ OUTPUT JSON ONLY: {{"notes": "one line per scene: what is wrong or ok",
     if out.get("notes"):
         log("Art review: " + str(out["notes"])[:600].replace("\n", " | "))
     new = dict(plan_)
+    new["_notes"] = str(out.get("notes") or "")
     new["scenes"] = [dict(x) for x in plan_["scenes"]]
     if isinstance(out.get("shared"), str) and out["shared"].strip():
         new["shared"] = out["shared"]

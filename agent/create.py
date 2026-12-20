@@ -142,6 +142,8 @@ def make_reel(demo: bool = False, tag: str = "local", region: dict | None = None
         from .writer import set_region, write_and_review
         set_region(region)
         topic = find_topic(region, exclude=exclude)
+        from .factcheck import verify
+        topic = verify(topic)                       # each key fact checked against its own source page
         script, reviews = write_and_review(topic, strict=strict)
 
     text = narration(script)

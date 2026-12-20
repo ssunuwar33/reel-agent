@@ -149,7 +149,7 @@ def _img_parts(images):
 AGENT_OF_STEP = {"research": "research", "strategy": "strategy", "writing": "writer", "rewrite": "writer",
                  "review": "reviewer", "references": "casting", "models": "model_finder",
                  "director": "director", "director-fix": "director", "director-review": "art_reviewer",
-                 "qa": "quality_check"}
+                 "qa": "quality_check", "factcheck": "reviewer", "director-verify": "art_reviewer"}
 
 
 def agent_setting(section: str = "claude_code") -> tuple[str, str]:

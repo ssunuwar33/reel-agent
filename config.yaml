@@ -156,3 +156,7 @@ quality_check:                     # Claude watches the finished reel before it'
                                    # Switch to true once most reels pass: then a failing reel isn't posted.
   frames: 12                       # stills it looks at (spread over the whole reel)
   max_backup_scenes: 1             # more scenes than this that fell back to a still/backup → fail
+
+fact_check:                        # each key fact from research is checked against its own source page
+  enabled: true
+  require_one_confirmed: true      # if no fact is confirmed and some were contradicted/unsupported → next topic
