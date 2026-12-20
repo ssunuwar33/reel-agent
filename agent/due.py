@@ -14,15 +14,46 @@ EARLY = timedelta(minutes=125)  # start making the reel up to ~2 h before its sl
 LATE = timedelta(minutes=150)   # …or up to 2.5 h after it: GitHub often starts or skips scheduled runs late
 
 
+SCHEDULE_FILE = ROOT / "strategy" / "schedule.json"
+
+
+def owner_schedule() -> dict:
+    """The owner's own schedule settings (strategy/schedule.json), which the Strategy Agent never changes:
+    {"reels_per_day": 2, "off": ["gulf"]}."""
+    try:
+        return json.loads(SCHEDULE_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def with_owner(strategy: dict) -> dict:
+    """The strategy with the owner's per-region settings (name, countries, days, themes…) laid on top."""
+    over = owner_schedule().get("slots") or {}
+    if not over:
+        return strategy
+    s = dict(strategy)
+    s["slots"] = [{**sl, **over.get(sl["id"], {})} for sl in strategy["slots"]]
+    return s
+
+
 def active_slots(strategy: dict, day) -> list[dict]:
-    """Slots that run on a given UTC date (even/odd alternate when reels_per_day < 4)."""
-    every_day = strategy.get("reels_per_day", 3) >= 4
+    """Slots that run on a given UTC date (even/odd alternate when reels_per_day < 4). The owner's schedule
+    file can switch regions off and caps the number of reels per day (highest priority kept)."""
+    own = owner_schedule()
+    strategy = with_owner(strategy)
+    off = set(own.get("off") or [])
+    cap = own.get("reels_per_day")
+    every_day = (cap or strategy.get("reels_per_day", 3)) >= 4
     out = []
     for s in strategy["slots"]:
+        if s["id"] in off:
+            continue
         rule = s.get("days", "daily")
         if (every_day or rule == "daily" or (rule == "even" and day.toordinal() % 2 == 0)
                 or (rule == "odd" and day.toordinal() % 2 == 1)):
             out.append(s)
+    if cap and len(out) > int(cap):
+        out = sorted(out, key=lambda s: s.get("priority", 9))[: int(cap)]
     return out
 
 

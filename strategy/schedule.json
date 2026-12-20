@@ -1,0 +1,52 @@
+{
+  "reels_per_day": 2,
+  "audience": "UK and US viewers only (English, 18-44). South Asia and the Gulf are switched off.",
+  "off": [
+    "south_asia",
+    "gulf"
+  ],
+  "slots": {
+    "europe": {
+      "name": "UK",
+      "countries": [
+        "GB",
+        "IE"
+      ],
+      "days": "daily",
+      "priority": 1,
+      "timezones": [
+        [
+          "UK",
+          "Europe/London"
+        ]
+      ],
+      "audience": "UK viewers, 18-44, scrolling in the evening. Our top country so far (1,219 views in 4 weeks).",
+      "themes": [
+        "everyday tricks that really work",
+        "you've been doing it wrong",
+        "what happens if…",
+        "how everyday things are made",
+        "kitchen & food science",
+        "body & brain",
+        "weird nature"
+      ],
+      "time_utc": "18:00"
+    },
+    "usa": {
+      "days": "daily",
+      "priority": 1,
+      "audience": "US viewers, 18-44, evening. Our second country (900 views in 4 weeks).",
+      "themes": [
+        "everyday tricks that really work",
+        "you've been doing it wrong",
+        "what happens if…",
+        "how everyday things are made",
+        "food science",
+        "engineering",
+        "weird nature"
+      ],
+      "time_utc": "00:00"
+    }
+  },
+  "why": "Owner's choice (20 Dec): UK and US only, 2 reels a day: UK at 18:00 UTC (6 pm UK) and US at 00:00 UTC (7 pm New York, 4 pm Los Angeles), an hour before the evening peak. Each reel is made in its own Claude usage window; times are pinned so they never share one. Themes lean on what did best so far (practical everyday tricks); space and news-event topics did worst."
+}
