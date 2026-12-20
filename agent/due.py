@@ -26,10 +26,21 @@ def owner_schedule() -> dict:
         return {}
 
 
+def with_owner(strategy: dict) -> dict:
+    """The strategy with the owner's per-region settings (name, countries, days, themes…) laid on top."""
+    over = owner_schedule().get("slots") or {}
+    if not over:
+        return strategy
+    s = dict(strategy)
+    s["slots"] = [{**sl, **over.get(sl["id"], {})} for sl in strategy["slots"]]
+    return s
+
+
 def active_slots(strategy: dict, day) -> list[dict]:
     """Slots that run on a given UTC date (even/odd alternate when reels_per_day < 4). The owner's schedule
     file can switch regions off and caps the number of reels per day (highest priority kept)."""
     own = owner_schedule()
+    strategy = with_owner(strategy)
     off = set(own.get("off") or [])
     cap = own.get("reels_per_day")
     every_day = (cap or strategy.get("reels_per_day", 3)) >= 4

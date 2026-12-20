@@ -43,11 +43,13 @@ def _owner_note() -> str:
         return ""
     return (f"THE OWNER HAS FIXED THE SCHEDULE: {own.get('reels_per_day', 'as you decide')} reel(s) per day"
             + (f"; these regions are switched off: {', '.join(own.get('off') or [])}" if own.get("off") else "")
+            + (f"; audience: {own['audience']}" if own.get("audience") else "")
             + ". Plan within that (you can still suggest changes in the report).")
 
 
 def slot(slot_id: str) -> dict:
-    s = load()
+    from .due import with_owner
+    s = with_owner(load())
     for sl in s["slots"]:
         if sl["id"] == slot_id:
             return {**sl, "local_time_note": local_note(sl), "avoid_topics": s.get("avoid_topics", []),

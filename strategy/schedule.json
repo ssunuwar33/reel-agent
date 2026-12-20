@@ -1,5 +1,52 @@
 {
   "reels_per_day": 2,
-  "off": ["gulf"],
-  "why": "Owner's choice (20 Dec): 2 reels a day so each one gets its own Claude usage window. South Asia daily, Europe and USA take turns. Delete 'gulf' from 'off' (and raise reels_per_day) to bring it back."
+  "audience": "UK and US viewers only (English, 18-44). South Asia and the Gulf are switched off.",
+  "off": [
+    "south_asia",
+    "gulf"
+  ],
+  "slots": {
+    "europe": {
+      "name": "UK",
+      "countries": [
+        "GB",
+        "IE"
+      ],
+      "days": "daily",
+      "priority": 1,
+      "timezones": [
+        [
+          "UK",
+          "Europe/London"
+        ]
+      ],
+      "audience": "UK viewers, 18-44, scrolling in the evening. Our top country so far (1,219 views in 4 weeks).",
+      "themes": [
+        "everyday tricks that really work",
+        "you've been doing it wrong",
+        "what happens if…",
+        "how everyday things are made",
+        "kitchen & food science",
+        "body & brain",
+        "weird nature"
+      ],
+      "time_utc": "19:00"
+    },
+    "usa": {
+      "days": "daily",
+      "priority": 1,
+      "audience": "US viewers, 18-44, evening. Our second country (900 views in 4 weeks).",
+      "themes": [
+        "everyday tricks that really work",
+        "you've been doing it wrong",
+        "what happens if…",
+        "how everyday things are made",
+        "food science",
+        "engineering",
+        "weird nature"
+      ],
+      "time_utc": "01:00"
+    }
+  },
+  "why": "Owner's choice (20 Dec): UK and US only, 2 reels a day: UK 19:00 UK time and US 01:00 UK time (8 pm New York). Each reel is made in its own Claude usage window. The themes lean on what did best so far (practical everyday tricks); space and news-event topics did worst. Times are pinned so the two reels never share a usage window."
 }
