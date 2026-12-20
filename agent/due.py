@@ -10,7 +10,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-EARLY = timedelta(minutes=125)  # start making the reel up to ~2 h before its slot (a Blender reel takes ~55 min)…
+EARLY = timedelta(minutes=245)  # start making the reel up to ~4 h before its slot (a sharp Blender reel takes ~3.5 h)…
 LATE = timedelta(minutes=150)   # …or up to 2.5 h after it: GitHub often starts or skips scheduled runs late
 
 

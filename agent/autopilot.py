@@ -4,10 +4,11 @@ python -m agent.autopilot --slot south_asia --slot-time 2026-12-07T14:00:00Z [--
 """
 import argparse
 import json
+import re
 import os
 import time
 import traceback
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from . import memory, strategy
 from .config import CFG, OUT, log
@@ -17,6 +18,27 @@ from .llm import AIError
 from .writer import SkipReel
 
 MAX_WAIT_MIN = 75  # if the reel is ready early, wait (up to this long) and post at the exact slot time
+MAKE_MIN = 215            # about how long one reel takes to make (research → render → checks)
+LIMIT_WAIT_MAX_MIN = 100  # if the Claude plan's usage limit resets soon enough, wait for it instead of skipping
+
+
+def _limit_reset(msg: str):
+    """'You've hit your 5-hour limit · resets 5pm (UTC)' → that time today/tomorrow (UTC), else None."""
+    if not re.search(r"limit", msg, re.I):
+        return None
+    m = re.search(r"resets\s+(?:at\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)?", msg, re.I)
+    if not m:
+        return None
+    h, mi, ap = int(m.group(1)), int(m.group(2) or 0), (m.group(3) or "").lower()
+    if ap == "pm" and h < 12:
+        h += 12
+    if ap == "am" and h == 12:
+        h = 0
+    now = datetime.now(timezone.utc)
+    t = now.replace(hour=h % 24, minute=mi, second=0, microsecond=0)
+    if t < now - timedelta(minutes=5):
+        t += timedelta(days=1)
+    return t
 
 
 def _publish(meta: dict, tag: str) -> tuple[list[str], bool]:
@@ -37,6 +59,7 @@ def _publish(meta: dict, tag: str) -> tuple[list[str], bool]:
                 extra["youtube_id"] = url.rstrip("/").split("/")[-1]
             if platform == "facebook":
                 extra["facebook_id"] = url.rstrip("/").split("/")[-1]
+                meta["_facebook_video_id"] = extra["facebook_id"]     # Instagram's backup source
             memory.update(tag, posted={platform: url}, **extra)
             lines.append(f"✅ **{platform}**: {url}")
             log(f"{platform}: {url}")
@@ -48,6 +71,19 @@ def _publish(meta: dict, tag: str) -> tuple[list[str], bool]:
             traceback.print_exc()
             lines.append(f"⚠️ **{platform}** failed: `{str(e)[:300]}`")
     return lines, ok
+
+
+def _credit(meta: dict) -> None:
+    """NASA asks to be acknowledged when its models or maps are used: one short line in each description."""
+    try:
+        models = json.loads((OUT / "models.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return
+    if any(m.get("source") == "nasa" for m in models.values()):
+        line = "3D: NASA"
+        for k in ("youtube_description", "facebook_description", "instagram_caption"):
+            if meta.get(k) and line not in meta[k]:
+                meta[k] = meta[k].rstrip() + f"\n\n{line}"
 
 
 def _usage_block(tag: str | None = None, skipped_entry: dict | None = None) -> str:
@@ -92,7 +128,9 @@ def run(slot_id: str, when: datetime, post: bool = True, demo: bool = False) -> 
     llm.reset_usage()
 
     meta, tried, reasons = None, [], []
-    for attempt in range(1, 4):  # if a topic is unsafe, weak or too hard to explain simply, try up to 2 others
+    attempt, waited = 0, False
+    while attempt < 3:  # if a topic is unsafe, weak or too hard to explain simply, try up to 2 others
+        attempt += 1
         try:
             meta = make_reel(demo=demo, tag=tag, region=region, strict=True, exclude=tried, remember=False)
             break
@@ -101,7 +139,16 @@ def run(slot_id: str, when: datetime, post: bool = True, demo: bool = False) -> 
             reasons.append(str(e))
             if e.topic:
                 tried.append(e.topic)
-        except AIError as e:  # e.g. free daily AI quota used up
+        except AIError as e:  # e.g. the Claude plan's 5-hour limit, or the free AI quota used up
+            reset = _limit_reset(str(e))
+            wait = (reset - datetime.now(timezone.utc)).total_seconds() + 120 if reset else None
+            # a reel takes ~3.5 h: wait only if it can still go out at most ~30 min after the slot time
+            if (not waited and wait and 0 < wait <= LIMIT_WAIT_MAX_MIN * 60
+                    and reset + timedelta(minutes=MAKE_MIN) <= when + timedelta(minutes=30)):
+                log(f"Claude usage limit reached; it resets at {reset:%H:%M} UTC → waiting {wait / 60:.0f} min, then trying again")
+                time.sleep(wait)
+                waited, attempt = True, attempt - 1
+                continue
             log(f"AI unavailable: {e}")
             reasons.append(f"AI unavailable: {str(e)[:200]}")
             break
@@ -116,7 +163,7 @@ def run(slot_id: str, when: datetime, post: bool = True, demo: bool = False) -> 
         return
 
     memory.add({"slot": slot_id, "slot_key": key, "release_tag": tag, "topic": meta["topic"],
-                "title": meta["title"], "status": "made", "posted": {}})
+                "title": meta["title"], "format": meta.get("format"), "status": "made", "posted": {}})
     chosen = next((r for r in meta.get("reviews") or [] if r.get("chosen")), None)
     score_line = ""
     if chosen:
@@ -128,11 +175,26 @@ def run(slot_id: str, when: datetime, post: bool = True, demo: bool = False) -> 
               f"Slot: {when:%d %b %H:%M} UTC ({region.get('local_time_note', '')}) · Topic: {meta['topic']}\n"
               + score_line)
 
+    qa_res, blocking = {}, bool(CFG.get("quality_check", {}).get("block", False))
+    if CFG.get("quality_check", {}).get("enabled", True) and not demo:
+        try:
+            from . import qa
+            qa_res = qa.check(meta)
+            memory.update(tag, quality_check={k: qa_res.get(k) for k in ("verdict", "score", "problems")})
+            header += qa.report(qa_res, blocking)
+        except Exception as e:
+            log(f"Final check skipped ({str(e)[:200]})")
+    _credit(meta)
     usage = _usage_block(tag)
     if not post:
         memory.update(tag, status="made_not_posted")
         (OUT / "log.md").write_text(header + "\n🧪 Test run: reel made, **not posted** (download it from this run's artifacts)."
                                     + usage, encoding="utf-8")
+        return
+    if blocking and qa_res.get("verdict") == "fail":
+        memory.update(tag, status="held_by_check")
+        (OUT / "log.md").write_text(header + "\n⛔ Not posted: the final check failed it (the reel is in this run's "
+                                    "artifacts)." + usage, encoding="utf-8")
         return
 
     wait = (when - datetime.now(timezone.utc)).total_seconds()

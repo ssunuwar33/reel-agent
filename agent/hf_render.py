@@ -95,6 +95,17 @@ def prep_stock(clip, dur: float, out_mp4) -> None:
           "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p", out_mp4])
 
 
+def prep_still(png, dur: float, out_mp4) -> None:
+    """A still frame of the SAME scene with a slow push-in: the backup when a 3D scene can't be rendered in time
+    (far better than a different, generic world)."""
+    n = max(2, int(round(dur * int(FPS))))
+    vf = (f"scale={W * 2}:{H * 2}:force_original_aspect_ratio=increase:flags=lanczos,crop={W * 2}:{H * 2},"
+          f"zoompan=z='min(1+0.10*on/{n},1.10)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={n}:s={W}x{H}:fps={FPS},"
+          f"unsharp=5:5:0.8,setsar=1")
+    _run(["ffmpeg", "-y", "-loop", "1", "-i", str(png), "-t", f"{dur:.3f}", "-vf", vf, "-an", "-c:v", "libx264",
+          "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p", str(out_mp4)])
+
+
 def prep_gradient(dur: float, out_mp4, seed: int) -> None:
     c0, c1 = random.Random(seed).choice(GRADIENTS)
     src = f"gradients=s={W}x{H}:c0={c0}:c1={c1}:speed=0.015:r={FPS}:d={dur + 0.5:.2f}"
@@ -140,8 +151,22 @@ def _label_els(labels: list[dict] | None, total: float) -> tuple[list[str], list
     return els, tw
 
 
+def _title_lines(title: str, font_px: int = 54, width_px: int = 752) -> int:
+    """How many lines the title card wraps to (uppercase Inter Black averages ~0.58 em per character)."""
+    per_line = max(8, int(width_px / (0.58 * font_px)))
+    lines, cur = 1, 0
+    for w in str(title).upper().split():
+        add = len(w) + (1 if cur else 0)
+        if cur and cur + add > per_line:
+            lines, cur = lines + 1, len(w)
+        else:
+            cur += add
+    return lines
+
+
 def captions_html(words: list[dict], title: str, total: float, labels: list[dict] | None = None) -> str:
     hi = V.get("highlight_hex", "#FFE500")
+    label_top = 314 + 36 + int(round(_title_lines(title) * 54 * 1.1)) + 24   # always below the title, however long
     groups = _groups(words)
     els, tw = _label_els(labels, total)
     tw.append(f'tl.fromTo("#cap-title-in", {{opacity: 0, y: -40, scale: 0.9}}, '
@@ -183,7 +208,7 @@ def captions_html(words: list[dict], title: str, total: float, labels: list[dict
       background: rgba(8, 12, 24, 0.42); border-radius: 30px; padding: 14px 26px; }}   /* readable on any background */
     .w {{ display: inline-block; margin: 0 10px; }}
     /* labels: a strip just under the title (y 432-560), flat and sharp, one at a time */
-    .lb {{ position: absolute; left: 0; right: 0; top: 436px; display: flex; justify-content: center; z-index: 4; }}
+    .lb {{ position: absolute; left: 0; right: 0; top: {label_top}px; display: flex; justify-content: center; z-index: 4; }}
     .lbi {{ max-width: 820px; padding: 14px 32px; border-radius: 20px; background: {hi}; color: #111;
       font-weight: 900; font-size: 58px; line-height: 1.08; text-align: center; letter-spacing: 0.3px;
       box-shadow: 0 10px 26px rgba(0,0,0,0.45); }}

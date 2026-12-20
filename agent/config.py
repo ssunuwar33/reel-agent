@@ -15,3 +15,9 @@ with open(ROOT / "config.yaml", encoding="utf-8") as f:
 
 def log(msg: str) -> None:
     print(f"▶ {msg}", flush=True)
+    if OUT.exists():                       # also kept in out/run.log, so the final check can read what happened
+        try:
+            with open(OUT / "run.log", "a", encoding="utf-8") as f:
+                f.write(msg + "\n")
+        except OSError:
+            pass

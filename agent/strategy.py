@@ -161,7 +161,9 @@ TASKS:
    seasonal moments in each region for the next 7-10 days (e.g. Diwali, Eid, Ramadan,
    cricket series, ISRO/NASA launches, school exams, heatwaves). Skip political/religious-debate angles;
    festivals are fine as neutral, friendly science hooks (e.g. "the chemistry of fireworks").
-2. Judge which regions, posting times and themes performed best. Compare reels of similar age.
+2. Judge which regions, posting times, themes and FORMATS (each reel's "format": trick, doing_it_wrong,
+   what_if, everyday_mystery, how_its_made, how_it_works) performed best, in views per day. Say plainly which
+   formats to make more of and which to drop. Compare reels of similar age.
    Be careful with tiny samples (fewer than ~5 reels per region = early signal only).
 3. Adjust: posting time per region (HH:MM UTC, hour must be in {s['allowed_hours_utc']}),
    themes per region, priority, and reels_per_day (3 or 4). Keep changes gradual (max ±2h per week).

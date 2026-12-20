@@ -11,6 +11,7 @@ import random
 import re
 import shutil
 import subprocess
+from pathlib import Path
 
 from .config import CFG, ROOT, log
 
@@ -424,6 +425,92 @@ def join_with_transitions(clip_files: list, durations: list[float], transitions:
     log(f"Joined {len(clip_files)} scenes with transitions: {', '.join(transitions[1:])}")
 
 
+SIMPLER = ("Rendering this scene took too long (it timed out). Rewrite it LIGHTER so it renders fast: fewer "
+           "objects and particles, no glass or see-through materials, no smoke volumes, simpler materials and "
+           "a shorter camera move — but keep the SAME place, the same real models, the same action on the same "
+           "words and the same labels. Do not change the shared code.")
+
+
+def _simpler_same_scene(plan, i, lengths, files, workdir, A, sid, left) -> bool:
+    """A scene that timed out gets a lighter version of the SAME scene (never a different, generic world)."""
+    log(f"Scene {i + 1}: asking the director for a lighter version of the same scene")
+    from . import director
+    from . import blender_scene as bs
+    try:
+        fixed = director.fix(plan, {i: SIMPLER})
+        trial = dict(plan)
+        trial["scenes"] = [dict(s) for s in plan["scenes"]]
+        trial["scenes"][i]["code"] = fixed["scenes"][i].get("code", plan["scenes"][i].get("code", ""))
+        if bs.check(director.full_code(trial, i), lengths[i], workdir, A(i), sid(i)):
+            return False
+        ok = bs.render_scene(director.full_code(trial, i), lengths[i], files[i], workdir, A(i), sid(i),
+                             int(max(180, left - 60)), "fast")
+        if ok:
+            plan["scenes"][i]["code"] = trial["scenes"][i]["code"]
+            log(f"Scene {i + 1}: the lighter version rendered")
+        return ok
+    except Exception as e:
+        log(f"Scene {i + 1}: lighter version failed ({str(e)[:150]})")
+        return False
+
+
+def _verify_art_fixes(plan, scenes, new_previews, notes, refs, ref_images, previews, est, previews_for,
+                      lengths, workdir, A, sid):
+    """The art reviewer's fixes are checked on the NEW test frames (not taken on its word). Scenes where the
+    problem is still visible get one more, focused fix; that version is kept only if it builds."""
+    from . import director
+    from . import blender_scene as bs
+    if not new_previews or not CFG.get("blender", {}).get("verify_fixes", True):
+        return plan
+    try:
+        still = director.verify_fixes(scenes, plan, new_previews, notes)
+    except Exception as e:
+        log(f"Fix check skipped ({str(e)[:150]})")
+        return plan
+    ok = [i for i in new_previews if i not in still]
+    log(f"Fix check: {len(ok)} of {len(new_previews)} fixed scene(s) really show the fix"
+        + (" — still wrong: " + "; ".join(f"scene {i + 1}: {w}" for i, w in still.items())[:400] if still else ""))
+    if not still:
+        return plan
+    try:
+        again = director.review(plan, scenes, {i: new_previews[i] for i in still}, refs, ref_images, {}, focus=still)
+        changed = [i for i in again.pop("_changed", []) if i in still]
+        again.pop("_notes", None)
+        trial = dict(plan)
+        trial["scenes"] = [dict(s) for s in plan["scenes"]]
+        for i in changed:
+            trial["scenes"][i] = again["scenes"][i]
+            if bs.check(director.full_code(trial, i), lengths[i], workdir, A(i), sid(i)):
+                trial["scenes"][i] = plan["scenes"][i]       # broke it: keep the previous version
+            else:
+                log(f"Scene {i + 1}: second fix applied")
+        p3, e3 = previews_for([i for i in changed if trial["scenes"][i] is not plan["scenes"][i]])
+        previews.update(p3)
+        est.update(e3)
+        return trial
+    except Exception as e:
+        log(f"Second fix skipped ({str(e)[:150]})")
+        return plan
+
+
+def _check_showable(refs: list[dict], ready: dict, script: dict) -> None:
+    """Only make topics the system can show: every MAIN thing needs a real model or is a pure effect. People and
+    hands are the exception (the camera can be their eyes, or they stay just off-frame)."""
+    if not CFG.get("models3d", {}).get("require_main", True):
+        return
+    shown_by_effect = {"fire_trail", "glow_trail", "tail", "flow", "light_rays", "lightning", "flame", "smoke",
+                       "steam", "splash", "drops", "sparks"}
+    missing = [it["key"] for it in refs
+               if it.get("main") and not it.get("pure_effect") and it.get("use") in ("reference", "texture")
+               and not (set(it.get("effects") or []) & shown_by_effect)      # its effect alone can show it
+               and it["key"] not in ready and not it.get("moves_body") and it.get("category") != "people"
+               and not re.search(r"person|people|hand|man|woman|child|viewer|eye", it["key"])]
+    if missing:
+        from .writer import SkipReel
+        raise SkipReel(f"Can't show this topic well: no real model for its main thing(s) {', '.join(missing)}",
+                       (script or {}).get("topic", ""))
+
+
 def _blender_pass(script, scenes, lengths, files, workdir, seed, cuts=None) -> list[bool]:
     """Renders as many scenes as possible in Blender; returns which ones succeeded.
     references → director (models from the photos) → build check + fix → preview stills → art review →
@@ -457,10 +544,12 @@ def _blender_pass(script, scenes, lengths, files, workdir, seed, cuts=None) -> l
         try:
             from . import models3d
             ready = models3d.find(refs, workdir)
-            ready_text = models3d.for_director(ready)
+            ready_text = models3d.for_director(ready, refs)
             models3d.cleanup_cache()
         except Exception as e:
             log(f"Ready-made models unavailable ({str(e)[:200]}); the director builds the objects")
+        else:
+            _check_showable(refs, ready, script)
 
     # 2) director
     try:
@@ -471,7 +560,7 @@ def _blender_pass(script, scenes, lengths, files, workdir, seed, cuts=None) -> l
     for i, sc_ in enumerate(plan.get("scenes") or []):
         if sc_.get("shot"):
             log(f"Shot {i + 1}: {str(sc_['shot'])[:160]}")
-    assets = bs.fetch_assets(plan.get("assets") or {})
+    assets = bs.fetch_assets(bs.auto_wanted(plan, plan.get("assets") or {}))
     assets["photos"] = photos
     assets.setdefault("models", {}).update({k: m["path"] for k, m in ready.items()})
     assets["model_faces"] = int(CFG.get("models3d", {}).get("model_faces", 150000))
@@ -529,6 +618,8 @@ def _blender_pass(script, scenes, lengths, files, workdir, seed, cuts=None) -> l
                 p2, e2 = previews_for([i for i in changed if i not in bad])
                 previews.update(p2)
                 est.update(e2)
+                plan = _verify_art_fixes(plan, scenes, p2, reviewed.get("_notes", ""), refs, ref_images,
+                                         previews, est, previews_for, lengths, workdir, A, sid)
         except Exception as e:
             log(f"Art review skipped ({str(e)[:200]})")
     (workdir / "blender_scenes.json").write_text(json.dumps(plan, indent=1, ensure_ascii=False), encoding="utf-8")
@@ -553,6 +644,8 @@ def _blender_pass(script, scenes, lengths, files, workdir, seed, cuts=None) -> l
             log(f"Scene {i + 1}: retrying in fast mode")
             ok = bs.render_scene(director.full_code(plan, i), lengths[i], files[i], workdir, A(i), sid(i),
                                  int(max(180, min(left + 300, fast_t * 3 + 60))), "fast")
+        if not ok and budget - (time.time() - t_start) > 240:
+            ok = _simpler_same_scene(plan, i, lengths, files, workdir, A, sid, budget - (time.time() - t_start))
         done[i] = ok
     log(f"Blender rendered {sum(done)}/{n} scenes in {(time.time() - t_start) / 60:.1f} min")
     return done
@@ -563,7 +656,7 @@ def build_visual_track(scenes: list[dict], durations: list[float], clips: list, 
     """Every scene → its own clip (3D world, or stock/gradient as a backup) → one video with transitions.
     Returns (visual_mp4_path, boundaries_in_seconds)."""
     from concurrent.futures import ThreadPoolExecutor
-    from .hf_render import prep_gradient, prep_stock
+    from .hf_render import prep_gradient, prep_stock, prep_still
 
     mode = V.get("visual_mode", "3d")            # 3d = every scene 3D; mixed = 3D only where the writer asked; stock
     T = float(V.get("transition_seconds", 0.45))
@@ -598,6 +691,14 @@ def build_visual_track(scenes: list[dict], durations: list[float], clips: list, 
     def make(i):
         if blender_done[i]:
             return "blender"
+        still = Path(workdir) / f"still_{seed * 100 + i + 1}.png"
+        if still.exists():                     # a frame of this very scene, slowly pushed in
+            try:
+                prep_still(still, lengths[i], files[i])
+                log(f"Scene {i + 1}: 3D render didn't finish → a still of the same scene")
+                return "still"
+            except Exception as e:
+                log(f"Scene {i + 1}: still backup failed ({str(e)[:150]})")
         if want_3d(i):
             try:
                 render_scene(specs[i], lengths[i], files[i], workdir, seed=seed * 100 + i + 1)

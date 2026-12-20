@@ -55,7 +55,7 @@ jobs:
     needs: check
     if: needs.check.outputs.due == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 180              # ~55 min to make a reel + waiting for the exact slot time
+    timeout-minutes: 350              # ~3.5 h to make a sharp reel + waiting for the exact slot time (max 360)
     concurrency:
       group: reel-agent-${{ github.ref_name }}   # live runs (main) queue together; test runs from a branch never block them
       cancel-in-progress: false
@@ -135,6 +135,12 @@ jobs:
           key: polyhaven-${{ steps.keys.outputs.week }}-${{ github.run_id }}
           restore-keys: polyhaven-
 
+      - name: Restore real-people kit (MPFB + MakeHuman assets, cached)
+        uses: actions/cache@v4
+        with:
+          path: /home/runner/.cache/reel-agent-people
+          key: people-mpfb-v2.0.18-assets-cc0-v1
+
       - name: Install anything not in the cache
         run: |
           [ "${{ steps.cache-node.outputs.cache-hit }}" = "true" ] || npm ci --no-audit --no-fund
@@ -147,6 +153,8 @@ jobs:
           echo 0 | sudo tee /proc/sys/kernel/apparmor_restrict_unprivileged_userns || true
           npx hyperframes browser ensure      # instant when Chrome is already cached
           npx hyperframes doctor || true
+          # Real-looking people (CC0): MPFB for Blender + MakeHuman skins/hair/clothes. Never fails the run.
+          PEOPLE_CACHE=/home/runner/.cache/reel-agent-people python -m agent.humans setup || true
 
       - name: Research → script → review → voice → video → post
         env:

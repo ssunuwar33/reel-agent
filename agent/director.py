@@ -55,6 +55,14 @@ Storytelling (use these to ACT OUT what the line says)
   counter(...)   don't use: numbers that count go in the scene's "labels" list with "count" (crisp, flat)
   show(obj, t) / hide(obj, t)   make something appear / disappear at time t (before → after)
   follow(obj, points, t0, t1)   move along a path (car, plane, ball, person walking)
+People (REAL-LOOKING dressed humans; only when a person is listed under READY MODELS)
+  person(loc, pose="stand", gender="female"|"male", age=30, skin="light"|"medium"|"dark", build="average",
+         outfit="casual"|"work"|"suit"|"sport", rot=0, look_up=0, look_at=None, point_at=None) → ONE handle
+        pose: stand idle talk point wave cheer think shrug hold hold_one walk sit type crouch look_up, or a
+        timeline [(0, "stand"), (1.6, "point")] so the pose changes ON the beat. They face -Y (the front
+        camera); feet on the ground at loc. Real height ~1.6-1.8 m: frame them with camera(subject=[p, ...]).
+  hand(p, "R"|"L")   the palm: parent a held thing to it (cup.parent = hand(p)) or close_up(hand(p)) for a
+        hand doing something (a hand near the fridge, a hand sprinkling salt).
 Motion
   key(obj, t, loc=None, rot=None, scale=None)   pop_in(obj, t, dur=0.5)   move(obj, to, t0, t1)
   spin(obj, rate_deg_per_s, axis="z")   bob(obj, height, period)
@@ -62,6 +70,22 @@ Motion
         real rigid-body physics: give the floor/table physics(floor, active=False)
   flow(start, end, color, count=24, speed=0.6, curve=0.5, size=0.1, spread=0.15, t0=0)
         glowing particles streaming along a curve: air, water, heat, electricity, signals, blood
+Effects (what a 3D artist adds ON TOP of real models; use them exactly as each item's recipe says)
+  xray(obj, color="#9fdcff")   see-through look (faint body, bright edges) to show what's inside a fridge, an
+        engine, a body: FAST and clear. Never glass for see-through views (very slow, washed out).
+  planet(key, radius, loc, spin=12, atmosphere=None)   a real globe from a ready map (Earth, Moon, Mars…)
+  trail(obj, kind="fire"|"glow", length=12, size=None, t0, t1)   a trail following a MOVING object: a burning
+        shooting star / meteor / re-entry ("fire": white-hot head → orange → red), a glowing streak ("glow").
+        Animate obj FIRST (move/follow), then call trail(obj).
+  tail(obj, away=(x, y, z), length=4)   a comet's glowing gas + dust tails pointing `away` (from the Sun)
+  smoke(loc, t0, t1, kind="smoke"|"steam"|"dust", rate=5, rise=1.2, size=0.25)   rising puffs that grow and fade
+  steam(loc, t0, t1, size=0.12)          white steam (kettle, hot cup, boiling water)
+  sparks(loc, t0, count=18, color, speed=2.5, every=0)   a burst of glowing sparks (impact, welding, breaking up)
+  flame(loc, size=0.3, t0, t1)           a flickering flame (candle, burner, campfire; rotate for a rocket)
+  drops(center, area=(w, d), t0, t1, count=40, speed=7)   falling drops (rain; tiny area = a dripping tap)
+  splash(loc, t0, count=14, size=1)      water splashing up and out
+  lightning(start, end, t0, flashes=2)   a jagged bolt with a flash of light
+  light_rays(start, end, count=5, color) soft beams of light (sunlight through air or a window, a torch)
 Camera (call exactly once, LAST)
   camera(target=None, distance="auto", height=0.18, move="orbit", angle=-60, sweep=35, lens=30, subject=None)
         subject=[obj or model handle] aims at and frames that subject (target only to aim somewhere else).
@@ -94,8 +118,9 @@ STORYBOARD FIRST
   dish antenna" / "The pulse crosses from Earth to Voyager while a clock counts 0 → 23 h" / "The top
   block slides past the edge and the stack tips and falls".
 - Then build exactly that. Every scene needs at least one ACTION that matches the line's verb (move,
-  travel, fall, open, spin, send, grow, cool, light up, appear/disappear). Show what people do through the
-  object (the bike gets pushed in from off-frame and rolls) rather than a blocky person; signal() for any message/communication, a "count" label for every number the line says,
+  travel, fall, open, spin, send, grow, cool, light up, appear/disappear). When a READY person is listed,
+  people act it out (person(...) pushes, points, looks up, holds); without one, show it through the object
+  (the bike gets pushed in from off-frame and rolls); signal() for any message/communication, a "count" label for every number the line says,
   show()/hide() for before → after, follow() for journeys, physics() for falling/tipping, flow() for
   air/water/heat, arc= cutaways to see inside.
 - The first scene shows the hook (the problem / the obvious way failing) AS DRAMATIC MOTION FROM THE VERY
@@ -143,9 +168,12 @@ RULES
   Never show it standing still with an arrow pointing at it; arrows and labels only support the motion.
   Two things moving in opposite directions → both visibly spin/move opposite ways.
 - REAL THINGS ARE NEVER BUILT FROM SHAPES. Anything a viewer would recognise as a real thing (people, hands,
-  animals, vehicles, machines, tools, food, furniture, products, plants) comes ONLY from READY MODELS. Shapes
-  (box, cyl, sphere…) are only for: arrows, flow lines, diagram pieces, cutaway slices, and plain set dressing
-  (ground, walls, kerbs, road lines, a plain table top). If a real thing has no ready model, plan the scene
+  animals, vehicles, machines, tools, food, furniture, products, plants) comes ONLY from READY MODELS (people
+  from person(...)). Shapes (box, cyl, sphere…) are only for: arrows, flow lines, diagram pieces, cutaway
+  slices, and plain set dressing (ground, walls, kerbs, road lines, a plain table top) — and set dressing
+  always gets a REAL SURFACE: mat("wood"), mat("concrete"), mat("brick"), mat("steel"), mat("fabric"),
+  mat("marble"), mat("tiles"), mat("plaster")… are real photo-scanned surfaces, never flat colours. Use plain
+  hex colours only for arrows, flows and diagram pieces. If a real thing has no ready model, plan the scene
   WITHOUT it: keep it off-frame and show its effect (the bike rolls in as if pushed; the broom tips and is
   caught from below the frame edge), or show a different real thing that has a model. Never fake it.
   The one exception: big man-made structures made of geometric parts (a building, stadium, tower, bridge,
@@ -171,12 +199,16 @@ RULES
 - EVERYDAY COMPARISON: when the line compares to something everyday (a broom balanced on a hand, a ball on a
   slope, water drying off a wet hand), SHOW that thing actually happening, simply and clearly, then the real
   object doing the same. Never a photo or a screen() of it instead.
+- RECIPES: every item under READY MODELS comes with its recipe (real look, base model, effects). Build it the way
+  the recipe says: the comet is its rock model + tail(...); a shooting star is its small-rock model moving fast
+  + trail(rock, "fire"); a kettle + steam(...). "EFFECT ONLY" items are made from effects alone. Items with
+  "NO REAL MODEL FOUND" are kept off-frame (or only their effect shows), never built from shapes.
 - SHOW SITUATIONS, NOT WORDS: ask "what would this look like in real life?" before choosing what to show.
   "Your eyes see blue" = a person looking up at the sky, or the view FROM their eyes (camera on the ground
   looking up into a real sky) — never a giant eyeball. "Your hand feels the heat" = a hand near the back of
   the fridge. Body parts (eye, hand, ear, brain, heart) appear only as part of a person in a real moment,
-  never as giant separate organs, unless the topic is how that organ works. With no person model, use the
-  person's point of view: the camera IS their eyes.
+  never as giant separate organs, unless the topic is how that organ works. With a ready person, show them
+  doing it (person(..., pose="look_up")); with none, use the person's point of view: the camera IS their eyes.
 - INVISIBLE THINGS AS FLOWS WITH DIRECTION: heat, cold, air, light, sound, electricity, pressure, a force are
   shown with flow(...) streams or arrow(...)s that TRAVEL along their real path, big enough to read on a phone
   (heat red/orange, cold blue, air pale blue/white, light in its colour): heat streams from the food into the
@@ -294,6 +326,39 @@ OUTPUT JSON ONLY: {{"shared": "fixed shared code (or the same)", "scenes": [{{"s
     return new
 
 
+VERIFY_SYSTEM = """You check whether fixes really worked. You only trust what you SEE in the new test frames,
+never what the fix notes say was done."""
+
+
+def verify_fixes(scenes: list[dict], plan_: dict, previews: dict[int, str], notes: str) -> dict[int, str]:
+    """After the art review changed scenes: look at the NEW test frames and say which problems are still there.
+    → {scene_index: what is still wrong} (empty = every fix really shows)."""
+    if not previews:
+        return {}
+    items = [{"scene": i + 1, "line": scenes[i].get("text", ""), "shot": plan_["scenes"][i].get("shot", ""),
+              "new_test_frames": Path(p).name} for i, p in sorted(previews.items())]
+    prompt = f"""The art reviewer found these problems and says it fixed them:
+{notes[:2500]}
+
+Here are the NEW test frames (start | middle | end) of the scenes it changed:
+{json.dumps(items, ensure_ascii=False)}
+
+For each scene, look at its new frames and answer: is the problem it named really gone, and does the frame now
+clearly show what the line says? Judge only what you can see.
+OUTPUT JSON ONLY: {{"scenes": [{{"scene": n, "fixed": true, "still_wrong": "short, empty if fixed"}}]}}"""
+    set_step("director-verify")
+    out = ask_json(VERIFY_SYSTEM, prompt, max_tokens=1500, images=[previews[i] for i in sorted(previews)])
+    bad = {}
+    for x in out.get("scenes") or []:
+        try:
+            i = int(x["scene"]) - 1
+            if i in previews and x.get("fixed") is False:
+                bad[i] = str(x.get("still_wrong") or "the problem is still visible")[:200]
+        except (KeyError, TypeError, ValueError):
+            pass
+    return bad
+
+
 def full_code(plan_: dict, i: int) -> str:
     return HEADER + (plan_.get("shared") or "") + "\n\n" + (plan_["scenes"][i].get("code") or "")
 
@@ -304,7 +369,7 @@ the key objects look like the real thing? You fix problems by editing the Blende
 
 
 def review(plan_: dict, scenes: list[dict], previews: dict[int, str], refs: list[dict] | None,
-           ref_images: list[str], slow: dict[int, float]) -> dict:
+           ref_images: list[str], slow: dict[int, float], focus: dict[int, str] | None = None) -> dict:
     """One look-and-fix round: Claude sees each scene's test frame next to the reference photos and returns
     corrected code for the scenes that need it (and lighter versions of scenes that are too slow)."""
     shown = list(previews.values()) + [p for p in ref_images if p not in previews.values()]
@@ -315,8 +380,13 @@ def review(plan_: dict, scenes: list[dict], previews: dict[int, str], refs: list
                       "shot": plan_["scenes"][i].get("shot", ""), "labels": plan_["scenes"][i].get("labels", []),
                       "test_frame": Path(previews[i]).name if i in previews else "(no preview)",
                       "too_slow": f"estimated {slow[i]:.0f}s to render: make it at least 2x lighter" if i in slow else ""})
+    focus_txt = ""
+    if focus:
+        focus_txt = ("\nSECOND LOOK — after your last fix, these scenes STILL have the problem (checked on the new test "
+                     "frames). Fix ONLY these scenes, and make sure the fix really shows on screen:\n"
+                     + "\n".join(f"- scene {i + 1}: {why}" for i, why in focus.items()) + "\n")
     prompt = f"""{KIT_MANUAL}
-
+{focus_txt}
 Look at every test frame (small, low quality is expected) and the reference photos. For each scene decide:
 1. Does the frame clearly show what the line says (the action, not just an object)? Is the subject in frame,
    big enough, lit, not cut off, not hidden behind something?
@@ -368,6 +438,7 @@ OUTPUT JSON ONLY: {{"notes": "one line per scene: what is wrong or ok",
     if out.get("notes"):
         log("Art review: " + str(out["notes"])[:600].replace("\n", " | "))
     new = dict(plan_)
+    new["_notes"] = str(out.get("notes") or "")
     new["scenes"] = [dict(x) for x in plan_["scenes"]]
     if isinstance(out.get("shared"), str) and out["shared"].strip():
         new["shared"] = out["shared"]

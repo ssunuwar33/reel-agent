@@ -129,7 +129,7 @@ def make_reel(demo: bool = False, tag: str = "local", region: dict | None = None
     if keep:
         debug.write_text(keep, encoding="utf-8")
 
-    from .writer import narration
+    from .writer import narration, SkipReel
     from .render import render as ffmpeg_render, scene_durations
     from . import hf_render
     from .broll import find_clips
@@ -142,6 +142,8 @@ def make_reel(demo: bool = False, tag: str = "local", region: dict | None = None
         from .writer import set_region, write_and_review
         set_region(region)
         topic = find_topic(region, exclude=exclude)
+        from .factcheck import verify
+        topic = verify(topic)                       # each key fact checked against its own source page
         script, reviews = write_and_review(topic, strict=strict)
 
     text = narration(script)
@@ -181,6 +183,8 @@ def make_reel(demo: bool = False, tag: str = "local", region: dict | None = None
             from .scene3d import build_visual_track
             visual, boundaries = build_visual_track(script["scenes"], durations, clips, OUT, seed=seed,
                                                     models=script.get("models"), script=script)
+        except SkipReel as e:
+            raise SkipReel(str(e), topic.get("topic", "")) from None
         except Exception as e:
             log(f"3D scene builder failed, using the older edit:\n{str(e)[:1500]}")
     if not boundaries:
@@ -228,6 +232,7 @@ def make_reel(demo: bool = False, tag: str = "local", region: dict | None = None
         "region": region["id"] if region else None,
         "topic": topic["topic"],
         "angle": topic.get("angle"),
+        "format": topic.get("format"),
         "why_now": topic.get("why_now"),
         "title": script["title"],
         "youtube_title": script["youtube_title"],
@@ -244,6 +249,7 @@ def make_reel(demo: bool = False, tag: str = "local", region: dict | None = None
         "sources": [f.get("source") for f in topic.get("key_facts", []) if f.get("source")],
         "reviews": reviews,
         "duration_seconds": round(words[-1]["end"] + 0.6, 1),
+        "scene_durations": [round(d, 2) for d in durations],
     }
     (OUT / "meta.json").write_text(json.dumps(meta, indent=2, ensure_ascii=False), encoding="utf-8")
 

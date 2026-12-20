@@ -14,6 +14,7 @@ Everything is in metres, Z is up, times are in SECONDS. The runner calls kit.ini
 script and kit.finish() + kit.render_frames(...) after it.
 """
 import math
+import sys
 import random
 
 import bpy
@@ -108,7 +109,19 @@ PRESETS = {
     "paper": dict(color="#f5f1e8", rough=0.9), "skin": dict(color="#d9a07a", rough=0.55),
     "white": dict(color="#f2f2f2", rough=0.5), "black": dict(color="#111111", rough=0.5),
     "screen": dict(color="#0d1b2a", rough=0.15, emit="#4cc9f0", emit_strength=1.5),
+    "marble": dict(color="#e6e2da", rough=0.25), "tiles": dict(color="#d9d6cf", rough=0.35),
+    "plaster": dict(color="#d8d2c6", rough=0.9), "leather": dict(color="#5a3825", rough=0.55),
+    "carpet": dict(color="#6b5b4b", rough=1.0), "granite": dict(color="#6d6a66", rough=0.4),
+    "dirt": dict(color="#6b5038", rough=0.95), "mud": dict(color="#4a3a2a", rough=0.7),
+    "gravel": dict(color="#8b8580", rough=0.95), "bark": dict(color="#5b4636", rough=0.95),
+    "cardboard": dict(color="#b48a5a", rough=0.85), "ceramic": dict(color="#f1efe9", rough=0.15),
+    "rust": dict(color="#8a4a2b", rough=0.8, metal=0.3), "painted_metal": dict(color="#4f6d7a", rough=0.4, metal=0.6),
 }
+# presets that get a real photo-scanned surface (Poly Haven, CC0) when one was fetched for this reel
+SURFACES = {"wood", "concrete", "asphalt", "brick", "rock", "sand", "grass", "snow", "fabric", "iron", "steel",
+            "marble", "tiles", "plaster", "leather", "carpet", "granite", "dirt", "mud", "gravel", "bark",
+            "cardboard", "rust", "paper", "aluminium", "painted_metal"}
+NO_DETAIL = {"glass", "water", "ice", "screen", "chrome", "white", "black"}
 _mats = {}
 
 
@@ -150,6 +163,15 @@ def mat(kind="white", color=None, rough=None, metal=None, glass=None, emit=None,
     if base.get("alpha") is not None and float(base["alpha"]) < 1:
         b.inputs["Alpha"].default_value = float(base["alpha"])
     tex = ASSETS.get("textures", {}).get(texture) if texture else None
+    preset = kind if isinstance(kind, str) and kind in PRESETS else None
+    if not tex and preset in SURFACES:
+        auto = ASSETS.get("textures", {}).get(f"_auto_{preset}")
+        if auto:
+            _real_surface(nt, b, auto, color if color is not None else None)
+            _mats[key] = m
+            return m
+    if not tex and preset and preset not in NO_DETAIL and not base.get("glass") and not base.get("emit"):
+        _micro_detail(nt, b, float(base.get("rough", 0.5)))
     if tex:
         coord = nt.nodes.new("ShaderNodeTexCoord")
         mapn = nt.nodes.new("ShaderNodeMapping")
@@ -173,6 +195,72 @@ def mat(kind="white", color=None, rough=None, metal=None, glass=None, emit=None,
             nt.links.new(nm.outputs["Normal"], b.inputs["Normal"])
     _mats[key] = m
     return m
+
+
+def _real_surface(nt, b, tex, tint=None):
+    """A photo-scanned surface wrapped by box projection in real-world size (no UVs needed, no stretching on
+    boxes, cylinders or the ground). tint recolours it (e.g. blue fabric) while keeping its detail."""
+    coord = nt.nodes.new("ShaderNodeTexCoord")
+    mapn = nt.nodes.new("ShaderNodeMapping")
+    s = 1.0 / max(0.05, float(tex.get("size_m") or 2.0))
+    mapn.inputs["Scale"].default_value = (s, s, s)
+    nt.links.new(coord.outputs["Object"], mapn.inputs["Vector"])
+
+    def img(path, colour):
+        n = nt.nodes.new("ShaderNodeTexImage")
+        n.image = bpy.data.images.load(path, check_existing=True)
+        n.projection, n.projection_blend = "BOX", 0.25
+        if not colour:
+            n.image.colorspace_settings.name = "Non-Color"
+        nt.links.new(mapn.outputs["Vector"], n.inputs["Vector"])
+        return n
+    if tex.get("diffuse"):
+        d = img(tex["diffuse"], True)
+        out = d.outputs["Color"]
+        if tint is not None:
+            bw = nt.nodes.new("ShaderNodeRGBToBW")
+            nt.links.new(out, bw.inputs["Color"])
+            mul = nt.nodes.new("ShaderNodeMath")
+            mul.operation, mul.use_clamp = "MULTIPLY", False
+            mul.inputs[1].default_value = 2.0
+            nt.links.new(bw.outputs["Val"], mul.inputs[0])
+            mix = nt.nodes.new("ShaderNodeMix")
+            mix.data_type, mix.blend_type = "RGBA", "MULTIPLY"
+            mix.inputs["Factor"].default_value = 1.0
+            mix.inputs["A"].default_value = (*_rgb(tint), 1)
+            nt.links.new(mul.outputs[0], mix.inputs["B"])
+            out = mix.outputs["Result"]
+        nt.links.new(out, b.inputs["Base Color"])
+    if tex.get("rough"):
+        nt.links.new(img(tex["rough"], False).outputs["Color"], b.inputs["Roughness"])
+    if tex.get("normal"):
+        nm = nt.nodes.new("ShaderNodeNormalMap")
+        nm.inputs["Strength"].default_value = 0.8
+        nt.links.new(img(tex["normal"], False).outputs["Color"], nm.inputs["Color"])
+        nt.links.new(nm.outputs["Normal"], b.inputs["Normal"])
+
+
+def _micro_detail(nt, b, rough):
+    """Real surfaces are never perfectly even: a little roughness variation and fine bumps stop a material
+    looking like smooth plastic (cheap: two noise nodes)."""
+    coord = nt.nodes.new("ShaderNodeTexCoord")
+    n1 = nt.nodes.new("ShaderNodeTexNoise")
+    n1.inputs["Scale"].default_value = 6.0
+    n1.inputs["Detail"].default_value = 4.0
+    nt.links.new(coord.outputs["Object"], n1.inputs["Vector"])
+    rmap = nt.nodes.new("ShaderNodeMapRange")
+    rmap.inputs["To Min"].default_value = max(0.02, rough - 0.12)
+    rmap.inputs["To Max"].default_value = min(1.0, rough + 0.12)
+    nt.links.new(n1.outputs["Fac"], rmap.inputs["Value"])
+    nt.links.new(rmap.outputs["Result"], b.inputs["Roughness"])
+    n2 = nt.nodes.new("ShaderNodeTexNoise")
+    n2.inputs["Scale"].default_value = 140.0
+    nt.links.new(coord.outputs["Object"], n2.inputs["Vector"])
+    bump = nt.nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.06
+    bump.inputs["Distance"].default_value = 0.002
+    nt.links.new(n2.outputs["Fac"], bump.inputs["Height"])
+    nt.links.new(bump.outputs["Normal"], b.inputs["Normal"])
 
 
 def glow(obj, color="#7fd8ff", strength=6, pulse=0.0):
@@ -268,6 +356,19 @@ def sky(kind="day", strength=1.0, sun_angle=None, turn=0.0, hdri=True):
     else:   # studio / indoor: soft neutral backdrop with key, fill and rim lights
         bg.inputs["Color"].default_value = (*_rgb("#7d8590" if kind == "studio" else "#efe6da"), 1)
         bg.inputs["Strength"].default_value = 0.35 * strength
+        studio = ASSETS.get("hdri_studio")
+        if studio:   # the camera sees the plain backdrop; light and reflections come from a real studio photo
+            env = nt.nodes.new("ShaderNodeTexEnvironment")
+            env.image = bpy.data.images.load(studio, check_existing=True)
+            bg2 = nt.nodes.new("ShaderNodeBackground")
+            bg2.inputs["Strength"].default_value = 0.6 * strength
+            nt.links.new(env.outputs["Color"], bg2.inputs["Color"])
+            lp = nt.nodes.new("ShaderNodeLightPath")
+            mix = nt.nodes.new("ShaderNodeMixShader")
+            nt.links.new(lp.outputs["Is Camera Ray"], mix.inputs["Fac"])
+            nt.links.new(bg2.outputs[0], mix.inputs[1])
+            nt.links.new(bg.outputs[0], mix.inputs[2])
+            nt.links.new(mix.outputs[0], out.inputs[0])
         area((4, -5, 6), 900, "#fff4e6", 4)
         area((-6, -3, 3), 300, "#e6f0ff", 4)
         area((0, 6, 5), 500, "#ffffff", 3)
@@ -626,6 +727,17 @@ def copy(o, loc=None, rot=None, scale=None):
     c = o.copy()
     if o.data is not None:
         c.data = o.data   # linked: cheap
+    ad = c.animation_data
+    if ad and ad.action:  # its own copy of the animation (a shared one made every copy move as one)
+        slot_name = getattr(getattr(ad, "action_slot", None), "name_display", None)
+        act = ad.action.copy()
+        ad.action = act
+        slots = getattr(act, "slots", None)
+        if slots and len(slots):
+            try:
+                ad.action_slot = next((sl for sl in slots if sl.name_display == slot_name), slots[0])
+            except (AttributeError, TypeError, RuntimeError):
+                pass
     bpy.context.scene.collection.objects.link(c)
     if loc is not None:
         c.location = loc
@@ -670,6 +782,8 @@ def model(name, loc=(0, 0, 0), rot=(0, 0, 0), size=1.0):
     path = ASSETS.get("models", {}).get(name)
     if not path:
         return None
+    if str(path).lower().endswith((".jpg", ".jpeg", ".png", ".tif", ".tiff", ".webp")):
+        return planet(name, radius=max(0.1, float(size) / 2), loc=loc)   # a real map → a real globe
     before = set(bpy.data.objects)
     try:
         if path.endswith(".blend"):
@@ -975,84 +1089,105 @@ def fog(height=1.2, size=60.0, density=0.5, color="#dfe7ef", layers=6):
 
 
 # ── storytelling ─────────────────────────────────────────────────────────────
-def _limb(parent_pos, length, radius, m, name):
-    pivot = bpy.data.objects.new(name, None)
-    bpy.context.scene.collection.objects.link(pivot)
-    pivot.location = parent_pos
-    seg = cyl(r=radius, h=length, loc=(0, 0, -length / 2), m=m, verts=16)
-    seg.parent = pivot
-    return pivot, seg
+def _tone(skin):
+    """Old code passed a hex skin colour: map it to light / medium / dark."""
+    if isinstance(skin, str) and skin.startswith("#") and len(skin) == 7:
+        lum = sum(int(skin[i:i + 2], 16) for i in (1, 3, 5)) / 3
+        return "light" if lum > 170 else ("medium" if lum > 115 else "dark")
+    return skin or "light"
 
 
-def person(loc=(0, 0, 0), pose="stand", color="#3a86ff", skin="#d9a07a", rot=0.0, scale=1.0, pants="#1d3557",
-           t0=0.0):
-    """A simple 1.75 m person facing -Y (towards a front camera). pose: stand | point | wave | cheer | think |
-    type (seated at a desk, hands moving) | walk (legs and arms swing; move it with move()/follow()) | sit.
-    rot = turn in degrees. Returns a handle (group) you can move/rotate.
-    Blocky shape-built people look cheap, so this now returns an EMPTY handle (nothing is drawn): old scene
-    code keeps working, and people only appear as real ready models."""
-    if not ASSETS.get("shape_people", False):
-        e = bpy.data.objects.new("person_hidden", None)
-        bpy.context.scene.collection.objects.link(e)
-        e.location = _vec3(loc)
-        return e
-    shirt, legs_m, skin_m = mat("fabric", color=color), mat("fabric", color=pants), mat("skin", color=skin)
-    seated = pose in ("type", "sit")
-    hip_z = 0.55 if seated else 0.95
-    parts = []
-    torso = sphere(r=0.21, loc=(0, 0, hip_z + 0.32), scale=(1, 0.65, 1.55), m=shirt)
-    head = sphere(r=0.125, loc=(0, 0, hip_z + 0.74), m=skin_m)
-    parts += [torso, head]
-    legs, arms = [], []
-    for sx in (-1, 1):
-        lp, ls = _limb((0.1 * sx, 0, hip_z), 0.9 if not seated else 0.5, 0.075, legs_m, "leg")
-        ap, as_ = _limb((0.27 * sx, 0, hip_z + 0.55), 0.62, 0.055, shirt, "arm")
-        legs.append(lp)
-        arms.append(ap)
-        parts += [lp, ls, ap, as_]
-        ap.rotation_euler.y = math.radians(8 * sx)
-    R, L = arms[1], arms[0]          # right arm is +X
-    if seated:
-        for lp in legs:
-            lp.rotation_euler.x = math.radians(-90)
-    if pose == "point":
-        R.rotation_euler = Euler((math.radians(-85), 0, math.radians(-10)))
-    elif pose in ("wave", "cheer"):
-        R.rotation_euler.y = math.radians(-150)
-        if pose == "cheer":
-            L.rotation_euler.y = math.radians(150)
-        t = 0.0
-        while t <= DURATION:
-            R.rotation_euler.y = math.radians(-150 + (12 if int(t / 0.25) % 2 else -12))
-            R.keyframe_insert("rotation_euler", frame=frames(t))
-            t += 0.25
-    elif pose == "think":
-        R.rotation_euler = Euler((math.radians(-150), 0, math.radians(25)))
-    elif pose == "type":
-        for a in arms:
-            a.rotation_euler.x = math.radians(-65)
-        t = 0.0
-        while t <= DURATION:
-            for i, a in enumerate(arms):
-                a.rotation_euler.x = math.radians(-65 + (6 if (int(t / 0.15) + i) % 2 else -2))
-                a.keyframe_insert("rotation_euler", frame=frames(t))
-            t += 0.15
-    elif pose == "walk":
-        t = 0.0
-        while t <= DURATION:
-            ph = math.sin(t / 0.9 * 2 * math.pi)
-            for i, (lp, ap) in enumerate(zip(legs, arms)):
-                sgn = 1 if i else -1
-                lp.rotation_euler.x = math.radians(25 * ph * sgn)
-                ap.rotation_euler.x = math.radians(-22 * ph * sgn)
-                lp.keyframe_insert("rotation_euler", frame=frames(t))
-                ap.keyframe_insert("rotation_euler", frame=frames(t))
-            t += 0.15
-    g = group("person", torso, head, legs, arms)
-    g.location = _vec3(loc)
-    g.rotation_euler.z = math.radians(float(rot) if isinstance(rot, (int, float)) else _vec3(rot)[2])
-    g.scale = (scale,) * 3
-    return g
+def person(loc=(0, 0, 0), pose="stand", gender="female", age=30, skin="light", build="average", outfit="casual",
+           rot=0.0, scale=1.0, look_up=0.0, look_at=None, point_at=None, t0=0.0, color=None, pants=None):
+    """A REAL-LOOKING dressed person (MakeHuman, CC0) standing on the ground at loc, facing -Y (the front camera).
+    pose: stand | idle | talk | point | wave | cheer | think | shrug | hold (both hands forward, e.g. a box) |
+    hold_one (right hand) | walk (legs swing; move it with move()/follow()) | sit | type | crouch | look_up.
+    pose can also be a timeline: [(0, "stand"), (1.6, "point")] → changes pose on those seconds (on the beat).
+    gender male|female, age in years (or child|teen|adult|old), skin light|medium|dark, build slim|average|
+    athletic|heavy, outfit casual|work|suit|sport. look_up = degrees, look_at = a point (x,y,z) to face/look at,
+    point_at = a point the right arm points to. rot = turn in degrees. Returns ONE handle to move/rotate.
+    hand(p, "R") gives the palm, to hold things (parent an object to it) or aim a close_up at."""
+    handle = bpy.data.objects.new("person", None)
+    bpy.context.scene.collection.objects.link(handle)
+    handle.location = _vec3(loc)
+    handle.rotation_euler.z = math.radians(float(rot) if isinstance(rot, (int, float)) else _vec3(rot)[2])
+    handle.scale = (float(scale),) * 3
+    try:
+        import people
+        if not people.available():
+            return handle
+        rig, meshes = people.make(gender=gender, age=age, build=build, skin=_tone(skin), outfit=outfit,
+                                  seed=_rng.randint(0, 999))
+    except Exception as e:                       # no people kit → an empty handle (nothing drawn), never a fake
+        print(f"PEOPLE: not drawn ({type(e).__name__}: {str(e)[:120]})", file=sys.stderr)
+        return handle
+    rig.parent = handle
+    bpy.context.view_layer.update()
+    handle["rig"] = rig.name
+
+    def local_dir(pt, bone):
+        bpy.context.view_layer.update()
+        b = rig.pose.bones.get(bone)
+        p = rig.matrix_world.inverted() @ Vector(_vec3(pt))
+        return tuple(p - (b.head if b else Vector((0, 0, 1.4))))
+
+    def look_angles():
+        if look_at is None:
+            return float(look_up or 0), 0.0
+        d = Vector(local_dir(look_at, "head"))
+        turn = math.degrees(math.atan2(d.x, -d.y)) if d.length else 0
+        up = math.degrees(math.atan2(d.z, math.hypot(d.x, d.y))) if d.length else 0
+        return up, max(-70, min(70, turn))
+    timeline = pose if isinstance(pose, (list, tuple)) else [(float(t0), pose)]
+    timeline = sorted((float(t), str(p)) for t, p in timeline)
+    cyclic = {"walk", "wave", "talk", "type"}
+    end = frames(DURATION)
+
+    def set_pose(name, phase):
+        up, turn = look_angles()
+        if name == "look_up" and not up:
+            up = 40
+        pt = None
+        if point_at is not None and name == "point":
+            pt = Vector(local_dir(point_at, "upperarm01.R"))
+            if pt.x > 0.15:
+                pt = Vector(local_dir(point_at, "upperarm01.L"))
+            pt = tuple(pt)
+        people.pose(rig, name, phase=phase, look_up=up, look_turn=turn, point=pt)
+    for k, (t, name) in enumerate(timeline):
+        t_next = timeline[k + 1][0] if k + 1 < len(timeline) else DURATION + 1
+        f0 = max(1, frames(max(0.0, t)) if k else 1)
+        if k:                                     # hold the previous pose until just before the change
+            set_pose(timeline[k - 1][1], 0.0)
+            people.key_all(rig, max(1, f0 - max(2, round(FPS * 0.3))))
+        if name in cyclic:
+            step = max(1, round(FPS * 0.12))
+            f = f0
+            while f <= min(end, frames(min(DURATION, t_next))):
+                set_pose(name, ((f - f0) / FPS) / (0.9 if name == "walk" else 0.5))
+                people.key_all(rig, f)
+                f += step
+        else:
+            set_pose(name, 0.0)
+            people.key_all(rig, f0)
+    sc = bpy.context.scene
+    sc.frame_set(1)
+    bpy.context.view_layer.update()
+    vis = [o for o in meshes if not o.hide_render]
+    lo, _hi = _shape_bounds(vis)                  # feet on the ground (sitting → the seat is the shins' height)
+    rig.location.z -= (lo.z - handle.location.z) / max(1e-6, handle.scale.z)
+    return handle
+
+
+def hand(p, side="R"):
+    """The palm of a person from person(): parent a held object to it (obj.parent = hand(p)) or aim a camera at it.
+    Returns None if the person isn't drawn."""
+    try:
+        import people
+        rig = bpy.data.objects.get(p["rig"]) if p is not None and "rig" in p else None
+        return people.hand_anchor(rig, side) if rig else None
+    except Exception:
+        return None
 
 
 def screen(text_="", loc=(0, 0, 1.2), size=(1.6, 0.9), rot=0.0, color="#4cc9f0", text_color="#ffffff",
@@ -1101,6 +1236,470 @@ def signal(start, end, t0=0.0, dur=1.5, color="#ffd60a", size=0.2, arc=0.0, trai
         out.append(o)
     return out[0]
 
+
+
+# ── effects: what a 3D artist adds on top of real models (fire, smoke, steam, sparks, trails…) ─────────────
+def _fade_mat(color, emit=0.0, rough=0.9):
+    """A soft material whose opacity follows the object's colour alpha (so each puff can fade on its own)."""
+    key = f"fade{color}{emit}{rough}"
+    if key in _mats:
+        return _mats[key]
+    m = bpy.data.materials.new(key)
+    nt = m.node_tree
+    b = nt.nodes.get("Principled BSDF")
+    b.inputs["Base Color"].default_value = (*_rgb(color), 1)
+    b.inputs["Roughness"].default_value = rough
+    if emit:
+        b.inputs["Emission Color"].default_value = (*_rgb(color), 1)
+        b.inputs["Emission Strength"].default_value = float(emit)
+    oi = nt.nodes.new("ShaderNodeObjectInfo")
+    lw = nt.nodes.new("ShaderNodeLayerWeight")             # soft, see-through edges: no hard outline
+    lw.inputs["Blend"].default_value = 0.6
+    inv = nt.nodes.new("ShaderNodeMath")
+    inv.operation = "SUBTRACT"
+    inv.inputs[0].default_value = 1.0
+    nt.links.new(lw.outputs["Facing"], inv.inputs[1])
+    sq = nt.nodes.new("ShaderNodeMath")
+    sq.operation = "POWER"
+    sq.inputs[1].default_value = 2.0
+    nt.links.new(inv.outputs[0], sq.inputs[0])
+    mul = nt.nodes.new("ShaderNodeMath")
+    mul.operation = "MULTIPLY"
+    nt.links.new(oi.outputs["Alpha"], mul.inputs[0])
+    nt.links.new(sq.outputs[0], mul.inputs[1])
+    nt.links.new(mul.outputs[0], b.inputs["Alpha"])
+    _mats[key] = m
+    return m
+
+
+def _budget_take(n):
+    n = max(1, min(int(n), MAX_PARTICLES - _budget["particles"]))
+    _budget["particles"] += n
+    return n
+
+
+def _puff(r, m, segs=10):
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=r, segments=segs, ring_count=max(6, segs // 2))
+    o = bpy.context.object
+    bpy.ops.object.shade_smooth()
+    _assign(o, m)
+    return o
+
+
+def _key_hide(o, f):
+    o.scale = (0.001,) * 3
+    o.keyframe_insert("scale", frame=f)
+
+
+def _world_path(obj):
+    """Where an (animated) object is at every frame."""
+    sc = bpy.context.scene
+    keep = sc.frame_current
+    pts = {}
+    for f in range(1, frames(DURATION) + 1):
+        sc.frame_set(f)
+        pts[f] = obj.matrix_world.translation.copy()
+    sc.frame_set(keep)
+    return pts
+
+
+def trail(obj, kind="fire", length=12, size=None, t0=0.0, t1=None, color=None):
+    """A trail that follows a MOVING object: kind "fire" (a burning meteor / shooting star / re-entry: white-hot
+    head, yellow → orange → red tail) or "glow" (a soft glowing streak in `color`). Call it AFTER animating obj."""
+    t1 = DURATION if t1 is None else t1
+    path = _world_path(obj)
+    lo, hi = _bounds([obj] if obj.type == "MESH" else _meshes_under(obj) or [obj])
+    size = size or max(0.05, max(hi - lo) * 0.55)
+    n = _budget_take(min(int(length), 18))
+    lag = 0.45                                            # frames between segments: overlapping, one smooth streak
+
+    def at(fr):                                          # position at a fractional frame
+        a_ = max(1.0, fr)
+        f0 = int(a_)
+        f1 = min(f0 + 1, max(path))
+        return path[f0].lerp(path[f1], a_ - f0)
+    fire = ["#fff6d8", "#ffe27a", "#ffb43c", "#ff7a1f", "#e8401a", "#a8240f"]
+    out = []
+    for i in range(n):
+        k = i / max(1, n - 1)
+        col = fire[min(len(fire) - 1, int(k * len(fire)))] if kind == "fire" else (color or "#bfe6ff")
+        o = _puff(size * (1 - 0.75 * k), mat(col, emit=col, emit_strength=(30 if kind == "fire" else 12) * (1 - 0.6 * k)))
+        for f in range(1, frames(DURATION) + 1):
+            t = (f - 1) / FPS
+            src = f - i * lag
+            moving = (path[f] - path[max(1, f - 1)]).length > 1e-4 or (at(src) - path[f]).length > 1e-4
+            if t < t0 or t > t1 or not moving:
+                _key_hide(o, f)
+                o.location = path[f]
+                o.keyframe_insert("location", frame=f)
+                continue
+            jit = Vector((_rng.uniform(-1, 1), _rng.uniform(-1, 1), _rng.uniform(-1, 1))) * size * 0.25 * k
+            o.location = at(src) + jit
+            s = (1 - 0.75 * k) * (0.85 + 0.3 * _rng.random() if kind == "fire" else 1)
+            o.scale = (s, s, s)
+            o.keyframe_insert("location", frame=f)
+            o.keyframe_insert("scale", frame=f)
+        out.append(o)
+    return out[0] if out else None
+
+
+def _attach(child, parent):
+    """Parents child to parent without moving it on screen (keeps its world position, rotation and size)."""
+    mw = child.matrix_world.copy()
+    child.parent = parent
+    child.matrix_world = mw
+
+
+def tail(obj, away=(0, 1, 0), length=4.0, width=None, color="#bfe6ff", dust_color="#ffe7b0"):
+    """A comet's tails: a long, straight blue gas tail and a curved yellowish dust tail, pointing `away`
+    (away from the Sun). They stay attached to obj wherever it moves."""
+    bpy.context.view_layer.update()
+    lo, hi = _bounds(_meshes_under(obj) or [obj])
+    r = max(hi - lo) / 2 or 0.5
+    width = width or r * 1.6
+    d = Vector(_vec3(away)).normalized()
+    made = []
+    for col, ln, wd, bend in ((color, length, width, 0.0), (dust_color, length * 0.75, width * 1.3, 0.35)):
+        m = bpy.data.materials.new("tail")
+        nt = m.node_tree
+        b = nt.nodes.get("Principled BSDF")
+        b.inputs["Base Color"].default_value = (*_rgb(col), 1)
+        b.inputs["Emission Color"].default_value = (*_rgb(col), 1)
+        b.inputs["Emission Strength"].default_value = 6.0
+        b.inputs["Emission Strength"].default_value = 3.0
+        tc = nt.nodes.new("ShaderNodeTexCoord")
+        sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+        ramp = nt.nodes.new("ShaderNodeValToRGB")          # bright at the head, fading to nothing at the end
+        ramp.color_ramp.elements[0].color = (0.55, 0.55, 0.55, 1)
+        ramp.color_ramp.elements[1].position = 0.95
+        ramp.color_ramp.elements[1].color = (0, 0, 0, 1)
+        nt.links.new(tc.outputs["Generated"], sep.inputs["Vector"])
+        nt.links.new(sep.outputs["Z"], ramp.inputs["Fac"])
+        lw = nt.nodes.new("ShaderNodeLayerWeight")         # soft edges: see-through at the sides
+        lw.inputs["Blend"].default_value = 0.5
+        inv = nt.nodes.new("ShaderNodeMath")
+        inv.operation = "SUBTRACT"
+        inv.inputs[0].default_value = 1.0
+        nt.links.new(lw.outputs["Facing"], inv.inputs[1])
+        mul = nt.nodes.new("ShaderNodeMath")
+        mul.operation = "MULTIPLY"
+        nt.links.new(ramp.outputs["Color"], mul.inputs[0])
+        nt.links.new(inv.outputs[0], mul.inputs[1])
+        nt.links.new(mul.outputs[0], b.inputs["Alpha"])
+        bpy.ops.mesh.primitive_cone_add(vertices=32, radius1=r * 0.8, radius2=wd, depth=ln, end_fill_type="NOTHING")
+        o = bpy.context.object
+        bpy.ops.object.shade_smooth()
+        _assign(o, m)
+        z = Vector((0, 0, 1))
+        dirv = (d + Vector((0.0, 0.0, bend))).normalized() if bend else d
+        o.rotation_mode = "QUATERNION"
+        o.rotation_quaternion = z.rotation_difference(dirv)
+        o.location = obj.matrix_world.translation + dirv * (ln / 2 + r * 0.3)
+        bpy.context.view_layer.update()
+        _attach(o, obj)
+        made.append(o)
+    coma = _puff(r * 1.6, _fade_mat("#e4f4ff", emit=1.0, rough=1.0), 24)   # the soft glowing haze round the head
+    coma.color = (1, 1, 1, 0.15)
+    coma.location = obj.matrix_world.translation
+    bpy.context.view_layer.update()
+    _attach(coma, obj)
+    return made[0]
+
+
+def smoke(loc, t0=0.0, t1=None, kind="smoke", rate=5, rise=1.2, size=0.25, drift=(0.15, 0, 0), color=None):
+    """Rising puffs that grow and fade: kind "smoke" (grey), "steam" (white, fades fast), "dust" (tan)."""
+    t1 = DURATION if t1 is None else t1
+    col = color or {"smoke": "#8a8a8a", "steam": "#f4f7fa", "dust": "#c8a878"}.get(kind, "#8a8a8a")
+    life = 1.6 if kind != "steam" else 1.1
+    n = _budget_take(max(4, min(24, int(rate * life * 1.5))))
+    m = _fade_mat(col)
+    a, dr = Vector(_vec3(loc)), Vector(_vec3(drift))
+    for i in range(n):
+        o = _puff(size, m, 12)
+        off = i / n * life
+        side = Vector((_rng.uniform(-1, 1), _rng.uniform(-1, 1), 0)) * size * 0.6
+        for f in range(1, frames(DURATION) + 1):
+            t = (f - 1) / FPS
+            age = (t - t0 - off) % life if t >= t0 + off else -1
+            if age < 0 or t > t1 + life:
+                _key_hide(o, f)
+                o.color = (1, 1, 1, 0)
+                o.keyframe_insert("color", frame=f)
+                continue
+            k = age / life
+            o.location = a + side + Vector((0, 0, rise * k)) + dr * k
+            s = 1 + 2.2 * k
+            o.scale = (s, s, s)
+            o.color = (1, 1, 1, (0.75 if kind != "steam" else 0.6) * (1 - k) * min(1, k * 6))
+            o.keyframe_insert("location", frame=f)
+            o.keyframe_insert("scale", frame=f)
+            o.keyframe_insert("color", frame=f)
+    return o
+
+
+def steam(loc, t0=0.0, t1=None, rate=6, size=0.12, rise=0.8):
+    """White steam rising (a kettle, a hot cup, boiling water, a hot pipe)."""
+    return smoke(loc, t0, t1, kind="steam", rate=rate, rise=rise, size=size, drift=(0.05, 0, 0))
+
+
+def sparks(loc, t0=0.0, count=18, color="#ffc861", speed=2.5, life=0.8, every=0.0):
+    """A burst of glowing sparks flying out and falling (welding, an impact, a meteor breaking up, fire).
+    every > 0 repeats the burst every `every` seconds."""
+    n = _budget_take(min(int(count), 30))
+    a = Vector(_vec3(loc))
+    m = mat(color, emit=color, emit_strength=25)
+    for i in range(n):
+        o = _puff(0.025 * max(1, speed / 2.5), m, 8)
+        v = Vector((_rng.uniform(-1, 1), _rng.uniform(-1, 1), _rng.uniform(0.2, 1.2))).normalized() * speed * _rng.uniform(0.5, 1)
+        for f in range(1, frames(DURATION) + 1):
+            t = (f - 1) / FPS
+            age = t - t0
+            if every and age > 0:
+                age = age % every
+            if age < 0 or age > life:
+                _key_hide(o, f)
+                continue
+            o.location = a + v * age + Vector((0, 0, -4.9 * age * age))
+            s = 1 - age / life
+            o.scale = (s, s, s)
+            o.keyframe_insert("location", frame=f)
+            o.keyframe_insert("scale", frame=f)
+    return o
+
+
+def _flame_mat(col, strength):
+    key = f"flame{col}{strength}"
+    if key in _mats:
+        return _mats[key]
+    m = bpy.data.materials.new(key)
+    nt = m.node_tree
+    b = nt.nodes.get("Principled BSDF")
+    b.inputs["Base Color"].default_value = (*_rgb(col), 1)
+    b.inputs["Emission Color"].default_value = (*_rgb(col), 1)
+    b.inputs["Emission Strength"].default_value = strength
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    ramp = nt.nodes.new("ShaderNodeValToRGB")              # solid at the bottom, fading out at the tip
+    ramp.color_ramp.elements[0].position = 0.35
+    ramp.color_ramp.elements[0].color = (1, 1, 1, 1)
+    ramp.color_ramp.elements[1].color = (0, 0, 0, 1)
+    nt.links.new(tc.outputs["Generated"], sep.inputs["Vector"])
+    nt.links.new(sep.outputs["Z"], ramp.inputs["Fac"])
+    nt.links.new(ramp.outputs["Color"], b.inputs["Alpha"])
+    _mats[key] = m
+    return m
+
+
+def flame(loc, size=0.3, t0=0.0, t1=None):
+    """A flickering flame (a candle, a burner, a campfire, a rocket engine when rotated): teardrop shapes,
+    orange outside, yellow-white inside, fading out at the tip."""
+    t1 = DURATION if t1 is None else t1
+    a = Vector(_vec3(loc))
+    parts = []
+    for col, k, st in (("#ff5a14", 1.0, 14), ("#ffb02e", 0.68, 22), ("#fff1b8", 0.38, 34)):
+        r = size * k
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=r, segments=24, ring_count=16)
+        o = bpy.context.object
+        for v in o.data.vertices:                               # pull the top into a tip: a teardrop
+            if v.co.z > 0:
+                h = v.co.z / r
+                v.co.x *= 1 - 0.85 * h
+                v.co.y *= 1 - 0.85 * h
+                v.co.z *= 2.6
+        bpy.ops.object.shade_smooth()
+        _assign(o, _flame_mat(col, st))
+        parts.append(o)
+        for f in range(1, frames(DURATION) + 1, 2):
+            t = (f - 1) / FPS
+            if t < t0 or t > t1:
+                _key_hide(o, f)
+                continue
+            w = 0.9 + 0.12 * _rng.random()
+            o.scale = (w, w, 0.9 + 0.25 * _rng.random())
+            o.location = a + Vector((_rng.uniform(-1, 1) * 0.03 * size, _rng.uniform(-1, 1) * 0.03 * size, r * 0.9))
+            o.keyframe_insert("scale", frame=f)
+            o.keyframe_insert("location", frame=f)
+    return parts[0]
+
+
+def drops(center=(0, 0, 4), area=(4, 4), t0=0.0, t1=None, count=40, speed=7.0, color="#a9d6ff"):
+    """Falling drops (rain, a dripping tap when area is tiny)."""
+    t1 = DURATION if t1 is None else t1
+    n = _budget_take(min(int(count), 60))
+    c = Vector(_vec3(center))
+    m = mat(color, emit=color, emit_strength=2, alpha=0.8)
+    h = c.z
+    for i in range(n):
+        o = _puff(0.02, m, 8)
+        o.scale = (1, 1, 4)
+        x, y = _rng.uniform(-area[0] / 2, area[0] / 2), _rng.uniform(-area[1] / 2, area[1] / 2)
+        fall = h / speed
+        off = _rng.uniform(0, fall)
+        for f in range(1, frames(DURATION) + 1):
+            t = (f - 1) / FPS
+            if t < t0 or t > t1:
+                _key_hide(o, f)
+                continue
+            k = ((t - t0 + off) % fall) / fall
+            o.location = (c.x + x, c.y + y, h * (1 - k))
+            o.scale = (1, 1, 4)
+            o.keyframe_insert("location", frame=f)
+            o.keyframe_insert("scale", frame=f)
+    return o
+
+
+def splash(loc, t0=0.0, count=14, color="#a9d6ff", size=1.0):
+    """Water splashing up and out from a point (something dropped in water, a wave hitting)."""
+    n = _budget_take(min(int(count), 24))
+    a = Vector(_vec3(loc))
+    m = mat(color, emit=color, emit_strength=2, alpha=0.85)
+    for i in range(n):
+        o = _puff(0.035 * size, m, 8)
+        ang = i / n * 2 * math.pi
+        v = Vector((math.cos(ang), math.sin(ang), 0)) * _rng.uniform(0.6, 1.2) * size + Vector((0, 0, _rng.uniform(1.5, 2.6) * size))
+        for f in range(1, frames(DURATION) + 1):
+            age = (f - 1) / FPS - t0
+            if age < 0 or age > 0.9:
+                _key_hide(o, f)
+                continue
+            o.location = a + v * age + Vector((0, 0, -4.9 * age * age))
+            o.scale = (1, 1, 1)
+            o.keyframe_insert("location", frame=f)
+            o.keyframe_insert("scale", frame=f)
+    return o
+
+
+def lightning(start, end, t0=0.0, flashes=2, color="#e8f1ff", width=0.05):
+    """A jagged lightning bolt from start to end that flashes on at t0 (with a light flash)."""
+    a, b = Vector(_vec3(start)), Vector(_vec3(end))
+    pts = [a]
+    for i in range(1, 9):
+        k = i / 9
+        p = a.lerp(b, k)
+        pts.append(p + Vector((_rng.uniform(-1, 1), _rng.uniform(-1, 1), 0)) * (a - b).length * 0.06)
+    pts.append(b)
+    cu = bpy.data.curves.new("bolt", "CURVE")
+    cu.dimensions = "3D"
+    cu.bevel_depth = width
+    sp = cu.splines.new("POLY")
+    sp.points.add(len(pts) - 1)
+    for p, q in zip(sp.points, pts):
+        p.co = (q.x, q.y, q.z, 1)
+    o = bpy.data.objects.new("bolt", cu)
+    bpy.context.scene.collection.objects.link(o)
+    o.data.materials.append(mat(color, emit=color, emit_strength=60))
+    lt = point_light((a + b) / 2, power=0, color=color, radius=0.5)
+    for f in range(1, frames(DURATION) + 1):
+        t = (f - 1) / FPS - t0
+        on = any(0 <= t - j * 0.18 < 0.07 for j in range(int(flashes)))
+        o.hide_render = not on
+        o.keyframe_insert("hide_render", frame=f)
+        lt.data.energy = 6000 if on else 0
+        lt.data.keyframe_insert("energy", frame=f)
+    return o
+
+
+def light_rays(start, end, count=5, color="#fff2c4", width=0.12, strength=3.0):
+    """Soft beams of light from start towards end (sunlight through air or a window, a torch beam)."""
+    a, b = Vector(_vec3(start)), Vector(_vec3(end))
+    m = _fade_mat(color, emit=strength, rough=1.0)
+    first = None
+    for i in range(int(min(count, 8))):
+        off = Vector((_rng.uniform(-1, 1), _rng.uniform(-1, 1), _rng.uniform(-1, 1))) * width * 3
+        p, q = a + off, b + off * 2
+        d = q - p
+        bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=width, depth=d.length)
+        o = bpy.context.object
+        _assign(o, m)
+        o.rotation_mode = "QUATERNION"
+        o.rotation_quaternion = Vector((0, 0, 1)).rotation_difference(d.normalized())
+        o.location = (p + q) / 2
+        o.color = (1, 1, 1, 0.25)
+        first = first or o
+    return first
+
+
+
+def xray(obj, color="#9fdcff", edge=1.0, inside=0.06):
+    """A see-through 'x-ray' look for a whole object (or model handle): faint body, bright outline edges. Shows
+    what's inside (pipes, parts, flows) clearly and renders FAST (no glass). Put bright flows inside it."""
+    m = bpy.data.materials.new("xray")
+    nt = m.node_tree
+    b = nt.nodes.get("Principled BSDF")
+    b.inputs["Base Color"].default_value = (*_rgb(color), 1)
+    b.inputs["Emission Color"].default_value = (*_rgb(color), 1)
+    b.inputs["Emission Strength"].default_value = 0.8 * edge
+    wf = None
+    lw = nt.nodes.new("ShaderNodeLayerWeight")
+    lw.inputs["Blend"].default_value = 0.08
+    mp = nt.nodes.new("ShaderNodeMapRange")
+    mp.inputs["To Min"].default_value = inside
+    mp.inputs["To Max"].default_value = 0.6
+    nt.links.new(lw.outputs["Facing"], mp.inputs["Value"])
+    nt.links.new(mp.outputs["Result"], b.inputs["Alpha"])
+    targets = [obj] if obj.type == "MESH" else _meshes_under(obj)
+    for o in targets:
+        o.data.materials.clear()
+        o.data.materials.append(m)
+        if len(o.data.polygons) < 5000:                    # crisp outline edges on simple shapes
+            w = o.modifiers.new("xray_edges", "WIREFRAME")
+            w.thickness = 0.006
+            w.use_replace = False
+            w.material_offset = 1
+            o.data.materials.append(mat(color, emit=color, emit_strength=3))
+    _ = wf
+    return obj
+
+def planet(key, radius=1.0, loc=(0, 0, 0), spin=12.0, atmosphere=None):
+    """A real globe from a real NASA map (Earth, Moon, Mars, Jupiter…) given as a ready model. spin = degrees
+    per second. atmosphere = a hex colour for a thin glowing air layer (Earth: "#7fb8ff"); None = automatic."""
+    path = ASSETS.get("models", {}).get(key)
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=radius, segments=96, ring_count=48, location=_vec3(loc))
+    o = bpy.context.object
+    o.name = key
+    bpy.ops.object.shade_smooth()
+    m = bpy.data.materials.new(f"planet_{key}")
+    nt = m.node_tree
+    b = nt.nodes.get("Principled BSDF")
+    b.inputs["Roughness"].default_value = 0.85
+    if path:
+        img = nt.nodes.new("ShaderNodeTexImage")
+        img.image = bpy.data.images.load(path, check_existing=True)
+        nt.links.new(img.outputs["Color"], b.inputs["Base Color"])
+    else:
+        b.inputs["Base Color"].default_value = (*_rgb("#6f8fb0"), 1)
+    o.data.materials.append(m)
+    if atmosphere is None and "earth" in key.lower():
+        atmosphere = "#7fb8ff"
+    if atmosphere:
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=radius * 1.025, segments=64, ring_count=32, location=_vec3(loc))
+        air = bpy.context.object
+        bpy.ops.object.shade_smooth()
+        am = bpy.data.materials.new("air")
+        ant = am.node_tree
+        ab = ant.nodes.get("Principled BSDF")
+        ab.inputs["Base Color"].default_value = (*_rgb(atmosphere), 1)
+        ab.inputs["Emission Color"].default_value = (*_rgb(atmosphere), 1)
+        ab.inputs["Emission Strength"].default_value = 1.5
+        lw = ant.nodes.new("ShaderNodeLayerWeight")         # glows at the edge, clear in the middle
+        lw.inputs["Blend"].default_value = 0.5
+        pw = ant.nodes.new("ShaderNodeMath")
+        pw.operation = "POWER"
+        pw.inputs[1].default_value = 3.0
+        ant.links.new(lw.outputs["Facing"], pw.inputs[0])
+        ant.links.new(pw.outputs[0], ab.inputs["Alpha"])
+        air.data.materials.append(am)
+        air.parent = o
+        air.matrix_parent_inverse = o.matrix_world.inverted()
+    if spin:
+        o.rotation_euler = (math.radians(23.4) if "earth" in key.lower() else 0, 0, 0)
+        o.keyframe_insert("rotation_euler", frame=1)
+        o.rotation_euler.z = math.radians(spin * DURATION)
+        o.keyframe_insert("rotation_euler", frame=frames(DURATION))
+        for fc in _fcurves(o):
+            for kp in fc.keyframe_points:
+                kp.interpolation = "LINEAR"
+    return o
 
 def counter(start, end, t0=0.0, t1=None, loc=(0, 0, 2), size=0.6, decimals=0, prefix="", suffix="",
             color="#ffffff", steps=30):
