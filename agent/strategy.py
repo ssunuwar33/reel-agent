@@ -36,6 +36,16 @@ def save(s: dict) -> None:
     FILE.write_text(json.dumps(s, indent=2, ensure_ascii=False), encoding="utf-8")
 
 
+def _owner_note() -> str:
+    from .due import owner_schedule
+    own = owner_schedule()
+    if not own:
+        return ""
+    return (f"THE OWNER HAS FIXED THE SCHEDULE: {own.get('reels_per_day', 'as you decide')} reel(s) per day"
+            + (f"; these regions are switched off: {', '.join(own.get('off') or [])}" if own.get("off") else "")
+            + ". Plan within that (you can still suggest changes in the report).")
+
+
 def slot(slot_id: str) -> dict:
     s = load()
     for sl in s["slots"]:
@@ -153,6 +163,7 @@ TASKS:
    Be careful with tiny samples (fewer than ~5 reels per region = early signal only).
 3. Adjust: posting time per region (HH:MM UTC, hour must be in {s['allowed_hours_utc']}),
    themes per region, priority, and reels_per_day (3 or 4). Keep changes gradual (max ±2h per week).
+   {_owner_note()}
 4. Write a short, plain-English weekly report for the channel owner.
 
 Return JSON:

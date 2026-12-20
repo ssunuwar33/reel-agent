@@ -107,6 +107,8 @@ Install the **GitHub mobile app** and subscribe to the **📢 Reel Agent log** i
 ---
 
 ## 🎛️ Controls
+
+**Reels per day / regions:** `strategy/schedule.json` is yours and the Strategy Agent never changes it. Now: `"reels_per_day": 2, "off": ["gulf"]` → South Asia daily, Europe and USA taking turns, so each reel gets its own Claude usage window. Remove `gulf` from `off` (and raise `reels_per_day`) to bring it back.
 | You want to… | Do this |
 |---|---|
 | **Pause everything** | Settings → Secrets and variables → Actions → **Variables** → add `AUTOPILOT` = `off` (set to `on` or delete it to resume) |
