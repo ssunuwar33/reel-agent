@@ -54,8 +54,12 @@ RUBRIC = """SCORING RUBRIC: score each criterion 1-10 using these anchors.
   into the first line when the video replays is a bonus. 7-8 = good flow, small slow spots.
   5-6 = list of facts, or ends with a CTA/outro. 1-4 = rambling. Hype words ("insane",
   "mind-blowing"), exclamation marks or "follow for more" cost at least 1 point.
-- clarity (simple spoken English, easy for second-language viewers): 9-10 = effortless.
-  7-8 = clear, a few long sentences. 5-6 = some jargon. 1-4 = confusing.
+- clarity (could a normal 12-year-old, or a second-language viewer, understand it after ONE watch and
+  retell it in one sentence?): 9-10 = one idea, explained with an everyday comparison, every word plain,
+  every sentence something you can see. 7-8 = one clear idea but one word or step needs a little
+  thinking. 5-6 = two or more ideas competing (a side story such as an experiment, a study, a year or
+  a myth next to the main idea counts as a second idea), OR any unexplained term (jargon, "that effect", "this
+  force") OR no everyday comparison for a hidden mechanism. 1-4 = confusing.
 - accuracy: 9-10 = every claim is supported by the research or is well-established textbook
   knowledge, numbers are correct. 7-8 = correct but one claim could be hedged better.
   1-6 = contains a wrong or invented claim/number (also list it in fact_errors).
@@ -100,6 +104,18 @@ def _rules() -> str:
     lo, hi = CFG["script"]["target_words"]
     return f"""SCRIPT RULES:
 - Total spoken words: {lo}-{hi} (about 30-40 seconds).
+- EASY FOR EVERYONE (most important): a normal 12-year-old must understand it after ONE watch, with
+  the sound on, and be able to retell it in one sentence.
+  * ONE IDEA per reel. Cut side facts (studies, years, records, numbers) unless they ARE the idea.
+    No side story: no "in 2011 scientists…", "researchers proved…", "a study found…" and no myth-busting
+    detour, unless that experiment IS the topic. Explain the thing itself, not who discovered it.
+  * EVERYDAY COMPARISON: explain the mechanism with something everyone has done or seen ("it's like
+    balancing a broom on your hand: when it tips, you move your hand under it"). Say it right after
+    the turn, then show how the real thing does the same.
+  * NO UNEXPLAINED WORDS: no jargon (gyroscope, centre of mass, torque, friction coefficient…) unless
+    you explain it in plain words in the same sentence. Never "that effect" / "this force" without
+    saying what it is. Every "it" must be obvious.
+  * Every sentence describes something the viewer can SEE happen in its scene.
 - FLOW (follow it for every format):
   1. HOOK (scene 1, max 20 words): start in the middle of the problem and talk to "you". The
      voice starts straight away (no silent intro), and scene 1's PICTURE must already be dramatic
@@ -213,7 +229,13 @@ Write the reel script. Return JSON in this exact shape:
     return ask_json(WRITER_SYSTEM, prompt, max_tokens=16000)
 
 
-WEIGHTS = {"hook": 0.35, "retention": 0.25, "clarity": 0.15, "accuracy": 0.15, "post_text": 0.10}
+WEIGHTS = {"hook": 0.30, "retention": 0.20, "clarity": 0.25, "accuracy": 0.15, "post_text": 0.10}
+MIN_CLARITY_WEIGHT = 0.25
+
+
+def min_clarity() -> float:
+    """A script must be easy to understand to pass, whatever its other scores."""
+    return float(CFG["script"].get("min_clarity", 8))
 
 
 def weights() -> dict:
@@ -221,7 +243,12 @@ def weights() -> dict:
     try:
         w = json.loads((ROOT / "strategy" / "strategy.json").read_text(encoding="utf-8")).get("review_weights")
         if isinstance(w, dict) and set(w) == set(WEIGHTS) and abs(sum(map(float, w.values())) - 1) < 0.02:
-            return {k: float(v) for k, v in w.items()}
+            w = {k: float(v) for k, v in w.items()}
+            if w["clarity"] < MIN_CLARITY_WEIGHT:            # clarity never counts less than 25%
+                rest = sum(v for k, v in w.items() if k != "clarity")
+                k_ = (1 - MIN_CLARITY_WEIGHT) / rest
+                w = {k: (MIN_CLARITY_WEIGHT if k == "clarity" else round(v * k_, 3)) for k, v in w.items()}
+            return w
     except (OSError, ValueError, TypeError):
         pass
     return WEIGHTS
@@ -291,11 +318,16 @@ SCRIPT TO REVIEW:
 
 Score THIS script on each criterion using the rubric anchors. List real fact errors (see the
 definition) and safety problems, if any. Do NOT rewrite the script.
+Before scoring clarity, imagine a normal viewer who knows nothing about the topic watching it once:
+write in "takeaway" the ONE simple sentence they would tell a friend afterwards (empty if they'd be
+lost), and list in "unclear" every word or line they wouldn't understand.
 
 Return JSON with exactly these keys:
 {{
   "scores": {{"hook": 8, "retention": 7, "clarity": 8, "accuracy": 8, "post_text": 7}},
   "fact_errors": [],
+  "takeaway": "one plain sentence a normal viewer would retell",
+  "unclear": ["words or lines a normal viewer wouldn't understand"],
   "suggestions": ["max 5 short, concrete improvement notes"],
   "safe_to_publish": true,
   "safety_notes": ""
@@ -337,6 +369,11 @@ or medical/financial advice, or could offend viewers in South Asia, the Gulf, Eu
 def improve_script(topic: dict, script: dict, review: dict) -> dict:
     """The writer rewrites its own script using the reviewer's notes (separate, focused call)."""
     notes = [f"FACT ERROR, remove or correct it: {e}" for e in review.get("fact_errors", [])]
+    notes += [f"A normal viewer wouldn't understand: {u} (explain it plainly or cut it)"
+              for u in (review.get("unclear") or [])[:4] if str(u).strip()]
+    if review["scores"].get("clarity", 10) < min_clarity():
+        notes.append("Make it simpler: ONE idea, an everyday comparison everyone knows, no unexplained words"
+                     + (f" (a viewer would currently take away: {review.get('takeaway')})" if review.get("takeaway") else ""))
     notes += [str(n) for n in (review.get("suggestions") or [])[:5]]
     weakest = sorted(review["scores"].items(), key=lambda kv: kv[1])[:2]
     prompt = f"""RESEARCH:
@@ -385,6 +422,7 @@ def write_and_review(topic: dict, strict: bool = False) -> tuple[dict, list]:
         sc = review["scores"]
         summary = {"round": round_no, "score": review["score"], "scores": sc,
                    "fact_errors": review["fact_errors"], "suggestions": (review.get("suggestions") or [])[:5],
+                   "takeaway": review.get("takeaway", ""), "unclear": (review.get("unclear") or [])[:5],
                    "safe_to_publish": review["safe_to_publish"], "safety_notes": review.get("safety_notes")}
         reviews.append(summary)
         log(f"Score {review['score']}/10 (hook {sc['hook']:g}, retention {sc['retention']:g}, clarity {sc['clarity']:g}, "
@@ -395,10 +433,16 @@ def write_and_review(topic: dict, strict: bool = False) -> tuple[dict, list]:
         if not review["safe_to_publish"] and strict:
             raise SkipReel(f"Topic judged unsafe to auto-post: {review.get('safety_notes')}", topic.get("topic", ""))
 
-        candidate = (not review["fact_errors"], review["score"], round_no)
+        if review.get("takeaway"):
+            log(f"A viewer would take away: {str(review['takeaway'])[:200]}")
+        clear = sc.get("clarity", 0) >= min_clarity()
+        if not clear:
+            log(f"Too hard to follow (clarity {sc.get('clarity', 0):g} < {min_clarity():g})"
+                + (f": {'; '.join(map(str, review.get('unclear') or []))[:200]}" if review.get("unclear") else ""))
+        candidate = (not review["fact_errors"], clear, review["score"], round_no)
         if best is None or candidate > best[0]:
             best = (candidate, script, summary)
-        if not review["fact_errors"] and review["score"] >= pass_mark:
+        if not review["fact_errors"] and clear and review["score"] >= pass_mark:
             break  # good enough: stop polishing
         if round_no < rounds:
             log("Improving the script with the reviewer's notes…")
@@ -408,16 +452,17 @@ def write_and_review(topic: dict, strict: bool = False) -> tuple[dict, list]:
         if strict:
             raise SkipReel("The reviewer's replies couldn't be read (see review_debug.json)", topic.get("topic", ""))
         return script, reviews
-    (clean, score, round_no), best_script, best_summary = best
-    passed = clean and score >= pass_mark
-    fallback = clean and not passed and score >= floor
+    (clean, clear, score, round_no), best_script, best_summary = best
+    passed = clean and clear and score >= pass_mark
+    fallback = clean and clear and not passed and score >= floor     # never a script that's hard to understand
     verdict = "PASS" if passed else (f"OK (below {pass_mark:g} but above the fallback {floor:g})" if fallback
                                      else "below the bar")
     log(f"Best version: round {round_no}, score {score}/10 → {verdict}")
     for r in reviews:
         r["chosen"] = r.get("round") == round_no
     if strict and not (passed or fallback):
-        why = "still has fact errors" if not clean else f"best score {score}/10 < {floor:g}"
+        why = ("still has fact errors" if not clean else "too hard to understand" if not clear
+               else f"best score {score}/10 < {floor:g}")
         tips = "; ".join(map(str, best_summary["fact_errors"] or best_summary["suggestions"]))[:300]
         raise SkipReel(f"Script didn't pass ({why}). Main notes: {tips}", topic.get("topic", ""))
     return best_script, reviews

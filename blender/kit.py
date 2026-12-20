@@ -266,7 +266,7 @@ def sky(kind="day", strength=1.0, sun_angle=None, turn=0.0, hdri=True):
         rim = _sun(10, turn + 220, 2.5, "#7aa2ff")      # cool rim light so objects stand out from space
         stars(500)
     else:   # studio / indoor: soft neutral backdrop with key, fill and rim lights
-        bg.inputs["Color"].default_value = (*_rgb("#d9dde3" if kind == "studio" else "#efe6da"), 1)
+        bg.inputs["Color"].default_value = (*_rgb("#7d8590" if kind == "studio" else "#efe6da"), 1)
         bg.inputs["Strength"].default_value = 0.35 * strength
         area((4, -5, 6), 900, "#fff4e6", 4)
         area((-6, -3, 3), 300, "#e6f0ff", 4)
@@ -370,11 +370,11 @@ def ground(kind="sand", size=400, color=None, texture=None, z=0.0):
         o.scale = (40, 30, 1)
         o.location = (0, 0, z)
         bev = o.modifiers.new("curve", "SIMPLE_DEFORM")
-        _assign(o, mat("#e9ecef", rough=0.8))
+        _assign(o, mat("#6e7782", rough=0.75))       # mid-tone slate, so white captions and light objects pop
         bpy.ops.mesh.primitive_plane_add(size=1, location=(0, 15, 10 + z), rotation=(math.radians(90), 0, 0))
         wall = bpy.context.object
         wall.scale = (40, 20, 1)
-        _assign(wall, mat("#e9ecef", rough=0.8))
+        _assign(wall, mat("#59616b", rough=0.8))
         o.modifiers.remove(bev)
         return o
     bpy.ops.mesh.primitive_plane_add(size=size, location=(0, 0, z))
@@ -663,8 +663,10 @@ def row_of(o, count=10, step=(0.5, 0, 0)):
 
 
 def model(name, loc=(0, 0, 0), rot=(0, 0, 0), size=1.0):
-    """Imports a real 3D model fetched from Poly Haven for this scene (see the scene's "assets").
-    size = its largest side in metres. Returns a handle, or None if it wasn't available."""
+    """Imports a ready-made 3D model by key: a real downloaded model (Sketchfab, CC0/Standard), one built
+    with Sculta, or a Poly Haven model you requested in assets.models. It is scaled so its largest side is
+    `size` metres, set standing on the ground at loc, and returned as ONE handle to move / spin / drop.
+    Returns None if that model isn't available (then build the object yourself)."""
     path = ASSETS.get("models", {}).get(name)
     if not path:
         return None
@@ -680,10 +682,17 @@ def model(name, loc=(0, 0, 0), rot=(0, 0, 0), size=1.0):
             bpy.ops.import_scene.gltf(filepath=path)
     except Exception:
         return None
+    for o in [o for o in bpy.data.objects if o not in before and o.type in ("CAMERA", "LIGHT")]:
+        bpy.data.objects.remove(o, do_unlink=True)        # downloaded files sometimes bring their own
     new = [o for o in bpy.data.objects if o not in before and o.parent is None]
+    if not new:
+        return None
+    _simplify([o for o in bpy.data.objects if o not in before and o.type == "MESH"],
+              int(ASSETS.get("model_faces", 150000)))
     g = group(name, *new)
     bpy.context.view_layer.update()
-    lo, hi = _bounds([o for o in bpy.data.objects if o not in before])
+    meshes = _drop_backdrops([o for o in bpy.data.objects if o not in before and o.type == "MESH"])
+    lo, hi = _shape_bounds(meshes)
     big = max(hi - lo) or 1
     for o in new:
         o.location -= Vector(((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, lo.z))
@@ -691,6 +700,109 @@ def model(name, loc=(0, 0, 0), rot=(0, 0, 0), size=1.0):
     g.location = loc
     g.rotation_euler = Euler([math.radians(a) for a in rot])
     return g
+
+
+def _mesh_box(o, dg):
+    """World-space box of a mesh AS IT LOOKS (skinned/posed models included), from a sample of its vertices."""
+    try:
+        ev = o.evaluated_get(dg)
+        me = ev.to_mesh()
+    except RuntimeError:
+        return None
+    vs = me.vertices
+    if not len(vs):
+        ev.to_mesh_clear()
+        return None
+    step = max(1, len(vs) // 4000)
+    mw = o.matrix_world
+    pts = [mw @ vs[i].co for i in range(0, len(vs), step)]
+    ev.to_mesh_clear()
+    lo = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
+    hi = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
+    return lo, hi
+
+
+def _shape_bounds(meshes):
+    """Bounds of what you actually see (deformed by its skeleton if it has one); falls back to bound boxes."""
+    dg = bpy.context.evaluated_depsgraph_get()
+    lo, hi = Vector((1e9,) * 3), Vector((-1e9,) * 3)
+    for o in meshes:
+        b = _mesh_box(o, dg)
+        if b is None:
+            continue
+        lo, hi = Vector(map(min, lo, b[0])), Vector(map(max, hi, b[1]))
+    if lo.x > hi.x:
+        return _bounds(meshes)
+    return lo, hi
+
+
+def _drop_backdrops(meshes):
+    """Downloaded models sometimes come with their own floor or backdrop plane, far bigger than the object;
+    it made the real object come out tiny. Such flat, oversized meshes are hidden and ignored."""
+    if len(meshes) < 2:
+        return meshes
+    dg = bpy.context.evaluated_depsgraph_get()
+    boxes = {o: _mesh_box(o, dg) for o in meshes}
+    keep = []
+    for o in meshes:
+        b = boxes[o]
+        if b is None:
+            continue
+        d = b[1] - b[0]
+        others = [boxes[x] for x in meshes if x is not o and boxes[x] is not None]
+        if others:
+            olo = Vector(map(min, *[x[0] for x in others])) if len(others) > 1 else others[0][0]
+            ohi = Vector(map(max, *[x[1] for x in others])) if len(others) > 1 else others[0][1]
+            rest = max(ohi - olo) or 1e-6
+            if min(d) < 0.03 * max(d) and max(d) > 3 * rest:
+                o.hide_render = True
+                o.hide_viewport = True
+                continue
+        keep.append(o)
+    return keep or meshes
+
+
+def _simplify(meshes, target):
+    """Very detailed downloaded models are simplified to about `target` faces: on a phone screen they look the
+    same, and they render much faster. Small parts keep their detail (only meshes above the average shrink)."""
+    total = sum(len(o.data.polygons) for o in meshes)
+    if total <= target or not meshes:
+        return total
+    ratio = max(0.05, target / total)
+    seen = set()
+    for o in meshes:
+        n = len(o.data.polygons)
+        if n < 500 or o.data.name in seen:                  # tiny parts (bolts, logos) stay as they are
+            continue
+        seen.add(o.data.name)
+        mod = o.modifiers.new("simplify", "DECIMATE")
+        mod.ratio = ratio
+        mod.use_collapse_triangulate = True
+    return total
+
+
+def part(handle, name):
+    """The movable parts of a model whose name contains `name` (e.g. part(van, "wheel") → its 4 wheels),
+    so you can spin wheels, open a lid or turn blades. Returns a list (empty if none)."""
+    if handle is None:
+        return []
+    out, stack = [], list(handle.children)
+    while stack:
+        o = stack.pop()
+        stack += list(o.children)
+        if str(name).lower() in o.name.lower():
+            if not any(p in out for p in _ancestors(o)):     # the top-most match only (not its sub-meshes)
+                out.append(o)
+    for o in out:
+        o.rotation_mode = "XYZ"
+    return out
+
+
+def _ancestors(o):
+    p = o.parent
+    while p is not None:
+        yield p
+        p = p.parent
 
 
 # ── motion ───────────────────────────────────────────────────────────────────
@@ -876,7 +988,14 @@ def person(loc=(0, 0, 0), pose="stand", color="#3a86ff", skin="#d9a07a", rot=0.0
            t0=0.0):
     """A simple 1.75 m person facing -Y (towards a front camera). pose: stand | point | wave | cheer | think |
     type (seated at a desk, hands moving) | walk (legs and arms swing; move it with move()/follow()) | sit.
-    rot = turn in degrees. Returns a handle (group) you can move/rotate."""
+    rot = turn in degrees. Returns a handle (group) you can move/rotate.
+    Blocky shape-built people look cheap, so this now returns an EMPTY handle (nothing is drawn): old scene
+    code keeps working, and people only appear as real ready models."""
+    if not ASSETS.get("shape_people", False):
+        e = bpy.data.objects.new("person_hidden", None)
+        bpy.context.scene.collection.objects.link(e)
+        e.location = _vec3(loc)
+        return e
     shirt, legs_m, skin_m = mat("fabric", color=color), mat("fabric", color=pants), mat("skin", color=skin)
     seated = pose in ("type", "sit")
     hip_z = 0.55 if seated else 0.95
@@ -1066,7 +1185,7 @@ def _bounds(objs):
     return lo, hi
 
 
-def camera(target=(0, 0, 1), distance="auto", height=0.18, move="orbit", angle=-60.0, sweep=35.0,
+def camera(target=None, distance="auto", height=0.18, move="orbit", angle=-60.0, sweep=35.0,
            lens=30, subject=None):
     """Adds the camera and its move. target = what it looks at; distance "auto" frames everything (or
     `subject`, a list of objects). height = 0 (eye level) … 1 (overhead). move: orbit | dolly_in |
@@ -1081,10 +1200,13 @@ def camera(target=(0, 0, 1), distance="auto", height=0.18, move="orbit", angle=-
     _cam = bpy.data.objects.new("Cam", cd)
     sc.collection.objects.link(_cam)
     sc.camera = _cam
+    objs = _as_list(subject)
+    objs = [m for r in objs for m in (_meshes_under(r) or [r])] if objs else _scene_objs(sc)   # model() handles → their meshes
+    mf = _measure_frame(sc, objs)         # first moment the subject is at full size (after any pop-in)
+    sc.frame_set(mf)
     bpy.context.view_layer.update()
-    objs = _as_list(subject) or _scene_objs(sc)
     lo, hi = _bounds(objs)
-    centre = Vector(target) if target is not None else (lo + hi) / 2
+    centre = Vector(target) if target is not None else (lo + hi) / 2     # aims at the subject unless told otherwise
     radius = max(0.5, (hi - lo).length / 2)
     auto = distance == "auto"
     if auto:
@@ -1124,15 +1246,29 @@ def camera(target=(0, 0, 1), distance="auto", height=0.18, move="orbit", angle=-
     for t, az, dist, e in plan:
         key(_cam, t, loc=tuple(pos(az, dist, e)))
     _cam_info.update(centre=Vector(centre), distance=distance, angle=float(angle), el=el, lens=lens, move=move,
-                     objs=objs)
+                     objs=objs, frame=mf)
     return _cam
+
+
+def _measure_frame(sc, objs):
+    """The earliest frame where the subject has (almost) its full size: things that pop in or grow are
+    measured once they're there, things that travel are measured near the start."""
+    f0, f1 = sc.frame_start, sc.frame_end
+    fr = sorted({f0 + round((f1 - f0) * k / 8) for k in range(9)})
+    sizes = []
+    for f in fr:
+        sc.frame_set(f)
+        lo, hi = _bounds(objs)
+        sizes.append((hi - lo).length)
+    top = max(sizes) or 1.0
+    return next(f for f, s in zip(fr, sizes) if s >= 0.9 * top)
 
 
 # Where key things must stay so the app's buttons never cover them (fractions of the frame): 10%-90% of
 # the width, 15%-80% of the height from the top. The title card sits in the top ~7% of that box, so 3D
 # subjects start just below it (22% from the top).
 SAFE_X = (0.10, 0.90)
-SAFE_Y = (0.20, 0.78)      # measured from the bottom (Blender's camera view counts up from the bottom)
+SAFE_Y = (0.20, 0.70)      # measured from the bottom (Blender's camera view counts up from the bottom)
 
 
 def _scene_objs(sc):
@@ -1208,6 +1344,7 @@ def _add_shots(sc):
         return
     m = sc.timeline_markers.new("shot0", frame=sc.frame_start)
     m.camera = _cam
+    sc.frame_set(_cam_info.get("frame", sc.frame_start))   # same moment as the main camera; the rig follows later
     info = _cam_info
     for k, t0 in enumerate(cuts, start=1):
         t1 = cuts[k] if k < len(cuts) else DURATION
@@ -1223,6 +1360,7 @@ def _add_shots(sc):
         if close:
             objs, turn = (_close if _close else (None, 40.0))
             turn = turn if k % 4 == 1 else -turn
+            objs = [m for r in (objs or []) for m in (_meshes_under(r) or [r])] or None
             if objs:
                 lo, hi = _bounds(objs)
                 centre = (lo + hi) / 2
@@ -1243,7 +1381,7 @@ def _add_shots(sc):
             return ctr + Vector((math.cos(r) * math.cos(e), math.sin(r) * math.cos(e), math.sin(e))) * b * scale
         if objs:      # frame the close-up subject inside the safe zone too
             k_fit = _safe_fit(cam, objs, [lambda s: pos(s * (d0 + d1) / 2), (lambda s: pos(s * d1), 1.15)])
-            base *= k_fit
+            base *= k_fit * (1.3 if close else 1.0)    # a close-up keeps room around the subject for the action
         key(cam, t0, loc=tuple(pos(d0)))
         key(cam, t1, loc=tuple(pos(d1) + Vector((0, 0, 0.0 if close else 0.15 * base))))
         mk = sc.timeline_markers.new(f"shot{k}", frame=frames(t0))
@@ -1280,9 +1418,13 @@ def finish():
         camera()
     sc.camera = _cam
     _add_shots(sc)
+    _follow_subject(sc)
+    _validate_shots(sc)
     for o in _labels:
         _face_cameras(o)
     _fit_labels(sc)
+    _nudge_labels(sc)
+    _separate_labels(sc)
     _hide_cut_off_labels(sc)
     if _physics and sc.rigidbody_world is not None:
         try:
@@ -1327,9 +1469,275 @@ def _fit_labels(sc):
     sc.frame_set(sc.frame_start)
 
 
+def _roots(objs):
+    out = []
+    for o in objs:
+        while o.parent is not None:
+            o = o.parent
+        if o not in out and not o.get("kit_bg"):
+            out.append(o)
+    return out
+
+
+def _meshes_under(root):
+    out, stack = [], [root]
+    while stack:
+        o = stack.pop()
+        stack += list(o.children)
+        if o.type in ("MESH", "CURVE", "FONT") and not o.get("kit_bg"):
+            out.append(o)
+    return out
+
+
+def _follow_subject(sc):
+    """If the camera's subject travels (a bike rolling away, a car driving off, a ball flying), all the
+    cameras ride on a rig that moves with it, so the subject never leaves the frame. Labels that don't
+    move by themselves ride along too, so they keep their place on screen."""
+    if _cam is None or not _cam_info:
+        return
+    objs = [o for o in (_cam_info.get("objs") or []) if o.name in bpy.data.objects]
+    groups = [m for m in (_meshes_under(r) for r in _roots(objs)) if m]
+    if not groups:
+        return
+    f0, f1 = sc.frame_start, sc.frame_end
+    step = max(1, (f1 - f0) // 30)
+    fr = list(range(f0, f1 + 1, step))
+    if fr[-1] != f1:
+        fr.append(f1)
+
+    def centres(f):
+        sc.frame_set(f)
+        return [(lambda b: (b[0] + b[1]) / 2)(_bounds(g)) for g in groups]
+    start = centres(_cam_info.get("frame", f0))      # the cameras were set up for the subject at this moment
+    paths = {f: centres(f) for f in fr}
+    dist = max(1.0, float(_cam_info.get("distance", 5.0)))
+    moving = [i for i in range(len(groups)) if max((paths[f][i] - start[i]).length for f in fr) > 0.15 * dist]
+    if not moving:
+        sc.frame_set(f0)
+        return
+    rig = bpy.data.objects.new("CamRig", None)
+    sc.collection.objects.link(rig)
+    for f in fr:
+        off = sum(((paths[f][i] - start[i]) for i in moving), Vector()) / len(moving)
+        rig.location = Vector((off.x, off.y, off.z * 0.5))      # follow fully sideways, half as much up/down
+        rig.keyframe_insert("location", frame=f)
+    sc.frame_set(f0)
+    riders = [c for c, _, _ in (_shots or [(_cam, 0, 0)])]
+    for cam in list(riders):
+        for c in cam.constraints:
+            if c.type == "TRACK_TO" and c.target is not None and c.target.type == "EMPTY":
+                riders.append(c.target)
+    for o in _labels:                     # labels that stay put on their own keep their place on screen
+        if o.get("kit_bg") or o.parent is not None:
+            continue
+        p0 = o.matrix_world.translation.copy()
+        sc.frame_set(f1)
+        still = (o.matrix_world.translation - p0).length < 1e-3
+        sc.frame_set(f0)
+        if still:
+            riders.append(o)
+    for o in riders:
+        if o.parent is None:
+            o.parent = rig                 # the rig is at the origin at frame 1, so nothing jumps
+    _cam_info["follow"] = True
+
+
+def _visible(sc, cam, objs, margin=0.03) -> bool:
+    """Is any of these objects' centre inside the camera's frame right now?"""
+    for o in objs:
+        lo, hi = _bounds([o])
+        v = world_to_camera_view(sc, cam, (lo + hi) / 2)
+        if v.z > 0 and margin <= v.x <= 1 - margin and margin <= v.y <= 1 - margin:
+            return True
+    return False
+
+
+def _validate_shots(sc):
+    """Drops an extra camera angle that doesn't actually show the subject (an empty road, a wall): the
+    previous angle simply carries on. No empty frames from cuts."""
+    global _shots
+    if len(_shots) < 2:
+        return
+    subj = [m for o in (_cam_info.get("objs") or []) if o.name in bpy.data.objects for m in (_meshes_under(o) or [o])]
+    close = [m for o in ((_close or ([], 0))[0] or []) if o.name in bpy.data.objects for m in (_meshes_under(o) or [o])]
+    keep = [_shots[0]]
+    for cam, t0, t1 in _shots[1:]:
+        ok = True
+        for t in (t0 + 0.1, (t0 + t1) / 2, max(t0 + 0.1, t1 - 0.05)):
+            sc.frame_set(min(sc.frame_end, frames(t)))
+            if not (_visible(sc, cam, close) or _visible(sc, cam, subj)):
+                ok = False
+                break
+        if ok:
+            keep.append((cam, t0, t1))
+        else:
+            for m in list(sc.timeline_markers):
+                if m.camera == cam:
+                    sc.timeline_markers.remove(m)
+            pc, p0, _ = keep[-1]
+            keep[-1] = (pc, p0, t1)              # the previous angle carries on through this part
+    _shots = keep
+    sc.frame_set(sc.frame_start)
+
+
+def _label_box(sc, cam, o):
+    """The label's on-screen box (x0, y0, x1, y1 in 0-1, y up) and whether it's in front of the camera."""
+    pts = [world_to_camera_view(sc, cam, o.matrix_world @ Vector(c)) for c in o.bound_box]
+    if any(p.z <= 0 for p in pts):
+        return None
+    xs, ys = [p.x for p in pts], [p.y for p in pts]
+    return min(xs), min(ys), max(xs), max(ys)
+
+
+def _fcurves(o):
+    """All animation curves of an object (works with old and new Blender actions)."""
+    ad = o.animation_data
+    if not ad or not ad.action:
+        return []
+    fcs = getattr(ad.action, "fcurves", None)
+    if fcs is None:
+        fcs = [fc for layer in ad.action.layers for strip in layer.strips
+               for bag in strip.channelbags for fc in bag.fcurves]
+    return list(fcs)
+
+
+def _shown(o):
+    """Is the label actually on screen right now (not hidden, not popped down to nothing)?"""
+    return not o.hide_render and max(abs(v) for v in o.matrix_world.to_scale()) > 1e-3
+
+
+def _move_label(sc, cam, o, dx, dy):
+    """Move a label (and its animation keys) by dx, dy in 0-1 screen units of camera `cam`."""
+    aspect = sc.render.resolution_x / sc.render.resolution_y
+    half_h = math.tan(math.atan(cam.data.sensor_height / 2 / cam.data.lens))
+    m = cam.matrix_world.to_3x3()
+    depth = world_to_camera_view(sc, cam, o.matrix_world.translation).z
+    hh = 2 * depth * half_h
+    shift = m @ Vector((dx * hh * aspect, dy * hh, 0))
+    if o.parent is not None:
+        shift = o.parent.matrix_world.to_3x3().inverted() @ shift
+    o.location += shift
+    for c in _fcurves(o):                                    # animated label: move its keys as well
+        if c.data_path == "location":
+            for kp in c.keyframe_points:
+                kp.co.y += shift[c.array_index]
+                kp.handle_left.y += shift[c.array_index]
+                kp.handle_right.y += shift[c.array_index]
+
+
+def _main_times(n=12):
+    t0, t1 = (_shots[0][1], _shots[0][2]) if _shots else (0.0, DURATION)
+    return [t0 + (t1 - t0) * (i + 0.5) / n for i in range(n)]
+
+
+def _peak_frame(sc, cam, o):
+    """The moment in the main angle where the label is biggest on screen (after it popped in / grew)."""
+    best, best_f = -1.0, None
+    for t in _main_times(10):
+        f = min(sc.frame_end, frames(t))
+        sc.frame_set(f)
+        bpy.context.view_layer.update()
+        if not _shown(o):
+            continue
+        box = _label_box(sc, cam, o)
+        if box is None:
+            continue
+        a = (box[2] - box[0]) * (box[3] - box[1])
+        if a > best:
+            best, best_f = a, f
+    return best_f
+
+
+def _nudge_labels(sc):
+    """In the main camera angle, a label that is too wide or sits partly outside the safe zone (under the
+    title, under the app's buttons, off a side) is shrunk and moved fully inside it. Checked at the moment
+    the label is biggest, so labels that pop in or grow later are caught too."""
+    if not _labels or _cam is None:
+        return
+    cam = _cam
+    bx0, by0, bx1, by1 = SAFE_X[0] + 0.02, SAFE_Y[0] + 0.02, SAFE_X[1] - 0.02, SAFE_Y[1] - 0.02
+    for o in _labels:
+        if o.get("kit_bg"):
+            continue
+        f = _peak_frame(sc, cam, o)
+        if f is None:
+            continue
+        sc.frame_set(f)
+        for _ in range(3):
+            bpy.context.view_layer.update()
+            box = _label_box(sc, cam, o)
+            if box is None:
+                break
+            x0, y0, x1, y1 = box
+            w, h = x1 - x0, y1 - y0
+            k = min(1.0, (bx1 - bx0) / max(w, 1e-6), (by1 - by0) / max(h, 1e-6))
+            if k < 0.999:                                    # too big for the safe zone → shrink
+                o.scale = tuple(v * k * 0.97 for v in o.scale)
+                for c in _fcurves(o):                        # popping label: shrink its scale keys too
+                    if c.data_path == "scale":
+                        for kp in c.keyframe_points:
+                            for a in (kp.co, kp.handle_left, kp.handle_right):
+                                a.y *= k * 0.97
+                continue
+            dx = (bx0 - x0) if x0 < bx0 else (bx1 - x1) if x1 > bx1 else 0.0
+            dy = (by0 - y0) if y0 < by0 else (by1 - y1) if y1 > by1 else 0.0
+            if not dx and not dy:
+                break
+            _move_label(sc, cam, o, dx, dy)
+    sc.frame_set(sc.frame_start)
+
+
+def _overlap(a, b):
+    ix = min(a[2], b[2]) - max(a[0], b[0])
+    iy = min(a[3], b[3]) - max(a[1], b[1])
+    if ix <= 0 or iy <= 0:
+        return 0.0
+    small = min((a[2] - a[0]) * (a[3] - a[1]), (b[2] - b[0]) * (b[3] - b[1]))
+    return ix * iy / max(small, 1e-9)
+
+
+def _separate_labels(sc):
+    """Two labels on screen at the same time must never sit on top of each other. The newer one moves
+    above or below the older one; if there's no room, the older one goes away when the newer one appears."""
+    if _cam is None:
+        return
+    cam = _cam
+    labs = [o for o in _labels if not o.get("kit_bg")]
+    if len(labs) < 2:
+        return
+    done = set()
+    gap = 0.03
+    for t in _main_times(14):
+        f = min(sc.frame_end, frames(t))
+        sc.frame_set(f)
+        bpy.context.view_layer.update()
+        boxes = {o.name: _label_box(sc, cam, o) for o in labs if _shown(o)}
+        for i, a in enumerate(labs):
+            for b in labs[i + 1:]:
+                ba, bb = boxes.get(a.name), boxes.get(b.name)
+                if not ba or not bb or (a.name, b.name) in done or _overlap(ba, bb) < 0.05:
+                    continue
+                done.add((a.name, b.name))
+                below = ba[1] - gap - bb[3]                  # move b's top under a's bottom
+                above = ba[3] + gap - bb[1]                  # move b's bottom over a's top
+                if bb[1] + below >= SAFE_Y[0] + 0.01:
+                    _move_label(sc, cam, b, 0.0, below)
+                elif bb[3] + above <= SAFE_Y[1] - 0.01:
+                    _move_label(sc, cam, b, 0.0, above)
+                else:                                        # no room: older label leaves as newer arrives
+                    a.hide_render = False
+                    a.keyframe_insert("hide_render", frame=max(sc.frame_start, f - 1))
+                    a.hide_render = True
+                    a.keyframe_insert("hide_render", frame=f)
+                    a.hide_render = False
+                bpy.context.view_layer.update()
+                boxes[b.name] = _label_box(sc, cam, b)
+    sc.frame_set(sc.frame_start)
+
+
 def _hide_cut_off_labels(sc):
-    """In the extra camera angles, a label that would sit outside the safe zone (half cut off, or under the
-    app's buttons) is hidden for that shot instead."""
+    """In the extra camera angles, a label that would be even partly cut off or sit under the title or the
+    app's buttons is hidden for that shot instead."""
     if len(_shots) < 2:
         return
     for o in _labels:
@@ -1337,9 +1745,21 @@ def _hide_cut_off_labels(sc):
             continue
         inside = []
         for j, (cam, t0, t1) in enumerate(_shots):
-            sc.frame_set(min(sc.frame_end, frames((t0 + t1) / 2)))
-            v = world_to_camera_view(sc, cam, o.matrix_world.translation)
-            inside.append(j == 0 or (v.z > 0 and SAFE_X[0] <= v.x <= SAFE_X[1] and SAFE_Y[0] <= v.y <= SAFE_Y[1]))
+            if j == 0:
+                inside.append(True)
+                continue
+            ok = True
+            for t in [t0 + 0.05 + (t1 - t0 - 0.1) * q / 4 for q in range(5)]:
+                sc.frame_set(min(sc.frame_end, frames(t)))
+                bpy.context.view_layer.update()
+                if not _shown(o):
+                    continue
+                box = _label_box(sc, cam, o)
+                if (box is None or box[0] < SAFE_X[0] or box[2] > SAFE_X[1] or box[1] < SAFE_Y[0]
+                        or box[3] > SAFE_Y[1]):
+                    ok = False
+                    break
+            inside.append(ok)
         if all(inside) or o.hide_render:
             continue
         for j, (_, t0, _) in enumerate(_shots):

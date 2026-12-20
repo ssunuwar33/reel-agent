@@ -152,6 +152,30 @@ def synthesize(text: str, out_path, free_only: bool = False) -> list[dict]:
     return _kokoro(text, out_path)
 
 
+def ends_with(w: dict) -> str:
+    """The punctuation after a spoken word ("." "," "?"…), from the voice's own text or the script."""
+    m = re.search(r"[.,!?;:]+$", str(w.get("word", "")).rstrip())
+    return m.group(0) if m else str(w.get("punct", ""))
+
+
+def restore_punctuation(words: list[dict], text: str) -> list[dict]:
+    """Some voices give their words without punctuation, so captions ran two sentences together and the
+    pause before "But" never happened. Each word gets the punctuation that follows it in the script."""
+    norm = lambda s: re.sub(r"[^\w]", "", str(s).lower())          # noqa: E731
+    tokens = [(norm(t), (re.search(r"[.,!?;:]+[\"')\]]*$", t) or [""])[0]) for t in str(text).split()]
+    j = 0
+    for w in words:
+        nw = norm(w.get("word"))
+        for k in range(j, min(j + 4, len(tokens))):          # tolerate a skipped or merged word
+            if tokens[k][0] == nw or (nw and tokens[k][0].startswith(nw)):
+                p = re.sub(r"[^.,!?;:]", "", tokens[k][1])
+                if p and not ends_with(w):
+                    w["punct"] = p
+                j = k + 1
+                break
+    return words
+
+
 def add_turn_pauses(audio_path, words: list[dict]) -> list[dict]:
     """Adds a short silence before a turn in the story ("Instead," / "But" opening a sentence) to build a
     beat of tension, and shifts every later word's timing so pictures and captions stay in sync."""
@@ -163,7 +187,7 @@ def add_turn_pauses(audio_path, words: list[dict]) -> list[dict]:
     spots = []
     for i in range(1, len(words)):
         bare = re.sub(r"[^\w']", "", words[i]["word"]).lower()
-        if bare in turn_words and words[i - 1]["word"].rstrip()[-1:] in ".!?":
+        if bare in turn_words and ends_with(words[i - 1])[-1:] in (".", "!", "?"):
             spots.append(i)
     if not spots:
         return words

@@ -451,9 +451,20 @@ def _blender_pass(script, scenes, lengths, files, workdir, seed, cuts=None) -> l
         except Exception as e:
             log(f"Reference photos unavailable ({str(e)[:200]}); modelling from knowledge")
 
+    # 1b) ready-made models: real downloaded ones (Sketchfab, no-credit licences) or Sculta-built
+    ready, ready_text = {}, ""
+    if refs and CFG.get("models3d", {}).get("enabled", True):
+        try:
+            from . import models3d
+            ready = models3d.find(refs, workdir)
+            ready_text = models3d.for_director(ready)
+            models3d.cleanup_cache()
+        except Exception as e:
+            log(f"Ready-made models unavailable ({str(e)[:200]}); the director builds the objects")
+
     # 2) director
     try:
-        plan = script.get("blender_plan") or director.plan(script, scenes, lengths, refs, ref_images, cuts)
+        plan = script.get("blender_plan") or director.plan(script, scenes, lengths, refs, ref_images, cuts, ready_text)
     except Exception as e:
         log(f"Director failed ({str(e)[:300]}) → Three.js scenes")
         return done
@@ -462,6 +473,8 @@ def _blender_pass(script, scenes, lengths, files, workdir, seed, cuts=None) -> l
             log(f"Shot {i + 1}: {str(sc_['shot'])[:160]}")
     assets = bs.fetch_assets(plan.get("assets") or {})
     assets["photos"] = photos
+    assets.setdefault("models", {}).update({k: m["path"] for k, m in ready.items()})
+    assets["model_faces"] = int(CFG.get("models3d", {}).get("model_faces", 150000))
     cuts = cuts or [[] for _ in range(n)]
     A = lambda i: {**assets, "cuts": cuts[i]}   # noqa: E731  (each scene gets its own camera cut times)
 
@@ -568,6 +581,12 @@ def build_visual_track(scenes: list[dict], durations: list[float], clips: list, 
 
     blender_done = [False] * len(scenes)
     cuts_local, cuts_global = shot_cuts(durations, T)
+    start = 0.0
+    for i, (sc, d) in enumerate(zip(scenes, durations)):   # word@time in each clip's own time → actions on cue
+        lead = 0.0 if i == 0 else T / 2
+        sc["_beats"] = " ".join(f"{re.sub(r'[^A-Za-z0-9-]', '', w) or w}@{max(0.0, s - start + lead):.1f}"
+                                for w, s in (sc.get("_words") or []))
+        start += d
     if mode != "stock" and V.get("engine", "blender") == "blender":
         blender_done = _blender_pass(script, scenes, lengths, files, workdir, seed, cuts_local)
         n_cuts = sum(len(c) for c, ok in zip(cuts_local, blender_done) if ok)
@@ -605,4 +624,50 @@ def build_visual_track(scenes: list[dict], durations: list[float], clips: list, 
         t += d
         boundaries.append(round(t, 3))
     (workdir / "scenes3d.json").write_text(json.dumps(specs, indent=1), encoding="utf-8")
+    write_labels(workdir, durations, lengths, blender_done, T)
     return visual, boundaries
+
+
+def write_labels(workdir, durations: list[float], lengths: list[float], done: list[bool], T: float) -> list[dict]:
+    """The director's labels (scene time) → one list on the reel's timeline, drawn flat on top by the editor."""
+    out = workdir / "labels.json"
+    out.unlink(missing_ok=True)
+    try:
+        plan = json.loads((workdir / "blender_scenes.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    labels, start = [], 0.0
+    for i, (sc, d) in enumerate(zip(plan.get("scenes") or [], durations)):
+        clip0 = start - (T / 2 if i else 0.0)                 # where this scene's clip starts in the reel
+        for lb in (sc.get("labels") or [])[:1] if i < len(done) and done[i] else []:
+            if not isinstance(lb, dict):
+                continue
+            try:
+                at = max(0.0, float(lb.get("at", 0)))
+                until = min(lengths[i], float(lb.get("until", at + 1.5)))
+            except (TypeError, ValueError):
+                continue
+            text = str(lb.get("text") or "").strip()[:40]
+            count = lb.get("count")
+            if isinstance(count, (list, tuple)) and len(count) == 2:
+                try:
+                    count = [float(count[0]), float(count[1])]
+                except (TypeError, ValueError):
+                    count = None
+            else:
+                count = None
+            if until - at < 0.4 or not (text or count):
+                continue
+            labels.append({"text": text, "count": count, "prefix": str(lb.get("prefix") or "")[:12],
+                           "suffix": str(lb.get("suffix") or "")[:16],
+                           "start": round(clip0 + at, 3), "end": round(clip0 + until, 3)})
+        start += d
+    labels.sort(key=lambda x: x["start"])
+    for a, b in zip(labels, labels[1:]):                       # one at a time: the newer one replaces the older
+        a["end"] = min(a["end"], b["start"])
+    labels = [x for x in labels if x["end"] - x["start"] >= 0.35][: int(V.get("max_labels", 5))]
+    if labels:
+        out.write_text(json.dumps(labels, indent=1), encoding="utf-8")
+        log(f"Labels: {len(labels)} on-screen label(s): " + ", ".join(
+            (x["text"] or f"{x['count'][0]:g}→{x['count'][1]:g}{x['suffix']}") for x in labels)[:300])
+    return labels

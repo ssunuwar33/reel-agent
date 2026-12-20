@@ -32,8 +32,14 @@ Shapes (all return the object; loc = centre; rot = degrees; m = material)
         arc<360 → CUTAWAY (slice removed, facing the camera side -Y)
   cone(r, h, loc, rot, m)   sphere(r, loc, m, scale=(1,1,1), half=False)   torus(R, r, loc, rot, m, scale)
   plane(size=(x,y), loc, rot, m)   tube(points, radius, m)  (pipes, cables, rails)   arrow(start, end, color)
-  text(body, size, loc, m)   (3D label that turns to face the camera; keep to 1-3 words)
-  model(key, loc, rot, size)  a real Poly Haven model you requested in assets.models (may return None → build it yourself)
+  text(body, size, loc, m)   3D text: ONLY for words that physically exist in the world (a sign, a number
+        painted on a road). Explanation labels and numbers go in the scene's "labels" list instead (see LABELS).
+  model(key, loc, rot, size)  a READY-MADE model by key: the real downloaded / Sculta-built ones listed under
+        "READY MODELS", or a Poly Haven model you requested in assets.models. size = its real largest side in
+        metres; it stands on the ground at loc. Returns ONE handle (move/spin/drop/pop_in it), or None if it
+        isn't available (then build that object yourself).
+  part(handle, name) → list of its movable parts whose name contains name (part(van, "wheel") → 4 wheels:
+        spin them with key(w, t, rot=(deg, 0, 0)); part(jar, "lid") to lift a lid)
 Real photos (only those listed as FREE TO SHOW; each may be missing → returns None / plain colour)
   photo_material(key, rough=0.6, emit=0)   wrap a real photo on a model (Earth map on a sphere, a facade on a box)
   backdrop(key, distance=40)   a real photo (skyline, landscape) on a big card far behind the scene
@@ -44,11 +50,9 @@ Arranging
   ring_of(obj, count, radius, z=None, squash=1, face_center=True, start=0, arc=360)  (seats, bolts, blades)
   row_of(obj, count, step=(dx,dy,dz))       obj.scale = (sx, sy, sz) to squash circles into ovals
 Storytelling (use these to ACT OUT what the line says)
-  person(loc, pose, color, skin, rot=0, scale=1)   pose: stand|point|wave|cheer|think|type (seated, typing)|walk|sit
-        a simple 1.75 m person facing -Y; returns a handle you can move()/follow()/rotate
   screen(text_, loc, size=(1.6,0.9), rot=0, color, text_color)   glowing monitor/phone/display with short text
   signal(start, end, t0, dur, color, size=0.2, arc=0)   a glowing pulse travelling A→B (radio, message, data, a throw)
-  counter(start, end, t0, t1, loc, size, decimals=0, prefix="", suffix="")   a number counting up/down on screen
+  counter(...)   don't use: numbers that count go in the scene's "labels" list with "count" (crisp, flat)
   show(obj, t) / hide(obj, t)   make something appear / disappear at time t (before → after)
   follow(obj, points, t0, t1)   move along a path (car, plane, ball, person walking)
 Motion
@@ -59,10 +63,12 @@ Motion
   flow(start, end, color, count=24, speed=0.6, curve=0.5, size=0.1, spread=0.15, t0=0)
         glowing particles streaming along a curve: air, water, heat, electricity, signals, blood
 Camera (call exactly once, LAST)
-  camera(target=(x,y,z), distance="auto", height=0.18, move="orbit", angle=-60, sweep=35, lens=30, subject=None)
+  camera(target=None, distance="auto", height=0.18, move="orbit", angle=-60, sweep=35, lens=30, subject=None)
+        subject=[obj or model handle] aims at and frames that subject (target only to aim somewhere else).
+        If the subject TRAVELS (drives off, rolls away, flies), the camera follows it automatically.
         move: orbit|push_orbit|dolly_in|dolly_out|pan_left|pan_right|crane_up|crane_down|static
         height 0 = eye level … 1 = overhead. angle -90 = from the front (-Y). subject=[objs] frames just those.
-        "auto" framing keeps the subject inside the phone's SAFE ZONE (10-90% width, 22-80% height from the top).
+        "auto" framing keeps the subject inside the phone's SAFE ZONE (10-90% width, 30-80% height from the top; the label strip sits above).
   close_up(obj_or_list)   what the automatic close-up angle shows. Scenes longer than ~2.5 s are cut into 2-3
         camera angles automatically (wide → close-up → wide from the other side; see "cuts" per scene):
         pick the detail that matters for the line (the part that moves, the nozzle, the gear) — call it
@@ -88,8 +94,8 @@ STORYBOARD FIRST
   dish antenna" / "The pulse crosses from Earth to Voyager while a clock counts 0 → 23 h" / "The top
   block slides past the edge and the stack tips and falls".
 - Then build exactly that. Every scene needs at least one ACTION that matches the line's verb (move,
-  travel, fall, open, spin, send, grow, cool, light up, appear/disappear). Use person() whenever people
-  do something, signal() for any message/communication, counter() for every number the line says,
+  travel, fall, open, spin, send, grow, cool, light up, appear/disappear). Show what people do through the
+  object (the bike gets pushed in from off-frame and rolls) rather than a blocky person; signal() for any message/communication, a "count" label for every number the line says,
   show()/hide() for before → after, follow() for journeys, physics() for falling/tipping, flow() for
   air/water/heat, arc= cutaways to see inside.
 - The first scene shows the hook (the problem / the obvious way failing) AS DRAMATIC MOTION FROM THE VERY
@@ -118,29 +124,101 @@ RULES
 - Show HOW it works: animate the step the line describes (things move, fall, spin, open, flow).
   Use flow() for air/water/heat/signals, glow() for the active part, arc= cutaways to show inside,
   arrow() to point, physics() for falling/tipping/balancing.
+- CONTRAST: phones need it. No near-white floors or walls (they wash out the picture and the white captions):
+  use mid-tone or darker grounds/backdrops, or a real sky photo, and keep the hero object clearly lighter or
+  darker than what's behind it.
+- When a scene shows several objects (two bikes, a car and a truck), keep them close together (within about
+  2-3 of their own lengths) so each is big enough to read on a phone; don't spread them across a huge floor.
+- A FULL, BELIEVABLE SET, never a bare floor: real ground (texture or a fitting material: road, grass, sand,
+  wood floor, lab bench), a horizon or backdrop that fits the place (sky(...) with a matching kind, hills,
+  a wall, a city photo backdrop), and 2-5 props that say where we are: plain set dressing (kerb and road
+  lines, a wall, a table edge) or real props as models (request trees, rocks, lamp posts, benches in
+  assets.models). Keep the props simple so the hero object stays the star.
+- ON THE BEAT: use each scene's "beats". Every action, label and counter happens ON the word that names it:
+  the bike starts to lean at lean@…, the front wheel turns at steers@…, a label pops in when its words are
+  spoken (never before), a counter counts 5→8 while "five to eight" is said. Nothing important happens in
+  silence before its word.
+- ACT OUT EVERY VERB: if the line says something leans, steers, falls, spins, rolls, opens, flows, cancels,
+  pushes or swings, THAT OBJECT VISIBLY DOES IT (rotate it, move it, spin or turn its part with part(...)).
+  Never show it standing still with an arrow pointing at it; arrows and labels only support the motion.
+  Two things moving in opposite directions → both visibly spin/move opposite ways.
+- REAL THINGS ARE NEVER BUILT FROM SHAPES. Anything a viewer would recognise as a real thing (people, hands,
+  animals, vehicles, machines, tools, food, furniture, products, plants) comes ONLY from READY MODELS. Shapes
+  (box, cyl, sphere…) are only for: arrows, flow lines, diagram pieces, cutaway slices, and plain set dressing
+  (ground, walls, kerbs, road lines, a plain table top). If a real thing has no ready model, plan the scene
+  WITHOUT it: keep it off-frame and show its effect (the bike rolls in as if pushed; the broom tips and is
+  caught from below the frame edge), or show a different real thing that has a model. Never fake it.
+  The one exception: big man-made structures made of geometric parts (a building, stadium, tower, bridge,
+  dam, spacecraft, satellite) may be modelled carefully from the reference photos when no ready model exists.
+  Never people, hands, animals, plants, food, vehicles or tools.
+- THE WHOLE OBJECT, NEVER A LONE PART: show a part working ON the whole object (the front wheel turning on
+  the whole bike, the lid opening on the whole jar). A part floating alone in an empty room is not
+  understood. For detail, use close_up(...) on the part of the whole object.
+- ONE PLACE: all scenes happen in the same place with the same sky, ground and light (build it once in
+  "shared"), unless the line itself moves somewhere else. A comparison (the broom on a hand) happens in that
+  same place too, not in a different studio. No bright white studios in the middle of a video.
+- LABELS are NOT built in Blender. Each scene has a "labels" list that is drawn flat and sharp on top of
+  the video, in a fixed strip just under the title (22-30% from the top), one at a time:
+  {{"text": "Front wheel turns", "at": 1.4, "until": 3.2}}  or  {{"count": [5, 8], "suffix": " m/s", "at": 2.0,
+  "until": 3.5}}  (times in that scene's own seconds, taken from "beats": a label appears ON its word, never
+  before). 1-3 plain words the voice is saying, no jargon, no numbers the voice doesn't say. At most ONE per
+  scene and about 4 in the whole video: only the key words of the explanation, most scenes have none. Keep the subject below that strip (the camera does this for you).
+- BIG, CLOSE, OBVIOUS: the object doing the action fills about half the screen. Film the key motion from the
+  angle where it is obvious: a lean or tip side-to-side from the FRONT or BEHIND, a steering wheel/handlebar
+  turn from ABOVE (top-down), a fall from the side, inside parts with a cutaway. Make the key motion slow and
+  a little exaggerated (at least 1.2 s, bigger than real) so nobody can miss it. Give context: a close-up of a
+  part still shows enough of the whole object to know what it is.
+- EVERYDAY COMPARISON: when the line compares to something everyday (a broom balanced on a hand, a ball on a
+  slope, water drying off a wet hand), SHOW that thing actually happening, simply and clearly, then the real
+  object doing the same. Never a photo or a screen() of it instead.
+- SHOW SITUATIONS, NOT WORDS: ask "what would this look like in real life?" before choosing what to show.
+  "Your eyes see blue" = a person looking up at the sky, or the view FROM their eyes (camera on the ground
+  looking up into a real sky) — never a giant eyeball. "Your hand feels the heat" = a hand near the back of
+  the fridge. Body parts (eye, hand, ear, brain, heart) appear only as part of a person in a real moment,
+  never as giant separate organs, unless the topic is how that organ works. With no person model, use the
+  person's point of view: the camera IS their eyes.
+- INVISIBLE THINGS AS FLOWS WITH DIRECTION: heat, cold, air, light, sound, electricity, pressure, a force are
+  shown with flow(...) streams or arrow(...)s that TRAVEL along their real path, big enough to read on a phone
+  (heat red/orange, cold blue, air pale blue/white, light in its colour): heat streams from the food into the
+  pipes and out of the back; air arrows press down on the lid. Never big see-through balls, glows or loose
+  dots as the explanation.
+- THE RIGHT STAGE AND SCALE: things stay their real size in a real place. Sky, sun, light and weather topics
+  happen under a real sky (sky photo + horizon, the camera on the ground looking up or across a landscape);
+  the Sun is far away in the sky, never a ball sitting over the grass; Earth or its air only in a space scene.
+- KEEP THE ACTION IN FRAME: the tool doing the action (the spoon, the water from the tap, the rubber band)
+  must be clearly visible: close_up([object, tool]) together, never so close that the object fills the whole
+  screen. Things enter from the sides or from below, never down from the top (the title sits there).
+- VARIETY: never two scenes in a row with the same set-up and angle; mix wide, close, top-down, front, cutaway.
+- READY MODELS beat shapes: whenever a scene shows a real object that has a ready model, use model(...)
+  for it (at its real size, standing on the ground, front turned toward the camera; check rot in the
+  preview) and animate it: drive it, drop it, spin it, cut it open with labels, use part() for wheels,
+  lids, blades. Keep shapes for arrows, flows, labels, cutaways and abstract ideas.
 - SAFE ZONE: phones cover the edges with buttons and text. Keep every key object, action and label inside
-  10-90% of the width and 22-80% of the height (from the top); the title card sits just above that and the
+  10-90% of the width and 30-80% of the height (from the top); the title and label strip sit above that and the
   captions in the lower part. camera(distance="auto") does this for you; with a fixed distance it's on you.
-  Put text() labels just above the subject, never near the top edge or the sides. Make flows big enough to see
+  Make flows big enough to see
   (size ~1% of the subject's width). One clear
   subject per scene; vary camera moves and angles between scenes. Keep the same look (sky, materials,
   colours) across scenes of one video so it feels like one world.
-- MODEL FROM THE REFERENCE PHOTOS: you are given real photos of the key objects. Match their real
+- MODEL FROM THE REFERENCE PHOTOS (only for big geometric structures with no ready model, see above): match their real
   silhouette, proportions, characteristic parts and colours (e.g. the Burj Khalifa's Y-shaped base and
   stepped setbacks tapering to a spire; Voyager's big white dish, ten-sided bus and long booms). Build
   them in "shared" with enough detail to be recognised instantly (often 20-80 parts), and reuse them.
 - Render budget: keep scenes light (no high subdivision, no volumetrics, max ~3 flows of ~40 particles,
   max ~400 copies in rings/rows).
 - Asset requests (free Poly Haven, optional): "hdri": a few words for a real sky/location photo that
-  fits (e.g. "desert sunset clear", "city night", "studio soft", "forest overcast"); "textures": up
+  fits THE PLACE IN THE STORY (e.g. "park road sunny", "desert sunset clear", "city night", "studio soft",
+  "forest overcast"); never something odd for the topic (no cemeteries, churches, snow or interiors unless the
+  story is there); "textures": up
   to 4 {{"key": "rusty metal plate"}}; "models": up to 3 {{"key": "wooden chair"}} — only common props
   exist (furniture, plants, rocks, tools, food, simple vehicles). Always handle model() returning None.
 
 OUTPUT JSON ONLY:
 {{"assets": {{"hdri": "...", "textures": {{}}, "models": {{}}}},
  "shared": "python defining helper functions used by several scenes (may be empty)",
- "scenes": [{{"shot": "one-sentence storyboard", "code": "python for scene 1"}}, ...]}}
-   (exactly one entry per scene, same order)"""
+ "scenes": [{{"shot": "one-sentence storyboard", "code": "python for scene 1",
+             "labels": [{{"text": "Front wheel turns", "at": 1.4, "until": 3.2}}]}}, ...]}}
+   (exactly one entry per scene, same order; "labels" may be [])"""
 
 
 def _ref_text(refs: list[dict] | None, shown: list[str]) -> str:
@@ -158,18 +236,23 @@ def _ref_text(refs: list[dict] | None, shown: list[str]) -> str:
 
 
 def plan(script: dict, scenes: list[dict], lengths: list[float], refs: list[dict] | None = None,
-         images: list[str] | None = None, cuts: list[list[float]] | None = None) -> dict:
-    lines = [{"n": i + 1, "seconds": round(lengths[i], 2), "text": sc.get("text", ""),
+         images: list[str] | None = None, cuts: list[list[float]] | None = None, models: str = "") -> dict:
+    lines = [{"n": i + 1, "seconds": round(lengths[i], 2), "text": sc.get("text", ""), "beats": sc.get("_beats", ""),
               "cuts": (cuts[i] if cuts else []), "plan_hint": sc.get("scene3d", {})} for i, sc in enumerate(scenes)]
     prompt = f"""{_rules()}
 
 VIDEO: {script.get('title', '')}
-SCENES (seconds = exact length of that scene's animation; cuts = seconds where it switches camera angle):
+SCENES (seconds = exact length of that scene's animation; cuts = seconds where it switches camera angle;
+beats = when each word is spoken, as word@seconds in that scene's own time):
 {json.dumps(lines, indent=1, ensure_ascii=False)[:9000]}
 REFERENCE PHOTOS (look at them; image files are listed at the end):
 {_ref_text(refs, images or [])}
 OBJECT DESIGNS FROM THE WRITER (rough hints only; the photos win):
 {json.dumps(script.get('models') or {}, ensure_ascii=False)[:3000]}
+READY MODELS (real, detailed models of the real objects: USE THESE with model(...). A real thing that is NOT
+in this list must not be built from shapes (except big geometric structures, see the rules): keep it off-frame
+and show its effect, or show something else):
+{models or "(none this time: show only what can be shown without faking real things — set dressing, arrows, flows, cutaways — and keep real things off-frame)"}
 
 Write the Blender scenes now. Exactly {len(scenes)} entries in "scenes"."""
     set_step("director")
@@ -228,7 +311,8 @@ def review(plan_: dict, scenes: list[dict], previews: dict[int, str], refs: list
     shown = shown[:20]
     items = []
     for i, sc in enumerate(scenes):
-        items.append({"scene": i + 1, "line": sc.get("text", ""), "shot": plan_["scenes"][i].get("shot", ""),
+        items.append({"scene": i + 1, "line": sc.get("text", ""), "beats": sc.get("_beats", ""),
+                      "shot": plan_["scenes"][i].get("shot", ""), "labels": plan_["scenes"][i].get("labels", []),
                       "test_frame": Path(previews[i]).name if i in previews else "(no preview)",
                       "too_slow": f"estimated {slow[i]:.0f}s to render: make it at least 2x lighter" if i in slow else ""})
     prompt = f"""{KIT_MANUAL}
@@ -237,7 +321,26 @@ Look at every test frame (small, low quality is expected) and the reference phot
 1. Does the frame clearly show what the line says (the action, not just an object)? Is the subject in frame,
    big enough, lit, not cut off, not hidden behind something?
 2. Do the key objects look like the real thing in the photos (silhouette, proportions, parts, colours)?
-3. SAFE ZONE: is everything important inside 10-90% of the width and 22-80% of the height (from the top)?
+2a. ACTING: for every verb in the line (leans, steers, falls, spins, opens, cancels…) is that object
+   VISIBLY doing it across the strip (start | middle | end)? A still object with an arrow does not count:
+   rewrite the scene so the object moves, timed on its word in "beats" (labels and counters too: never
+   before their word). NEVER replace a READY MODEL with shapes: if a ready model looks wrong, fix its rot,
+   size, position or camera, don't rebuild it. Is ANY real thing (person, hand, animal, vehicle, tool…) built from shapes? Remove it
+   and show the scene without it (off-frame), or use its ready model. Is a part shown alone instead of on the
+   whole object? Is the place different from the other scenes? Fix those. Is the object doing it big, and filmed from the angle
+   where the motion is obvious (lean from front/behind, steering from above)? If not, fix the camera.
+   Are invisible things (heat, air, light) shown as travelling flows/arrows, not blobs? Is the tool doing the
+   action clearly visible? Is everything at its real size in a real place (no Sun on the lawn, no giant
+   eyeball)? Does anything sit behind the title at the top? Fix those.
+   Labels: 1-3 plain words, on their word, the voice says them; fix "at"/"until" or the text if not.
+2b. MOTION: each test image is a STRIP of three stills (start | middle | end). The subject must be in frame
+   in ALL three. If a frame is empty, or the subject drives/rolls/flies out of the frame, fix it: give the
+   camera subject=[that object] (the camera then follows a travelling subject automatically) or keep the
+   move inside the frame. Text labels must not sit at the very top (the title card is there) or off a side.
+3. READY MODELS: does each model(...) look right: the real thing at a believable size next to the rest,
+   standing on the ground (not floating, not sunk), facing a sensible way? Fix loc/rot/size if not.
+   If a scene builds a real object from shapes although a ready model exists, switch it to model(...).
+3b. SAFE ZONE: is everything important inside 10-90% of the width and 30-80% of the height (from the top)?
    Nothing key at the very top, bottom or sides (the app's buttons cover those).
 4. Scene 1 only: is it already dramatic motion in its first frame (snapping, collapsing, bursting, tipping)?
    If it starts calm, empty or with things popping in from nothing, rewrite it to start mid-action.
@@ -258,7 +361,8 @@ SCENE CODE:
 
 OUTPUT JSON ONLY: {{"notes": "one line per scene: what is wrong or ok",
  "shared": "corrected shared code, or empty string if unchanged",
- "scenes": [{{"scene": n, "code": "full corrected code for that scene"}}]}}"""
+ "scenes": [{{"scene": n, "code": "full corrected code for that scene",
+             "labels": [optional corrected labels list, same format]}}]}}"""
     set_step("director-review")
     out = ask_json(REVIEW_SYSTEM, prompt, max_tokens=24000, images=shown)
     if out.get("notes"):
@@ -271,6 +375,8 @@ OUTPUT JSON ONLY: {{"notes": "one line per scene: what is wrong or ok",
     for x in out.get("scenes") or []:
         try:
             i = int(x["scene"]) - 1
+            if 0 <= i < len(new["scenes"]) and isinstance(x.get("labels"), list):
+                new["scenes"][i]["labels"] = x["labels"]
             if 0 <= i < len(new["scenes"]) and isinstance(x.get("code"), str) and x["code"].strip():
                 new["scenes"][i]["code"] = x["code"]
                 changed.append(i)

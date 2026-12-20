@@ -20,6 +20,10 @@ on:
         description: "Demo mode: sample script + free voice, no AI/API costs"
         type: boolean
         default: false
+      topic:
+        description: "Optional: make the reel about this topic (blank = research what's trending)"
+        type: string
+        default: ""
 
 permissions:
   contents: write
@@ -151,6 +155,8 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}    # optional (paid)
           ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}  # optional (paid voice)
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          SKETCHFAB_TOKEN: ${{ secrets.SKETCHFAB_TOKEN }}        # free: real 3D models (CC0 / Free Standard only)
+          TOPIC_HINT: ${{ inputs.topic }}                        # optional topic for a manual run
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}

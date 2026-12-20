@@ -90,7 +90,7 @@ INTRO_RULES = [
     "The second line answers the hook's tension within 4 seconds (the turn: 'Instead,' / 'But').",
 ]
 # ...and the reviewer weights the hook even more while the problem lasts.
-INTRO_WEIGHTS = {"hook": 0.40, "retention": 0.25, "clarity": 0.15, "accuracy": 0.12, "post_text": 0.08}
+INTRO_WEIGHTS = {"hook": 0.35, "retention": 0.20, "clarity": 0.25, "accuracy": 0.12, "post_text": 0.08}
 
 
 def retention_rules(s: dict, data: dict, ai_rules: list | None = None) -> str:

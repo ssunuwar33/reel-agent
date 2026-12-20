@@ -19,6 +19,7 @@ import shutil
 import subprocess
 
 from .config import CFG, MUSIC_DIR, ROOT, log
+from .voice import ends_with
 
 V = CFG["video"]
 W, H, FPS = V["width"], V["height"], V["fps"]
@@ -106,7 +107,7 @@ def _groups(words: list[dict]) -> list[list[dict]]:
     groups, cur = [], []
     for w in words:
         cur.append(w)
-        if len(cur) >= V["words_per_caption"] or w["word"][-1:] in ".,!?;:":
+        if len(cur) >= V["words_per_caption"] or ends_with(w):
             groups.append(cur)
             cur = []
     if cur:
@@ -114,10 +115,35 @@ def _groups(words: list[dict]) -> list[list[dict]]:
     return groups
 
 
-def captions_html(words: list[dict], title: str, total: float) -> str:
+def _label_els(labels: list[dict] | None, total: float) -> tuple[list[str], list[str]]:
+    """Flat, sharp labels in a strip under the title, one at a time, popping in on their word."""
+    els, tw = [], []
+    for k, lb in enumerate(labels or []):
+        s, e = max(0.0, float(lb["start"])), min(total, float(lb["end"]))
+        if e - s < 0.3:
+            continue
+        c = lb.get("count")
+        if c:
+            whole = float(c[0]).is_integer() and float(c[1]).is_integer()
+            fmt = (lambda v: f"{v:.0f}") if whole else (lambda v: f"{v:.1f}")
+            body = (f'{html.escape(lb.get("prefix", ""))}<span id="lb{k}v">{fmt(c[0])}</span>'
+                    f'{html.escape(lb.get("suffix", ""))}')
+            tw.append(f'tl.fromTo("#lb{k}v", {{innerText: {c[0]}}}, {{innerText: {c[1]}, snap: {{innerText: '
+                      f'{1 if whole else 0.1}}}, duration: {max(0.3, (e - s) * 0.7):.3f}, ease: "none", '
+                      f'immediateRender: false}}, {s + 0.1:.3f});')
+        else:
+            body = html.escape(lb["text"])
+        els.append(f'<div id="lb{k}" class="clip lb" data-start="{s:.3f}" data-duration="{e - s:.3f}" '
+                   f'data-track-index="5"><div class="lbi" id="lb{k}i">{body}</div></div>')
+        tw.append(f'tl.fromTo("#lb{k}i", {{opacity: 0, scale: 0.7, y: -12}}, '
+                  f'{{opacity: 1, scale: 1, y: 0, duration: 0.22, ease: "back.out(2.4)"}}, {s:.3f});')
+    return els, tw
+
+
+def captions_html(words: list[dict], title: str, total: float, labels: list[dict] | None = None) -> str:
     hi = V.get("highlight_hex", "#FFE500")
     groups = _groups(words)
-    els, tw = [], []
+    els, tw = _label_els(labels, total)
     tw.append(f'tl.fromTo("#cap-title-in", {{opacity: 0, y: -40, scale: 0.9}}, '
               f'{{opacity: 1, y: 0, scale: 1, duration: 0.45, ease: "back.out(1.8)"}}, 0.15);')
     tw.append(f'tl.fromTo("#cap-prog-in", {{scaleX: 0}}, {{scaleX: 1, duration: {total:.3f}, ease: "none"}}, 0);')
@@ -153,8 +179,14 @@ def captions_html(words: list[dict], title: str, total: float) -> str:
     #cap-prog-in {{ width: 100%; height: 100%; background: {hi}; transform-origin: 0 50%; }}
     .cg {{ position: absolute; left: 0; right: 0; top: 1290px; display: flex; justify-content: center; z-index: 4; }}
     .cgi {{ max-width: 860px; text-align: center; font-weight: 900; line-height: 1.05; color: #fff;
-      -webkit-text-stroke: 14px #000; paint-order: stroke fill; text-shadow: 0 8px 18px rgba(0,0,0,0.55); }}
+      -webkit-text-stroke: 14px #000; paint-order: stroke fill; text-shadow: 0 8px 18px rgba(0,0,0,0.55);
+      background: rgba(8, 12, 24, 0.42); border-radius: 30px; padding: 14px 26px; }}   /* readable on any background */
     .w {{ display: inline-block; margin: 0 10px; }}
+    /* labels: a strip just under the title (y 432-560), flat and sharp, one at a time */
+    .lb {{ position: absolute; left: 0; right: 0; top: 436px; display: flex; justify-content: center; z-index: 4; }}
+    .lbi {{ max-width: 820px; padding: 14px 32px; border-radius: 20px; background: {hi}; color: #111;
+      font-weight: 900; font-size: 58px; line-height: 1.08; text-align: center; letter-spacing: 0.3px;
+      box-shadow: 0 10px 26px rgba(0,0,0,0.45); }}
   </style>
   <div id="root" data-composition-id="captions" data-width="{W}" data-height="{H}">
     <div id="cap-title" class="clip" data-start="0" data-duration="{total:.3f}" data-track-index="1"><div id="cap-title-in">{html.escape(title)}</div></div>
@@ -221,7 +253,11 @@ def render(scenes, durations, clips, audio_path, words, title, workdir, visual=N
             audio.append(f'<audio id="music" class="clip" data-start="0" data-duration="{total:.3f}" data-track-index="4" '
                          f'data-volume="{V["music_volume"]}" data-fade-in="0.5" data-fade-out="1.5" src="assets/music.mp3"></audio>')
 
-    (proj / "compositions" / "captions.html").write_text(captions_html(words, title, total), encoding="utf-8")
+    try:
+        labels = json.loads((workdir / "labels.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        labels = []
+    (proj / "compositions" / "captions.html").write_text(captions_html(words, title, total, labels), encoding="utf-8")
     nl = "\n    "
     (proj / "index.html").write_text(f"""<!doctype html>
 <html>

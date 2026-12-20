@@ -48,7 +48,12 @@ def _record(prov: str, inp=0, out=0, cache_read=0, cache_write=0, searches=0, ap
          "api_usd": float(api_usd or 0)}
     USAGE.append(e)
     total_in = e["input"] + e["cache_read"] + e["cache_write"]
-    log(f"Tokens [{_STEP}] {total_in:,} in ({e['cache_read']:,} from cache) · {e['output']:,} out")
+    who = ""
+    if prov == "claude_code":
+        m, ef = agent_setting()
+        who = f" — {m.replace('claude-', '')}{', ' + ef + ' effort' if ef else ''}"
+        e["model"], e["effort"] = m, ef
+    log(f"Tokens [{_STEP}] {total_in:,} in ({e['cache_read']:,} from cache) · {e['output']:,} out{who}")
 
 
 def usage_summary() -> dict:
@@ -106,7 +111,7 @@ def _ask_claude(system: str, prompt: str, web_search: bool, max_tokens: int, ima
     resp = None
     u = {"in": 0, "out": 0, "cr": 0, "cw": 0}
     for _ in range(8):  # long searches can pause; let Claude continue
-        kw = dict(model=c.get("model", "claude-sonnet-5-5"), max_tokens=max_tokens, system=system, messages=messages)
+        kw = dict(model=agent_setting("claude")[0], max_tokens=max_tokens, system=system, messages=messages)
         if tools:
             kw["tools"] = tools
         resp = _claude.messages.create(**kw)
@@ -141,6 +146,23 @@ def _img_parts(images):
     return out
 
 
+AGENT_OF_STEP = {"research": "research", "strategy": "strategy", "writing": "writer", "rewrite": "writer",
+                 "review": "reviewer", "references": "casting", "models": "model_finder",
+                 "director": "director", "director-fix": "director", "director-review": "art_reviewer"}
+
+
+def agent_setting(section: str = "claude_code") -> tuple[str, str]:
+    """(model, effort) for the agent running the current step, from ai.<section>.agents in config.yaml."""
+    c = AI.get(section, {})
+    a = (c.get("agents") or {}).get(AGENT_OF_STEP.get(_STEP, ""), {}) or {}
+    model = a.get("model") or c.get("model") or AI.get("claude", {}).get("model", "claude-sonnet-5-5")
+    effort = str(a.get("effort") or c.get("effort") or "").strip().lower()
+    return model, effort if effort in ("low", "medium", "high", "xhigh", "max") else ""
+
+
+_EFFORT_OK = {"ok": True}      # turned off if this Claude Code version doesn't know --effort
+
+
 def _ask_claude_code(system: str, prompt: str, web_search: bool, images=None) -> str:
     exe = shutil.which("claude")
     if not exe:
@@ -149,11 +171,14 @@ def _ask_claude_code(system: str, prompt: str, web_search: bool, images=None) ->
     tools = ",".join(t for t in (["WebSearch", "WebFetch"] if web_search else []) + (["Read"] if images else []))
     cmd = [exe, "-p", "Do the task given on standard input. Reply only in the format it asks for.",
            "--output-format", "json", "--system-prompt", system,
-           "--model", c.get("model", AI.get("claude", {}).get("model", "claude-sonnet-5-5")),
+           "--model", agent_setting()[0],
            "--tools", tools, "--permission-mode", "dontAsk", "--permission-prompts", "none",
            "--max-turns", str(c.get("max_turns", 40))]
     if tools:
         cmd += ["--allowedTools", tools]
+    effort = agent_setting()[1]
+    if effort and _EFFORT_OK["ok"]:
+        cmd += ["--effort", effort]
     # An API key would take priority over your subscription token, so hide it from Claude Code
     env = {k: v for k, v in os.environ.items() if k not in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN")}
     with tempfile.TemporaryDirectory() as empty_dir:  # no project files/settings for Claude Code to load
@@ -171,6 +196,13 @@ def _ask_claude_code(system: str, prompt: str, web_search: bool, images=None) ->
                           "answering (they are in your current folder):\n" + "\n".join(names))
         res = subprocess.run(cmd, input=prompt, capture_output=True, text=True, env=env,
                              cwd=empty_dir, timeout=1800)
+        if res.returncode != 0 and "--effort" in cmd and "effort" in (res.stderr or "").lower():
+            _EFFORT_OK["ok"] = False           # older Claude Code: run without the effort setting
+            log("This Claude Code doesn't support --effort; using its default effort")
+            i = cmd.index("--effort")
+            cmd = cmd[:i] + cmd[i + 2:]
+            res = subprocess.run(cmd, input=prompt, capture_output=True, text=True, env=env,
+                                 cwd=empty_dir, timeout=1800)
     try:
         data = json.loads(res.stdout.strip().splitlines()[-1])
     except (json.JSONDecodeError, IndexError):
