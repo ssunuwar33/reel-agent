@@ -2554,5 +2554,65 @@
         }
       }
     }
+  },
+  {
+    "date": "2026-12-20",
+    "slot": "europe",
+    "slot_key": "europe@2026-12-19T23:06Z",
+    "release_tag": "20261219-2306-europe",
+    "topic": "How a fridge keeps food cold",
+    "title": "How A Fridge Stays Cold",
+    "status": "made_not_posted",
+    "posted": {},
+    "ai_tokens": {
+      "in": 130902,
+      "out": 58241,
+      "cache_read": 36445,
+      "calls": 9,
+      "searches": 0,
+      "api_usd": 1.5774,
+      "steps": {
+        "research": {
+          "in": 10049,
+          "out": 1272,
+          "calls": 1
+        },
+        "writing": {
+          "in": 6747,
+          "out": 4693,
+          "calls": 1
+        },
+        "review": {
+          "in": 14826,
+          "out": 1939,
+          "calls": 2
+        },
+        "rewrite": {
+          "in": 11735,
+          "out": 5082,
+          "calls": 1
+        },
+        "references": {
+          "in": 1713,
+          "out": 1175,
+          "calls": 1
+        },
+        "models": {
+          "in": 11024,
+          "out": 761,
+          "calls": 1
+        },
+        "director": {
+          "in": 33325,
+          "out": 30648,
+          "calls": 1
+        },
+        "director-review": {
+          "in": 41483,
+          "out": 12671,
+          "calls": 1
+        }
+      }
+    }
   }
 ]
