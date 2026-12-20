@@ -2697,5 +2697,71 @@
       "api_usd": 0,
       "steps": {}
     }
+  },
+  {
+    "date": "2026-12-20",
+    "slot": "europe",
+    "slot_key": "europe@2026-12-20T19:00Z",
+    "release_tag": "20261220-1900-europe",
+    "topic": "Ursid meteor shower: a comet's crumb trail hits Earth at the solstice",
+    "title": "Comet Crumbs Light The Sky",
+    "status": "partly_posted",
+    "posted": {
+      "youtube": "https://youtube.com/shorts/mmD0_EBAlnw",
+      "facebook": "https://www.facebook.com/reel/1227070523192144"
+    },
+    "ai_tokens": {
+      "in": 164847,
+      "out": 82954,
+      "cache_read": 43821,
+      "calls": 11,
+      "searches": 0,
+      "api_usd": 2.1413,
+      "steps": {
+        "research": {
+          "in": 20573,
+          "out": 1672,
+          "calls": 1
+        },
+        "writing": {
+          "in": 6944,
+          "out": 3877,
+          "calls": 1
+        },
+        "review": {
+          "in": 21730,
+          "out": 4641,
+          "calls": 3
+        },
+        "rewrite": {
+          "in": 22416,
+          "out": 8048,
+          "calls": 2
+        },
+        "references": {
+          "in": 1734,
+          "out": 1113,
+          "calls": 1
+        },
+        "models": {
+          "in": 14274,
+          "out": 1015,
+          "calls": 1
+        },
+        "director": {
+          "in": 34670,
+          "out": 31319,
+          "calls": 1
+        },
+        "director-review": {
+          "in": 42506,
+          "out": 31269,
+          "calls": 1
+        }
+      }
+    },
+    "youtube_id": "mmD0_EBAlnw",
+    "facebook_id": "1227070523192144",
+    "posted_utc": "2026-12-20T19:15Z"
   }
 ]
