@@ -2680,5 +2680,22 @@
     "youtube_id": "LPo5U3ZsN9Q",
     "facebook_id": "1068210792966903",
     "posted_utc": "2026-12-20T14:01Z"
+  },
+  {
+    "date": "2026-12-20",
+    "slot": "gulf",
+    "slot_key": "gulf@2026-12-20T17:00Z",
+    "release_tag": "20261220-1700-gulf",
+    "status": "skipped",
+    "reason": "AI unavailable: Claude Code error (usage_limit_reached): You've hit your 5-hour limit · resets 5pm (UTC)",
+    "ai_tokens": {
+      "in": 0,
+      "out": 0,
+      "cache_read": 0,
+      "calls": 0,
+      "searches": 0,
+      "api_usd": 0,
+      "steps": {}
+    }
   }
 ]
