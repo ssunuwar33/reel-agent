@@ -108,6 +108,8 @@ Install the **GitHub mobile app** and subscribe to the **📢 Reel Agent log** i
 ---
 
 ## 🎛️ Controls
+
+**Reels per day / regions:** `strategy/schedule.json` is yours and the Strategy Agent never changes it. Now: **UK and US only, 2 reels a day**: UK at 6 pm UK time and US at midnight UK time (7 pm New York, 4 pm Los Angeles), every day, times pinned so each reel gets its own Claude usage window. South Asia and the Gulf are `off`; remove them from `off` (and raise `reels_per_day`) to bring them back. Per-region names, countries, themes and times in its `slots` override `strategy.json`.
 | You want to… | Do this |
 |---|---|
 | **Pause everything** | Settings → Secrets and variables → Actions → **Variables** → add `AUTOPILOT` = `off` (set to `on` or delete it to resume) |
