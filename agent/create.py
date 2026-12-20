@@ -246,6 +246,7 @@ def make_reel(demo: bool = False, tag: str = "local", region: dict | None = None
         "sources": [f.get("source") for f in topic.get("key_facts", []) if f.get("source")],
         "reviews": reviews,
         "duration_seconds": round(words[-1]["end"] + 0.6, 1),
+        "scene_durations": [round(d, 2) for d in durations],
     }
     (OUT / "meta.json").write_text(json.dumps(meta, indent=2, ensure_ascii=False), encoding="utf-8")
 

@@ -11,6 +11,7 @@ import random
 import re
 import shutil
 import subprocess
+from pathlib import Path
 
 from .config import CFG, ROOT, log
 
@@ -424,6 +425,35 @@ def join_with_transitions(clip_files: list, durations: list[float], transitions:
     log(f"Joined {len(clip_files)} scenes with transitions: {', '.join(transitions[1:])}")
 
 
+SIMPLER = ("Rendering this scene took too long (it timed out). Rewrite it LIGHTER so it renders fast: fewer "
+           "objects and particles, no glass or see-through materials, no smoke volumes, simpler materials and "
+           "a shorter camera move — but keep the SAME place, the same real models, the same action on the same "
+           "words and the same labels. Do not change the shared code.")
+
+
+def _simpler_same_scene(plan, i, lengths, files, workdir, A, sid, left) -> bool:
+    """A scene that timed out gets a lighter version of the SAME scene (never a different, generic world)."""
+    log(f"Scene {i + 1}: asking the director for a lighter version of the same scene")
+    from . import director
+    from . import blender_scene as bs
+    try:
+        fixed = director.fix(plan, {i: SIMPLER})
+        trial = dict(plan)
+        trial["scenes"] = [dict(s) for s in plan["scenes"]]
+        trial["scenes"][i]["code"] = fixed["scenes"][i].get("code", plan["scenes"][i].get("code", ""))
+        if bs.check(director.full_code(trial, i), lengths[i], workdir, A(i), sid(i)):
+            return False
+        ok = bs.render_scene(director.full_code(trial, i), lengths[i], files[i], workdir, A(i), sid(i),
+                             int(max(180, left - 60)), "fast")
+        if ok:
+            plan["scenes"][i]["code"] = trial["scenes"][i]["code"]
+            log(f"Scene {i + 1}: the lighter version rendered")
+        return ok
+    except Exception as e:
+        log(f"Scene {i + 1}: lighter version failed ({str(e)[:150]})")
+        return False
+
+
 def _check_showable(refs: list[dict], ready: dict, script: dict) -> None:
     """Only make topics the system can show: every MAIN thing needs a real model or is a pure effect. People and
     hands are the exception (the camera can be their eyes, or they stay just off-frame)."""
@@ -570,6 +600,8 @@ def _blender_pass(script, scenes, lengths, files, workdir, seed, cuts=None) -> l
             log(f"Scene {i + 1}: retrying in fast mode")
             ok = bs.render_scene(director.full_code(plan, i), lengths[i], files[i], workdir, A(i), sid(i),
                                  int(max(180, min(left + 300, fast_t * 3 + 60))), "fast")
+        if not ok and budget - (time.time() - t_start) > 240:
+            ok = _simpler_same_scene(plan, i, lengths, files, workdir, A, sid, budget - (time.time() - t_start))
         done[i] = ok
     log(f"Blender rendered {sum(done)}/{n} scenes in {(time.time() - t_start) / 60:.1f} min")
     return done
@@ -580,7 +612,7 @@ def build_visual_track(scenes: list[dict], durations: list[float], clips: list, 
     """Every scene → its own clip (3D world, or stock/gradient as a backup) → one video with transitions.
     Returns (visual_mp4_path, boundaries_in_seconds)."""
     from concurrent.futures import ThreadPoolExecutor
-    from .hf_render import prep_gradient, prep_stock
+    from .hf_render import prep_gradient, prep_stock, prep_still
 
     mode = V.get("visual_mode", "3d")            # 3d = every scene 3D; mixed = 3D only where the writer asked; stock
     T = float(V.get("transition_seconds", 0.45))
@@ -615,6 +647,14 @@ def build_visual_track(scenes: list[dict], durations: list[float], clips: list, 
     def make(i):
         if blender_done[i]:
             return "blender"
+        still = Path(workdir) / f"still_{seed * 100 + i + 1}.png"
+        if still.exists():                     # a frame of this very scene, slowly pushed in
+            try:
+                prep_still(still, lengths[i], files[i])
+                log(f"Scene {i + 1}: 3D render didn't finish → a still of the same scene")
+                return "still"
+            except Exception as e:
+                log(f"Scene {i + 1}: still backup failed ({str(e)[:150]})")
         if want_3d(i):
             try:
                 render_scene(specs[i], lengths[i], files[i], workdir, seed=seed * 100 + i + 1)

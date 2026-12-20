@@ -63,6 +63,8 @@ Motion
   flow(start, end, color, count=24, speed=0.6, curve=0.5, size=0.1, spread=0.15, t0=0)
         glowing particles streaming along a curve: air, water, heat, electricity, signals, blood
 Effects (what a 3D artist adds ON TOP of real models; use them exactly as each item's recipe says)
+  xray(obj, color="#9fdcff")   see-through look (faint body, bright edges) to show what's inside a fridge, an
+        engine, a body: FAST and clear. Never glass for see-through views (very slow, washed out).
   planet(key, radius, loc, spin=12, atmosphere=None)   a real globe from a ready map (Earth, Moon, Mars…)
   trail(obj, kind="fire"|"glow", length=12, size=None, t0, t1)   a trail following a MOVING object: a burning
         shooting star / meteor / re-entry ("fire": white-hot head → orange → red), a glowing streak ("glow").

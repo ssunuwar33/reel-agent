@@ -252,8 +252,8 @@ def available() -> bool:
         return False
 
 
-SLOW = [(re.compile(r"Volume|volume_|ShaderNodeVolume|smoke|fluid", re.I),
-         "real Blender volumes/smoke/fluids are far too slow here: use fog() or flow() instead"),
+SLOW = [(re.compile(r"Volume|volume_|ShaderNodeVolume|SMOKE|FLUID|fluid_|quick_smoke|quick_fluid"),
+         "real Blender volumes/smoke/fluids are far too slow here: use smoke(), steam(), fog() or flow() instead"),
         (re.compile(r"levels\s*=\s*([3-9])|render_levels\s*=\s*([3-9])"),
          "subdivision level 3+ is too slow: use level 1-2 or bevel"),
         (re.compile(r"particle_systems|ParticleSettings"), "particle systems are too slow: use flow()")]
@@ -293,6 +293,7 @@ def preview(code: str, dur: float, workdir: Path, assets: dict, seed: int) -> tu
     ok, info = _run(code, dur, tmp, assets, seed, render=False, timeout=300, mode="preview", preview_t=dur * 0.6)
     png = tmp / "preview.png"
     if ok and png.exists():
+        shutil.copy(png, workdir / f"still_{seed}.png")        # a backup frame of this very scene
         keep = workdir / f"preview_{seed}.png"
         try:
             _strip(tmp, keep, dur)

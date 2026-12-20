@@ -626,6 +626,17 @@ def copy(o, loc=None, rot=None, scale=None):
     c = o.copy()
     if o.data is not None:
         c.data = o.data   # linked: cheap
+    ad = c.animation_data
+    if ad and ad.action:  # its own copy of the animation (a shared one made every copy move as one)
+        slot_name = getattr(getattr(ad, "action_slot", None), "name_display", None)
+        act = ad.action.copy()
+        ad.action = act
+        slots = getattr(act, "slots", None)
+        if slots and len(slots):
+            try:
+                ad.action_slot = next((sl for sl in slots if sl.name_display == slot_name), slots[0])
+            except (AttributeError, TypeError, RuntimeError):
+                pass
     bpy.context.scene.collection.objects.link(c)
     if loc is not None:
         c.location = loc
@@ -1471,6 +1482,37 @@ def light_rays(start, end, count=5, color="#fff2c4", width=0.12, strength=3.0):
         first = first or o
     return first
 
+
+
+def xray(obj, color="#9fdcff", edge=1.0, inside=0.06):
+    """A see-through 'x-ray' look for a whole object (or model handle): faint body, bright outline edges. Shows
+    what's inside (pipes, parts, flows) clearly and renders FAST (no glass). Put bright flows inside it."""
+    m = bpy.data.materials.new("xray")
+    nt = m.node_tree
+    b = nt.nodes.get("Principled BSDF")
+    b.inputs["Base Color"].default_value = (*_rgb(color), 1)
+    b.inputs["Emission Color"].default_value = (*_rgb(color), 1)
+    b.inputs["Emission Strength"].default_value = 0.8 * edge
+    wf = None
+    lw = nt.nodes.new("ShaderNodeLayerWeight")
+    lw.inputs["Blend"].default_value = 0.08
+    mp = nt.nodes.new("ShaderNodeMapRange")
+    mp.inputs["To Min"].default_value = inside
+    mp.inputs["To Max"].default_value = 0.6
+    nt.links.new(lw.outputs["Facing"], mp.inputs["Value"])
+    nt.links.new(mp.outputs["Result"], b.inputs["Alpha"])
+    targets = [obj] if obj.type == "MESH" else _meshes_under(obj)
+    for o in targets:
+        o.data.materials.clear()
+        o.data.materials.append(m)
+        if len(o.data.polygons) < 5000:                    # crisp outline edges on simple shapes
+            w = o.modifiers.new("xray_edges", "WIREFRAME")
+            w.thickness = 0.006
+            w.use_replace = False
+            w.material_offset = 1
+            o.data.materials.append(mat(color, emit=color, emit_strength=3))
+    _ = wf
+    return obj
 
 def planet(key, radius=1.0, loc=(0, 0, 0), spin=12.0, atmosphere=None):
     """A real globe from a real NASA map (Earth, Moon, Mars, Jupiter…) given as a ready model. spin = degrees
