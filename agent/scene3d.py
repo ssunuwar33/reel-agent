@@ -424,6 +424,21 @@ def join_with_transitions(clip_files: list, durations: list[float], transitions:
     log(f"Joined {len(clip_files)} scenes with transitions: {', '.join(transitions[1:])}")
 
 
+def _check_showable(refs: list[dict], ready: dict, script: dict) -> None:
+    """Only make topics the system can show: every MAIN thing needs a real model or is a pure effect. People and
+    hands are the exception (the camera can be their eyes, or they stay just off-frame)."""
+    if not CFG.get("models3d", {}).get("require_main", True):
+        return
+    missing = [it["key"] for it in refs
+               if it.get("main") and not it.get("pure_effect") and it.get("use") in ("reference", "texture")
+               and it["key"] not in ready and not it.get("moves_body") and it.get("category") != "people"
+               and not re.search(r"person|people|hand|man|woman|child|viewer|eye", it["key"])]
+    if missing:
+        from .writer import SkipReel
+        raise SkipReel(f"Can't show this topic well: no real model for its main thing(s) {', '.join(missing)}",
+                       (script or {}).get("topic", ""))
+
+
 def _blender_pass(script, scenes, lengths, files, workdir, seed, cuts=None) -> list[bool]:
     """Renders as many scenes as possible in Blender; returns which ones succeeded.
     references → director (models from the photos) → build check + fix → preview stills → art review →
@@ -457,10 +472,12 @@ def _blender_pass(script, scenes, lengths, files, workdir, seed, cuts=None) -> l
         try:
             from . import models3d
             ready = models3d.find(refs, workdir)
-            ready_text = models3d.for_director(ready)
+            ready_text = models3d.for_director(ready, refs)
             models3d.cleanup_cache()
         except Exception as e:
             log(f"Ready-made models unavailable ({str(e)[:200]}); the director builds the objects")
+        else:
+            _check_showable(refs, ready, script)
 
     # 2) director
     try:

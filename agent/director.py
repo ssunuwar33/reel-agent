@@ -62,6 +62,20 @@ Motion
         real rigid-body physics: give the floor/table physics(floor, active=False)
   flow(start, end, color, count=24, speed=0.6, curve=0.5, size=0.1, spread=0.15, t0=0)
         glowing particles streaming along a curve: air, water, heat, electricity, signals, blood
+Effects (what a 3D artist adds ON TOP of real models; use them exactly as each item's recipe says)
+  planet(key, radius, loc, spin=12, atmosphere=None)   a real globe from a ready map (Earth, Moon, Mars…)
+  trail(obj, kind="fire"|"glow", length=12, size=None, t0, t1)   a trail following a MOVING object: a burning
+        shooting star / meteor / re-entry ("fire": white-hot head → orange → red), a glowing streak ("glow").
+        Animate obj FIRST (move/follow), then call trail(obj).
+  tail(obj, away=(x, y, z), length=4)   a comet's glowing gas + dust tails pointing `away` (from the Sun)
+  smoke(loc, t0, t1, kind="smoke"|"steam"|"dust", rate=5, rise=1.2, size=0.25)   rising puffs that grow and fade
+  steam(loc, t0, t1, size=0.12)          white steam (kettle, hot cup, boiling water)
+  sparks(loc, t0, count=18, color, speed=2.5, every=0)   a burst of glowing sparks (impact, welding, breaking up)
+  flame(loc, size=0.3, t0, t1)           a flickering flame (candle, burner, campfire; rotate for a rocket)
+  drops(center, area=(w, d), t0, t1, count=40, speed=7)   falling drops (rain; tiny area = a dripping tap)
+  splash(loc, t0, count=14, size=1)      water splashing up and out
+  lightning(start, end, t0, flashes=2)   a jagged bolt with a flash of light
+  light_rays(start, end, count=5, color) soft beams of light (sunlight through air or a window, a torch)
 Camera (call exactly once, LAST)
   camera(target=None, distance="auto", height=0.18, move="orbit", angle=-60, sweep=35, lens=30, subject=None)
         subject=[obj or model handle] aims at and frames that subject (target only to aim somewhere else).
@@ -171,6 +185,10 @@ RULES
 - EVERYDAY COMPARISON: when the line compares to something everyday (a broom balanced on a hand, a ball on a
   slope, water drying off a wet hand), SHOW that thing actually happening, simply and clearly, then the real
   object doing the same. Never a photo or a screen() of it instead.
+- RECIPES: every item under READY MODELS comes with its recipe (real look, base model, effects). Build it the way
+  the recipe says: the comet is its rock model + tail(...); a shooting star is its small-rock model moving fast
+  + trail(rock, "fire"); a kettle + steam(...). "EFFECT ONLY" items are made from effects alone. Items with
+  "NO REAL MODEL FOUND" are kept off-frame (or only their effect shows), never built from shapes.
 - SHOW SITUATIONS, NOT WORDS: ask "what would this look like in real life?" before choosing what to show.
   "Your eyes see blue" = a person looking up at the sky, or the view FROM their eyes (camera on the ground
   looking up into a real sky) — never a giant eyeball. "Your hand feels the heat" = a hand near the back of

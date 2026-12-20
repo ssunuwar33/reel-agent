@@ -127,11 +127,15 @@ blender:                           # realistic 3D scenes (headless Blender / Cyc
 
 models3d:                          # ready-made 3D models, so real objects look real (not built from boxes)
   enabled: true
-  sources: [sketchfab, sculta]     # Sketchfab first (needs the SKETCHFAB_TOKEN secret), then Sculta-built
+  sources: [sketchfab, polyhaven, nasa, sculta]   # all searched for every object, the best one picked:
+                                   # Sketchfab (needs the SKETCHFAB_TOKEN secret), Poly Haven (CC0, photoreal
+                                   # everyday objects), NASA 3D Resources (copyright-free: space, planets),
+                                   # then Sculta-built for simple shapes only
   licenses: [cc0, free-st]         # ONLY licences that need no credit: CC0 and Sketchfab "Free Standard"
                                    # (never CC BY / NC / ND / Editorial, never paid store models)
   skip_noai: true                  # skip models whose creator tagged them "NoAI"
-  max_models: 6                    # objects per reel to look up
+  max_models: 8                    # objects per reel to look up
+  require_main: true               # a topic whose MAIN thing has no real model is dropped (next topic tried)
   candidates: 9                    # thumbnails Claude compares per object (one 3x3 grid image)
   max_faces_search: 2000000        # detailed models are welcome (the best ones often are)...
   model_faces: 150000              # ...Blender simplifies each to about this many faces when loading it

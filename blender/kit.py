@@ -670,6 +670,8 @@ def model(name, loc=(0, 0, 0), rot=(0, 0, 0), size=1.0):
     path = ASSETS.get("models", {}).get(name)
     if not path:
         return None
+    if str(path).lower().endswith((".jpg", ".jpeg", ".png", ".tif", ".tiff", ".webp")):
+        return planet(name, radius=max(0.1, float(size) / 2), loc=loc)   # a real map → a real globe
     before = set(bpy.data.objects)
     try:
         if path.endswith(".blend"):
@@ -1101,6 +1103,425 @@ def signal(start, end, t0=0.0, dur=1.5, color="#ffd60a", size=0.2, arc=0.0, trai
         out.append(o)
     return out[0]
 
+
+
+# ── effects: what a 3D artist adds on top of real models (fire, smoke, steam, sparks, trails…) ─────────────
+def _fade_mat(color, emit=0.0, rough=0.9):
+    """A soft material whose opacity follows the object's colour alpha (so each puff can fade on its own)."""
+    key = f"fade{color}{emit}{rough}"
+    if key in _mats:
+        return _mats[key]
+    m = bpy.data.materials.new(key)
+    nt = m.node_tree
+    b = nt.nodes.get("Principled BSDF")
+    b.inputs["Base Color"].default_value = (*_rgb(color), 1)
+    b.inputs["Roughness"].default_value = rough
+    if emit:
+        b.inputs["Emission Color"].default_value = (*_rgb(color), 1)
+        b.inputs["Emission Strength"].default_value = float(emit)
+    oi = nt.nodes.new("ShaderNodeObjectInfo")
+    lw = nt.nodes.new("ShaderNodeLayerWeight")             # soft, see-through edges: no hard outline
+    lw.inputs["Blend"].default_value = 0.6
+    inv = nt.nodes.new("ShaderNodeMath")
+    inv.operation = "SUBTRACT"
+    inv.inputs[0].default_value = 1.0
+    nt.links.new(lw.outputs["Facing"], inv.inputs[1])
+    sq = nt.nodes.new("ShaderNodeMath")
+    sq.operation = "POWER"
+    sq.inputs[1].default_value = 2.0
+    nt.links.new(inv.outputs[0], sq.inputs[0])
+    mul = nt.nodes.new("ShaderNodeMath")
+    mul.operation = "MULTIPLY"
+    nt.links.new(oi.outputs["Alpha"], mul.inputs[0])
+    nt.links.new(sq.outputs[0], mul.inputs[1])
+    nt.links.new(mul.outputs[0], b.inputs["Alpha"])
+    _mats[key] = m
+    return m
+
+
+def _budget_take(n):
+    n = max(1, min(int(n), MAX_PARTICLES - _budget["particles"]))
+    _budget["particles"] += n
+    return n
+
+
+def _puff(r, m, segs=10):
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=r, segments=segs, ring_count=max(6, segs // 2))
+    o = bpy.context.object
+    bpy.ops.object.shade_smooth()
+    _assign(o, m)
+    return o
+
+
+def _key_hide(o, f):
+    o.scale = (0.001,) * 3
+    o.keyframe_insert("scale", frame=f)
+
+
+def _world_path(obj):
+    """Where an (animated) object is at every frame."""
+    sc = bpy.context.scene
+    keep = sc.frame_current
+    pts = {}
+    for f in range(1, frames(DURATION) + 1):
+        sc.frame_set(f)
+        pts[f] = obj.matrix_world.translation.copy()
+    sc.frame_set(keep)
+    return pts
+
+
+def trail(obj, kind="fire", length=12, size=None, t0=0.0, t1=None, color=None):
+    """A trail that follows a MOVING object: kind "fire" (a burning meteor / shooting star / re-entry: white-hot
+    head, yellow → orange → red tail) or "glow" (a soft glowing streak in `color`). Call it AFTER animating obj."""
+    t1 = DURATION if t1 is None else t1
+    path = _world_path(obj)
+    lo, hi = _bounds([obj] if obj.type == "MESH" else _meshes_under(obj) or [obj])
+    size = size or max(0.05, max(hi - lo) * 0.55)
+    n = _budget_take(min(int(length), 18))
+    lag = max(1, round(FPS * 0.025))
+    fire = ["#fff6d8", "#ffe27a", "#ffb43c", "#ff7a1f", "#e8401a", "#a8240f"]
+    out = []
+    for i in range(n):
+        k = i / max(1, n - 1)
+        col = fire[min(len(fire) - 1, int(k * len(fire)))] if kind == "fire" else (color or "#bfe6ff")
+        o = _puff(size * (1 - 0.75 * k), mat(col, emit=col, emit_strength=(30 if kind == "fire" else 12) * (1 - 0.6 * k)))
+        for f in range(1, frames(DURATION) + 1):
+            t = (f - 1) / FPS
+            src = max(1, f - i * lag)
+            moving = (path[f] - path[max(1, f - 1)]).length > 1e-4 or (path[src] - path[f]).length > 1e-4
+            if t < t0 or t > t1 or not moving:
+                _key_hide(o, f)
+                o.location = path[f]
+                o.keyframe_insert("location", frame=f)
+                continue
+            jit = Vector((_rng.uniform(-1, 1), _rng.uniform(-1, 1), _rng.uniform(-1, 1))) * size * 0.25 * k
+            o.location = path[src] + jit
+            s = (1 - 0.75 * k) * (0.85 + 0.3 * _rng.random() if kind == "fire" else 1)
+            o.scale = (s, s, s)
+            o.keyframe_insert("location", frame=f)
+            o.keyframe_insert("scale", frame=f)
+        out.append(o)
+    return out[0] if out else None
+
+
+def tail(obj, away=(0, 1, 0), length=4.0, width=None, color="#bfe6ff", dust_color="#ffe7b0"):
+    """A comet's tails: a long, straight blue gas tail and a curved yellowish dust tail, pointing `away`
+    (away from the Sun). They stay attached to obj wherever it moves."""
+    lo, hi = _bounds(_meshes_under(obj) or [obj])
+    r = max(hi - lo) / 2 or 0.5
+    width = width or r * 1.6
+    d = Vector(_vec3(away)).normalized()
+    made = []
+    for col, ln, wd, bend in ((color, length, width, 0.0), (dust_color, length * 0.75, width * 1.3, 0.35)):
+        m = bpy.data.materials.new("tail")
+        nt = m.node_tree
+        b = nt.nodes.get("Principled BSDF")
+        b.inputs["Base Color"].default_value = (*_rgb(col), 1)
+        b.inputs["Emission Color"].default_value = (*_rgb(col), 1)
+        b.inputs["Emission Strength"].default_value = 6.0
+        b.inputs["Emission Strength"].default_value = 3.0
+        tc = nt.nodes.new("ShaderNodeTexCoord")
+        sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+        ramp = nt.nodes.new("ShaderNodeValToRGB")          # bright at the head, fading to nothing at the end
+        ramp.color_ramp.elements[0].color = (0.55, 0.55, 0.55, 1)
+        ramp.color_ramp.elements[1].position = 0.95
+        ramp.color_ramp.elements[1].color = (0, 0, 0, 1)
+        nt.links.new(tc.outputs["Generated"], sep.inputs["Vector"])
+        nt.links.new(sep.outputs["Z"], ramp.inputs["Fac"])
+        lw = nt.nodes.new("ShaderNodeLayerWeight")         # soft edges: see-through at the sides
+        lw.inputs["Blend"].default_value = 0.5
+        inv = nt.nodes.new("ShaderNodeMath")
+        inv.operation = "SUBTRACT"
+        inv.inputs[0].default_value = 1.0
+        nt.links.new(lw.outputs["Facing"], inv.inputs[1])
+        mul = nt.nodes.new("ShaderNodeMath")
+        mul.operation = "MULTIPLY"
+        nt.links.new(ramp.outputs["Color"], mul.inputs[0])
+        nt.links.new(inv.outputs[0], mul.inputs[1])
+        nt.links.new(mul.outputs[0], b.inputs["Alpha"])
+        bpy.ops.mesh.primitive_cone_add(vertices=32, radius1=r * 0.8, radius2=wd, depth=ln, end_fill_type="NOTHING")
+        o = bpy.context.object
+        bpy.ops.object.shade_smooth()
+        _assign(o, m)
+        z = Vector((0, 0, 1))
+        dirv = (d + Vector((0.0, 0.0, bend))).normalized() if bend else d
+        o.rotation_mode = "QUATERNION"
+        o.rotation_quaternion = z.rotation_difference(dirv)
+        o.location = obj.matrix_world.translation + dirv * (ln / 2 + r * 0.3)
+        o.parent = obj
+        o.matrix_parent_inverse = obj.matrix_world.inverted()
+        made.append(o)
+    coma = _puff(r * 1.6, _fade_mat("#e4f4ff", emit=1.0, rough=1.0), 24)   # the soft glowing haze round the head
+    coma.color = (1, 1, 1, 0.15)
+    coma.location = obj.matrix_world.translation
+    coma.parent = obj
+    coma.matrix_parent_inverse = obj.matrix_world.inverted()
+    return made[0]
+
+
+def smoke(loc, t0=0.0, t1=None, kind="smoke", rate=5, rise=1.2, size=0.25, drift=(0.15, 0, 0), color=None):
+    """Rising puffs that grow and fade: kind "smoke" (grey), "steam" (white, fades fast), "dust" (tan)."""
+    t1 = DURATION if t1 is None else t1
+    col = color or {"smoke": "#8a8a8a", "steam": "#f4f7fa", "dust": "#c8a878"}.get(kind, "#8a8a8a")
+    life = 1.6 if kind != "steam" else 1.1
+    n = _budget_take(max(4, min(24, int(rate * life * 1.5))))
+    m = _fade_mat(col)
+    a, dr = Vector(_vec3(loc)), Vector(_vec3(drift))
+    for i in range(n):
+        o = _puff(size, m, 12)
+        off = i / n * life
+        side = Vector((_rng.uniform(-1, 1), _rng.uniform(-1, 1), 0)) * size * 0.6
+        for f in range(1, frames(DURATION) + 1):
+            t = (f - 1) / FPS
+            age = (t - t0 - off) % life if t >= t0 + off else -1
+            if age < 0 or t > t1 + life:
+                _key_hide(o, f)
+                o.color = (1, 1, 1, 0)
+                o.keyframe_insert("color", frame=f)
+                continue
+            k = age / life
+            o.location = a + side + Vector((0, 0, rise * k)) + dr * k
+            s = 1 + 2.2 * k
+            o.scale = (s, s, s)
+            o.color = (1, 1, 1, (0.75 if kind != "steam" else 0.6) * (1 - k) * min(1, k * 6))
+            o.keyframe_insert("location", frame=f)
+            o.keyframe_insert("scale", frame=f)
+            o.keyframe_insert("color", frame=f)
+    return o
+
+
+def steam(loc, t0=0.0, t1=None, rate=6, size=0.12, rise=0.8):
+    """White steam rising (a kettle, a hot cup, boiling water, a hot pipe)."""
+    return smoke(loc, t0, t1, kind="steam", rate=rate, rise=rise, size=size, drift=(0.05, 0, 0))
+
+
+def sparks(loc, t0=0.0, count=18, color="#ffc861", speed=2.5, life=0.8, every=0.0):
+    """A burst of glowing sparks flying out and falling (welding, an impact, a meteor breaking up, fire).
+    every > 0 repeats the burst every `every` seconds."""
+    n = _budget_take(min(int(count), 30))
+    a = Vector(_vec3(loc))
+    m = mat(color, emit=color, emit_strength=25)
+    for i in range(n):
+        o = _puff(0.025 * max(1, speed / 2.5), m, 8)
+        v = Vector((_rng.uniform(-1, 1), _rng.uniform(-1, 1), _rng.uniform(0.2, 1.2))).normalized() * speed * _rng.uniform(0.5, 1)
+        for f in range(1, frames(DURATION) + 1):
+            t = (f - 1) / FPS
+            age = t - t0
+            if every and age > 0:
+                age = age % every
+            if age < 0 or age > life:
+                _key_hide(o, f)
+                continue
+            o.location = a + v * age + Vector((0, 0, -4.9 * age * age))
+            s = 1 - age / life
+            o.scale = (s, s, s)
+            o.keyframe_insert("location", frame=f)
+            o.keyframe_insert("scale", frame=f)
+    return o
+
+
+def _flame_mat(col, strength):
+    key = f"flame{col}{strength}"
+    if key in _mats:
+        return _mats[key]
+    m = bpy.data.materials.new(key)
+    nt = m.node_tree
+    b = nt.nodes.get("Principled BSDF")
+    b.inputs["Base Color"].default_value = (*_rgb(col), 1)
+    b.inputs["Emission Color"].default_value = (*_rgb(col), 1)
+    b.inputs["Emission Strength"].default_value = strength
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    ramp = nt.nodes.new("ShaderNodeValToRGB")              # solid at the bottom, fading out at the tip
+    ramp.color_ramp.elements[0].position = 0.35
+    ramp.color_ramp.elements[0].color = (1, 1, 1, 1)
+    ramp.color_ramp.elements[1].color = (0, 0, 0, 1)
+    nt.links.new(tc.outputs["Generated"], sep.inputs["Vector"])
+    nt.links.new(sep.outputs["Z"], ramp.inputs["Fac"])
+    nt.links.new(ramp.outputs["Color"], b.inputs["Alpha"])
+    _mats[key] = m
+    return m
+
+
+def flame(loc, size=0.3, t0=0.0, t1=None):
+    """A flickering flame (a candle, a burner, a campfire, a rocket engine when rotated): teardrop shapes,
+    orange outside, yellow-white inside, fading out at the tip."""
+    t1 = DURATION if t1 is None else t1
+    a = Vector(_vec3(loc))
+    parts = []
+    for col, k, st in (("#ff5a14", 1.0, 14), ("#ffb02e", 0.68, 22), ("#fff1b8", 0.38, 34)):
+        r = size * k
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=r, segments=24, ring_count=16)
+        o = bpy.context.object
+        for v in o.data.vertices:                               # pull the top into a tip: a teardrop
+            if v.co.z > 0:
+                h = v.co.z / r
+                v.co.x *= 1 - 0.85 * h
+                v.co.y *= 1 - 0.85 * h
+                v.co.z *= 2.6
+        bpy.ops.object.shade_smooth()
+        _assign(o, _flame_mat(col, st))
+        parts.append(o)
+        for f in range(1, frames(DURATION) + 1, 2):
+            t = (f - 1) / FPS
+            if t < t0 or t > t1:
+                _key_hide(o, f)
+                continue
+            w = 0.9 + 0.12 * _rng.random()
+            o.scale = (w, w, 0.9 + 0.25 * _rng.random())
+            o.location = a + Vector((_rng.uniform(-1, 1) * 0.03 * size, _rng.uniform(-1, 1) * 0.03 * size, r * 0.9))
+            o.keyframe_insert("scale", frame=f)
+            o.keyframe_insert("location", frame=f)
+    return parts[0]
+
+
+def drops(center=(0, 0, 4), area=(4, 4), t0=0.0, t1=None, count=40, speed=7.0, color="#a9d6ff"):
+    """Falling drops (rain, a dripping tap when area is tiny)."""
+    t1 = DURATION if t1 is None else t1
+    n = _budget_take(min(int(count), 60))
+    c = Vector(_vec3(center))
+    m = mat(color, emit=color, emit_strength=2, alpha=0.8)
+    h = c.z
+    for i in range(n):
+        o = _puff(0.02, m, 8)
+        o.scale = (1, 1, 4)
+        x, y = _rng.uniform(-area[0] / 2, area[0] / 2), _rng.uniform(-area[1] / 2, area[1] / 2)
+        fall = h / speed
+        off = _rng.uniform(0, fall)
+        for f in range(1, frames(DURATION) + 1):
+            t = (f - 1) / FPS
+            if t < t0 or t > t1:
+                _key_hide(o, f)
+                continue
+            k = ((t - t0 + off) % fall) / fall
+            o.location = (c.x + x, c.y + y, h * (1 - k))
+            o.scale = (1, 1, 4)
+            o.keyframe_insert("location", frame=f)
+            o.keyframe_insert("scale", frame=f)
+    return o
+
+
+def splash(loc, t0=0.0, count=14, color="#a9d6ff", size=1.0):
+    """Water splashing up and out from a point (something dropped in water, a wave hitting)."""
+    n = _budget_take(min(int(count), 24))
+    a = Vector(_vec3(loc))
+    m = mat(color, emit=color, emit_strength=2, alpha=0.85)
+    for i in range(n):
+        o = _puff(0.035 * size, m, 8)
+        ang = i / n * 2 * math.pi
+        v = Vector((math.cos(ang), math.sin(ang), 0)) * _rng.uniform(0.6, 1.2) * size + Vector((0, 0, _rng.uniform(1.5, 2.6) * size))
+        for f in range(1, frames(DURATION) + 1):
+            age = (f - 1) / FPS - t0
+            if age < 0 or age > 0.9:
+                _key_hide(o, f)
+                continue
+            o.location = a + v * age + Vector((0, 0, -4.9 * age * age))
+            o.scale = (1, 1, 1)
+            o.keyframe_insert("location", frame=f)
+            o.keyframe_insert("scale", frame=f)
+    return o
+
+
+def lightning(start, end, t0=0.0, flashes=2, color="#e8f1ff", width=0.05):
+    """A jagged lightning bolt from start to end that flashes on at t0 (with a light flash)."""
+    a, b = Vector(_vec3(start)), Vector(_vec3(end))
+    pts = [a]
+    for i in range(1, 9):
+        k = i / 9
+        p = a.lerp(b, k)
+        pts.append(p + Vector((_rng.uniform(-1, 1), _rng.uniform(-1, 1), 0)) * (a - b).length * 0.06)
+    pts.append(b)
+    cu = bpy.data.curves.new("bolt", "CURVE")
+    cu.dimensions = "3D"
+    cu.bevel_depth = width
+    sp = cu.splines.new("POLY")
+    sp.points.add(len(pts) - 1)
+    for p, q in zip(sp.points, pts):
+        p.co = (q.x, q.y, q.z, 1)
+    o = bpy.data.objects.new("bolt", cu)
+    bpy.context.scene.collection.objects.link(o)
+    o.data.materials.append(mat(color, emit=color, emit_strength=60))
+    lt = point_light((a + b) / 2, power=0, color=color, radius=0.5)
+    for f in range(1, frames(DURATION) + 1):
+        t = (f - 1) / FPS - t0
+        on = any(0 <= t - j * 0.18 < 0.07 for j in range(int(flashes)))
+        o.hide_render = not on
+        o.keyframe_insert("hide_render", frame=f)
+        lt.data.energy = 6000 if on else 0
+        lt.data.keyframe_insert("energy", frame=f)
+    return o
+
+
+def light_rays(start, end, count=5, color="#fff2c4", width=0.12, strength=3.0):
+    """Soft beams of light from start towards end (sunlight through air or a window, a torch beam)."""
+    a, b = Vector(_vec3(start)), Vector(_vec3(end))
+    m = _fade_mat(color, emit=strength, rough=1.0)
+    first = None
+    for i in range(int(min(count, 8))):
+        off = Vector((_rng.uniform(-1, 1), _rng.uniform(-1, 1), _rng.uniform(-1, 1))) * width * 3
+        p, q = a + off, b + off * 2
+        d = q - p
+        bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=width, depth=d.length)
+        o = bpy.context.object
+        _assign(o, m)
+        o.rotation_mode = "QUATERNION"
+        o.rotation_quaternion = Vector((0, 0, 1)).rotation_difference(d.normalized())
+        o.location = (p + q) / 2
+        o.color = (1, 1, 1, 0.25)
+        first = first or o
+    return first
+
+
+def planet(key, radius=1.0, loc=(0, 0, 0), spin=12.0, atmosphere=None):
+    """A real globe from a real NASA map (Earth, Moon, Mars, Jupiter…) given as a ready model. spin = degrees
+    per second. atmosphere = a hex colour for a thin glowing air layer (Earth: "#7fb8ff"); None = automatic."""
+    path = ASSETS.get("models", {}).get(key)
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=radius, segments=96, ring_count=48, location=_vec3(loc))
+    o = bpy.context.object
+    o.name = key
+    bpy.ops.object.shade_smooth()
+    m = bpy.data.materials.new(f"planet_{key}")
+    nt = m.node_tree
+    b = nt.nodes.get("Principled BSDF")
+    b.inputs["Roughness"].default_value = 0.85
+    if path:
+        img = nt.nodes.new("ShaderNodeTexImage")
+        img.image = bpy.data.images.load(path, check_existing=True)
+        nt.links.new(img.outputs["Color"], b.inputs["Base Color"])
+    else:
+        b.inputs["Base Color"].default_value = (*_rgb("#6f8fb0"), 1)
+    o.data.materials.append(m)
+    if atmosphere is None and "earth" in key.lower():
+        atmosphere = "#7fb8ff"
+    if atmosphere:
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=radius * 1.025, segments=64, ring_count=32, location=_vec3(loc))
+        air = bpy.context.object
+        bpy.ops.object.shade_smooth()
+        am = bpy.data.materials.new("air")
+        ant = am.node_tree
+        ab = ant.nodes.get("Principled BSDF")
+        ab.inputs["Base Color"].default_value = (*_rgb(atmosphere), 1)
+        ab.inputs["Emission Color"].default_value = (*_rgb(atmosphere), 1)
+        ab.inputs["Emission Strength"].default_value = 1.5
+        lw = ant.nodes.new("ShaderNodeLayerWeight")         # glows at the edge, clear in the middle
+        lw.inputs["Blend"].default_value = 0.5
+        pw = ant.nodes.new("ShaderNodeMath")
+        pw.operation = "POWER"
+        pw.inputs[1].default_value = 3.0
+        ant.links.new(lw.outputs["Facing"], pw.inputs[0])
+        ant.links.new(pw.outputs[0], ab.inputs["Alpha"])
+        air.data.materials.append(am)
+        air.parent = o
+        air.matrix_parent_inverse = o.matrix_world.inverted()
+    if spin:
+        o.rotation_euler = (math.radians(23.4) if "earth" in key.lower() else 0, 0, 0)
+        o.keyframe_insert("rotation_euler", frame=1)
+        o.rotation_euler.z = math.radians(spin * DURATION)
+        o.keyframe_insert("rotation_euler", frame=frames(DURATION))
+        for fc in _fcurves(o):
+            for kp in fc.keyframe_points:
+                kp.interpolation = "LINEAR"
+    return o
 
 def counter(start, end, t0=0.0, t1=None, loc=(0, 0, 2), size=0.6, decimals=0, prefix="", suffix="",
             color="#ffffff", steps=30):

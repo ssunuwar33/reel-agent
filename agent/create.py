@@ -129,7 +129,7 @@ def make_reel(demo: bool = False, tag: str = "local", region: dict | None = None
     if keep:
         debug.write_text(keep, encoding="utf-8")
 
-    from .writer import narration
+    from .writer import narration, SkipReel
     from .render import render as ffmpeg_render, scene_durations
     from . import hf_render
     from .broll import find_clips
@@ -181,6 +181,8 @@ def make_reel(demo: bool = False, tag: str = "local", region: dict | None = None
             from .scene3d import build_visual_track
             visual, boundaries = build_visual_track(script["scenes"], durations, clips, OUT, seed=seed,
                                                     models=script.get("models"), script=script)
+        except SkipReel as e:
+            raise SkipReel(str(e), topic.get("topic", "")) from None
         except Exception as e:
             log(f"3D scene builder failed, using the older edit:\n{str(e)[:1500]}")
     if not boundaries:

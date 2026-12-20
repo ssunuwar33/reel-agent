@@ -28,8 +28,13 @@ R = CFG.get("references", {})
 UA = {"User-Agent": "reel-agent/1.0 (https://github.com/ssunuwar33/reel-agent; educational shorts)"}
 FREE_TO_SHOW = re.compile(r"(^|\b)(cc0|cc-?zero|public ?domain|pdm|no restrictions|no known copyright|nasa)\b", re.I)
 
-CAST_SYSTEM = """You are a 3D art director preparing reference material. For an explainer script you list the
-real-world things that must be modelled recognisably, and good search terms to find photos of them."""
+CAST_SYSTEM = """You are a 3D art director preparing a reel. For an explainer script you work out what each thing
+REALLY looks like and how a 3D artist would make it: which real 3D model it is built from, and which effects
+(fire, smoke, glow…) are added on top. You never copy words from the script blindly: a "shooting star" is a
+small rock with a fire trail, a "comet" is a lumpy rock-and-ice ball with a glowing tail."""
+
+EFFECTS = ("fire_trail", "glow_trail", "tail", "glow", "flame", "smoke", "steam", "sparks", "drops", "splash",
+           "flow", "light_rays", "lightning")
 
 
 def cast(script: dict, scenes: list[dict]) -> list[dict]:
@@ -49,9 +54,21 @@ List up to {int(R.get('max_items', 8))} items:
 - use "screen" for a real photo to show ON a screen in the scene.
 - "search": 2-5 plain words that find a clear photo of exactly it (e.g. "Burj Khalifa", "Voyager spacecraft
   model", "stadium cooling vents seats"). "look_for": what matters about its look (shape, parts, colours).
-- "model_search": for "reference" items, 1-2 plain words to find a ready-made 3D MODEL of it on a 3D model
-  site (the bare object name: "kei truck", "camel", "glass jar", "astronaut", "human hand").
-- "model_alts": 1-2 other plain names people might give that 3D model ("bike", "road bicycle").
+- THE RECIPE (most important). Think like a 3D artist: what does it REALLY look like, what real object is it
+  made from, which effects make it read right?
+  * "looks_like": one plain sentence of its real look ("a dark lumpy ball of rock and ice, with a long glowing
+    tail pointing away from the Sun").
+  * "model_search": 1-2 plain words for the REAL BASE OBJECT to find as a ready-made 3D model — what it is
+    made of, not the script's word: comet → "asteroid"; shooting star / meteor → "small rock"; Earth →
+    "earth"; boiling kettle → "kettle"; volcano → "volcano"; rain cloud → "cloud". Use the bare object name.
+  * "model_alts": 1-2 other plain names for that base model ("rock", "meteorite").
+  * "effects": what is added on top, ONLY from: fire_trail, glow_trail, tail, glow, flame, smoke, steam,
+    sparks, drops, splash, flow, light_rays, lightning. (shooting star → ["fire_trail", "sparks"]; comet →
+    ["tail", "glow"]; kettle → ["steam"]; heat leaving a fridge → ["flow"]). [] if none.
+  * "pure_effect": true if there is NOTHING to model, only an effect (lightning, a steam cloud, light rays, a
+    splash, heat or air moving); then "model_search" is "".
+  * "main": true if the story is about this thing (the viewer must see it to understand); false for minor
+    things.
 - "category": the closest 3D-site category: animals-pets, architecture, cars-vehicles, characters-creatures,
   cultural-heritage-history, electronics-gadgets, fashion-style, food-drink, furniture-home, music,
   nature-plants, people, places-travel, science-technology, sports-fitness, weapons-military.
@@ -62,8 +79,12 @@ List up to {int(R.get('max_items', 8))} items:
 - "moves_body": true if the story needs it to move its own body (a person walking or pushing, an animal
   running, a hand grabbing), so a model with a skeleton is wanted.
 
-OUTPUT JSON ONLY: {{"items": [{{"key": "short_snake_case", "search": "...", "model_search": "...", "scenes": [1, 3],
-"model_alts": ["..."], "category": "...", "simple_shape": false, "moves_body": false, "use": "reference", "look_for": "..."}}]}}"""
+- Planets, moons, the Sun and Earth are items too (use "reference", model_search "earth" / "moon" / "mars"…):
+  they are modelled as real textured globes.
+
+OUTPUT JSON ONLY: {{"items": [{{"key": "short_snake_case", "search": "...", "looks_like": "...", "model_search": "...",
+"model_alts": ["..."], "effects": [], "pure_effect": false, "main": true, "scenes": [1, 3], "category": "...",
+"simple_shape": false, "moves_body": false, "use": "reference", "look_for": "..."}}]}}"""
     set_step("references")
     out = ask_json(CAST_SYSTEM, prompt, max_tokens=3000)
     items = []
@@ -79,8 +100,19 @@ OUTPUT JSON ONLY: {{"items": [{{"key": "short_snake_case", "search": "...", "mod
                           if isinstance(it.get("model_alts"), list) else [],
                           "category": re.sub(r"[^a-z-]", "", str(it.get("category") or "").lower())[:30],
                           "moves_body": bool(it.get("moves_body")),
-                          "simple_shape": it.get("simple_shape") is True})
-    log("References to find: " + ", ".join(f"{i['key']} ({i['use']})" for i in items))
+                          "simple_shape": it.get("simple_shape") is True,
+                          "looks_like": str(it.get("looks_like") or "")[:200],
+                          "effects": [e for e in (it.get("effects") or []) if e in EFFECTS][:4]
+                          if isinstance(it.get("effects"), list) else [],
+                          "pure_effect": it.get("pure_effect") is True,
+                          "main": it.get("main") is not False})
+    for it in items:                       # a pure effect has nothing to search for
+        if it["pure_effect"]:
+            it["model_search"], it["model_alts"] = "", []
+    log("Shopping list: " + "; ".join(
+        f"{i['key']} = " + ("effect only" if i["pure_effect"] else f"model '{i['model_search'] or i['search']}'")
+        + (f" + {', '.join(i['effects'])}" if i["effects"] else "") + (" [main]" if i["main"] else "")
+        for i in items))
     return items
 
 
