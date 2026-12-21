@@ -2927,5 +2927,63 @@
     "youtube_id": "OQBYE_9BUww",
     "facebook_id": "2220293032252862",
     "posted_utc": "2026-12-21T16:25Z"
+  },
+  {
+    "date": "2026-12-21",
+    "slot": "usa",
+    "slot_key": "usa@2026-12-22T00:00Z",
+    "release_tag": "20261222-0000-usa",
+    "status": "skipped",
+    "reason": "None of the topic's key facts were backed by their own sources | None of the topic's key facts were backed by their own sources | Can't show this topic well: no real model for its main thing(s) popcorn_kernel, popped_popcorn",
+    "ai_tokens": {
+      "in": 83334,
+      "out": 22229,
+      "cache_read": 6586,
+      "calls": 15,
+      "searches": 0,
+      "api_usd": 0.5299,
+      "steps": {
+        "research": {
+          "in": 22489,
+          "out": 8799,
+          "calls": 3
+        },
+        "topic-contest": {
+          "in": 6138,
+          "out": 1252,
+          "calls": 3
+        },
+        "factcheck": {
+          "in": 4109,
+          "out": 316,
+          "calls": 3
+        },
+        "writing": {
+          "in": 8642,
+          "out": 3531,
+          "calls": 1
+        },
+        "review": {
+          "in": 14522,
+          "out": 2279,
+          "calls": 2
+        },
+        "rewrite": {
+          "in": 13441,
+          "out": 4370,
+          "calls": 1
+        },
+        "references": {
+          "in": 2328,
+          "out": 977,
+          "calls": 1
+        },
+        "models": {
+          "in": 11665,
+          "out": 705,
+          "calls": 1
+        }
+      }
+    }
   }
 ]
