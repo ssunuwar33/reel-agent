@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-14",
+  "updated": "2026-12-21",
   "updated_by": "weekly strategy review",
   "reels_per_day": 3,
   "allowed_hours_utc": [
@@ -111,16 +111,16 @@
         "IT"
       ],
       "time_utc": "19:00",
-      "days": "even",
-      "priority": 2,
-      "audience": "English-speaking viewers in the UK and Europe, 18-44. The UK is our top country (1,219 views, 48% average viewed over 4 weeks). Sweden and Italy show about 59% average viewed on small numbers. Individual Europe reels have only had single-digit to about 60 views, so Geminid timing has not proved itself yet. Post only one reel per even day.",
+      "days": "daily",
+      "priority": 1,
+      "audience": "English-speaking viewers in the UK (and Ireland), 18-44. The UK is our top country (1,297 views, 49% average viewed over 4 weeks). One reel a day at 19:00 UTC, which is evening in the UK. Keep the hooks short and practical.",
       "themes": [
-        "space & meteor showers",
         "solstice and sky events",
-        "climate & weather",
+        "space & meteor showers",
+        "everyday physics and kitchen tricks",
+        "Christmas and winter science",
         "psychology",
         "history of inventions",
-        "physics",
         "nature"
       ],
       "timezones": [
@@ -141,12 +141,13 @@
         "US"
       ],
       "time_utc": "01:00",
-      "days": "odd",
-      "priority": 2,
-      "audience": "US viewers 18-44. The US is our second-largest country (900 views, 48% average viewed). Canada (60%) and Australia (59%) watch through best on small numbers. The Andromeda naked-eye reel got 76 views, and Mercury vs Pluto got 27. Keep the 01:00 UTC slot, which is evening in the US.",
+      "days": "daily",
+      "priority": 1,
+      "audience": "US viewers 18-44, with Canada and Australia as a bonus. The US is our second-largest country (1,213 views, 49% average viewed). Canada (60%) and Australia (59%) watch through best on small numbers. 01:00 UTC is evening in the US. One reel a day.",
       "themes": [
         "NASA & SpaceX",
         "space you can see by eye",
+        "try-it-yourself kitchen and exam tricks",
         "food science",
         "weird nature",
         "engineering",
@@ -175,78 +176,76 @@
   ],
   "upcoming_events": [
     {
-      "date": "2026-12-15",
-      "event": "Geminid afterglow: the peak is just over, and viewers may still see meteors for a few nights (date from astronomy knowledge, not verified)",
-      "regions": [
-        "usa",
-        "europe"
-      ],
-      "angle": "You can still catch Geminids tonight. Why they are slow and bright, from the asteroid 3200 Phaethon."
-    },
-    {
-      "date": "2026-12-16",
-      "event": "Bahrain National Day (Dec 16-17)",
-      "regions": [
-        "gulf"
-      ],
-      "angle": "How an oyster builds a pearl, or sea-water engineering. Keep it neutral and celebratory."
-    },
-    {
-      "date": "2026-12-18",
-      "event": "Qatar National Day",
-      "regions": [
-        "gulf"
-      ],
-      "angle": "How stadiums and desert cities stay cool. Keep it neutral."
-    },
-    {
       "date": "2026-12-21",
-      "event": "December solstice, the shortest day in the north and the longest in the south",
+      "event": "December solstice, the shortest day in the north (date from astronomy knowledge)",
       "regions": [
         "europe",
-        "usa",
-        "south_asia",
-        "gulf"
+        "usa"
       ],
-      "angle": "Earth's tilt in 30 seconds. Why the shortest day isn't the earliest sunset. Post the Europe reel on Dec 20 and the US reel at 01:00 UTC on Dec 21."
+      "angle": "Earth's tilt in 30 seconds. Why the shortest day isn't the earliest sunset."
     },
     {
       "date": "2026-12-22",
-      "event": "Ursid meteor shower peak, a minor shower. Also India's National Mathematics Day (both dates from general knowledge, not verified)",
+      "event": "Ursid meteor shower peak, a minor shower (not verified by search)",
       "regions": [
         "europe",
-        "usa",
-        "south_asia"
+        "usa"
       ],
-      "angle": "Ursids come from a comet. For South Asia: a fun maths-in-everyday-life hook, with no political angle."
+      "angle": "Ursids are leftovers from comet 8P/Tuttle. Why a minor shower is still worth a glance on a dark night."
+    },
+    {
+      "date": "2026-12-24",
+      "event": "Christmas Eve, with a full moon around this date (not verified by search)",
+      "regions": [
+        "europe",
+        "usa"
+      ],
+      "angle": "Why the Moon looks huge near the horizon (the Moon illusion). Or Santa-tracker maths: how fast would he need to go?"
     },
     {
       "date": "2026-12-25",
-      "event": "Christmas and the winter holiday season",
+      "event": "Christmas Day",
       "regions": [
         "europe",
-        "usa",
-        "gulf"
+        "usa"
       ],
-      "angle": "Fairy-light circuits, why snow squeaks, the science of pine scent, why candy canes bend."
+      "angle": "Fairy-light circuits, why candy canes bend, why snow squeaks, the science of pine scent. Keep it light and friendly."
     },
     {
-      "date": "2026-12-20",
-      "event": "Ongoing winter fog and smog season and exam prep in North India and Pakistan (not verified by search)",
+      "date": "2026-12-26",
+      "event": "Boxing Day in the UK, with leftover food and sales",
       "regions": [
-        "south_asia"
+        "europe"
       ],
-      "angle": "Why fog lights are yellow, how fog forms, spaced repetition and sleep for exams. Keep these as general science with no medical advice."
+      "angle": "Why leftovers cool faster in a shallow dish, or the physics of a cracker snap."
+    },
+    {
+      "date": "2026-12-31",
+      "event": "New Year's Eve fireworks (a day before the ten-day mark)",
+      "regions": [
+        "europe",
+        "usa"
+      ],
+      "angle": "The chemistry of firework colours: which metal salt makes which colour."
+    },
+    {
+      "date": "2027-01-03",
+      "event": "Quadrantid meteor shower peak and Earth's closest approach to the Sun (dates from astronomy knowledge, not verified)",
+      "regions": [
+        "europe",
+        "usa"
+      ],
+      "angle": "Earth is closest to the Sun in January, yet it's winter in the north. The tilt, not the distance, makes the seasons."
     }
   ],
   "learnings": [
-    "Data is still thin. Views are lumpy (484 on Dec 11, 276 on Dec 12), and most reels get under 60 views. Treat all rankings as early signals.",
-    "The best reels this week were short, practical 'try it yourself' hooks in the South Asia slot: salt-ice drink cooling (652 views) and the testing effect for exams (371 views). Repeat this style: kitchen, exam and everyday physics.",
-    "The UK (1,219 views) and US (900 views) remain the biggest audiences. Reels in the South Asia and Gulf slots are also picking up many US views, so keep the hooks globally understandable.",
-    "The Gulf still has no confirmed Gulf viewers. Desalination and Burj Khalifa reels got 166 and 56 views, but mostly from outside the Gulf. Keep it a low-priority test until after Qatar National Day.",
-    "Canada and Australia (about 59-60%) and Sweden and Italy (about 59%) watch through best on small numbers. Space and physics in plain English works for these viewers.",
-    "Operations improved. Dec 12-14 reels went out on time in all three daily slots. Keep one reel per slot and do not make extra reels. Dec 11 had a double Europe post and Dec 12 had an unposted extra Gulf reel.",
-    "Every post is still YouTube-only and Facebook is not connected. Connect it to get a second chance at reach.",
-    "Pin the posting time. The best South Asia reel went out at 12:34 UTC, off the 14:00 slot. Do not infer timing effects from that one reel."
+    "Data is thin and views are lumpy. Most reels get under 60 views, and a few outliers (salt-ice 687, testing effect 371) drive the totals. Treat all rankings as early signals.",
+    "The UK (1,297 views) and the US (1,213) are our two biggest audiences by a wide margin. Both watch about 49% on average. The owner has now fixed the audience to the UK and US, which matches the data.",
+    "The best reels were short, practical 'try it yourself' tricks (salt-ice, testing effect). Their biggest audiences were the US and the Philippines, so the style travels well to the US. Make more of it for the US slot.",
+    "Space and sky reels do modestly well with the US (Andromeda 77, Mercury 27) and the UK (exomoon 60). Abstract science with no hook (heliosphere 2, Starship 3) did poorly. Prefer something the viewer can see, try or measure.",
+    "Retention in the first 4 seconds is healthy on every reel with data (about 100% at 4 seconds). The openings are not the problem. The problem is reach, so the topic and title matter more.",
+    "Format tags are empty in the data, so I can't rank formats by data. By topic style, 'trick' and 'everyday_mystery' reels beat 'how_it_works' reels on views. This is a weak signal.",
+    "Operations: there were many 'made but not posted' duplicates in the Europe slot (the bicycle reel was made about six times, and the fridge and jar reels more than once). Make one reel per slot per day. Don't regenerate.",
+    "Facebook and Instagram are now connected but get only 1-25 plays per reel. Keep cross-posting for the second chance at reach. Don't judge them for another 2-3 weeks."
   ]
 }
