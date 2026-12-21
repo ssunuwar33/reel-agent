@@ -2763,5 +2763,72 @@
     "youtube_id": "mmD0_EBAlnw",
     "facebook_id": "1227070523192144",
     "posted_utc": "2026-12-20T19:15Z"
+  },
+  {
+    "date": "2026-12-20",
+    "slot": "usa",
+    "slot_key": "usa@2026-12-21T00:00Z",
+    "release_tag": "20261221-0000-usa",
+    "topic": "How noise-cancelling headphones erase sound with sound",
+    "title": "Silence From Sound",
+    "status": "posted",
+    "posted": {
+      "youtube": "https://youtube.com/shorts/6LO3sNZbVuc",
+      "facebook": "https://www.facebook.com/reel/1223250223985133",
+      "instagram": "https://www.instagram.com/reel/DhMJCxghgn6/"
+    },
+    "ai_tokens": {
+      "in": 146890,
+      "out": 47724,
+      "cache_read": 35011,
+      "calls": 11,
+      "searches": 0,
+      "api_usd": 1.267,
+      "steps": {
+        "research": {
+          "in": 6645,
+          "out": 1581,
+          "calls": 1
+        },
+        "writing": {
+          "in": 6860,
+          "out": 4522,
+          "calls": 1
+        },
+        "review": {
+          "in": 21536,
+          "out": 1800,
+          "calls": 3
+        },
+        "rewrite": {
+          "in": 24352,
+          "out": 9999,
+          "calls": 2
+        },
+        "references": {
+          "in": 1718,
+          "out": 1171,
+          "calls": 1
+        },
+        "models": {
+          "in": 16827,
+          "out": 1114,
+          "calls": 1
+        },
+        "director": {
+          "in": 36924,
+          "out": 24833,
+          "calls": 1
+        },
+        "director-review": {
+          "in": 32028,
+          "out": 2704,
+          "calls": 1
+        }
+      }
+    },
+    "youtube_id": "6LO3sNZbVuc",
+    "facebook_id": "1223250223985133",
+    "posted_utc": "2026-12-21T00:01Z"
   }
 ]
