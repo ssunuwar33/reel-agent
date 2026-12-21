@@ -2830,5 +2830,102 @@
     "youtube_id": "6LO3sNZbVuc",
     "facebook_id": "1223250223985133",
     "posted_utc": "2026-12-21T00:01Z"
+  },
+  {
+    "date": "2026-12-21",
+    "slot": "europe",
+    "slot_key": "europe@2026-12-21T18:00Z",
+    "release_tag": "20261221-1800-europe",
+    "topic": "Room for dessert",
+    "title": "Why You Have Room For Pudding",
+    "format": "everyday_mystery",
+    "status": "posted",
+    "posted": {
+      "youtube": "https://youtube.com/shorts/OQBYE_9BUww",
+      "facebook": "https://www.facebook.com/reel/2220293032252862",
+      "instagram": "https://www.instagram.com/reel/DhN5pTgzg_9/"
+    },
+    "quality_check": {
+      "verdict": "fail",
+      "score": 3,
+      "problems": [
+        "#1 (1.4s): The voice describes a roast dinner, but the table holds only three tiny blobs. There is no plate and no recognisable roast food.",
+        "#2 (4.2s): Pudding is meant to appear here, but the frame shows only the same small blobs on a table. The man is cropped to a sliver at the top.",
+        "#4 (9.9s): The meal and the bored brain are not shown. The frame has a ghostly figure, a tiny blob and a light.",
+        "#6 (15.5s): The roast potatoes are meant to taste less nice, but the frame shows only a washed-out, semi-transparent face with vague blobs. It is blurry and unclear.",
+        "#7 (18.3s): The sweet new flavour is meant to appear, but there is no visible new food. The frame shows the same blobs on the table.",
+        "#8 (21.1s): The song on repeat is shown as a glowing ball and a bar. These are abstract and hard to read.",
+        "#9 (23.9s): The new playlist is shown as a white card on a table. It has no clear meaning.",
+        "#10 (26.8s): The brain turning down familiar food is not clearly shown. A ghost figure, a blue hat shape and a small dark pot appear instead."
+      ]
+    },
+    "ai_tokens": {
+      "in": 176064,
+      "out": 43036,
+      "cache_read": 57227,
+      "calls": 15,
+      "searches": 0,
+      "api_usd": 1.1839,
+      "steps": {
+        "research": {
+          "in": 17738,
+          "out": 5351,
+          "calls": 2
+        },
+        "topic-contest": {
+          "in": 4007,
+          "out": 847,
+          "calls": 2
+        },
+        "factcheck": {
+          "in": 3224,
+          "out": 223,
+          "calls": 2
+        },
+        "writing": {
+          "in": 8186,
+          "out": 4204,
+          "calls": 1
+        },
+        "review": {
+          "in": 7164,
+          "out": 497,
+          "calls": 1
+        },
+        "references": {
+          "in": 2301,
+          "out": 1203,
+          "calls": 1
+        },
+        "models": {
+          "in": 18705,
+          "out": 1304,
+          "calls": 1
+        },
+        "director": {
+          "in": 38506,
+          "out": 17814,
+          "calls": 1
+        },
+        "director-review": {
+          "in": 59141,
+          "out": 9868,
+          "calls": 2
+        },
+        "director-verify": {
+          "in": 10224,
+          "out": 1096,
+          "calls": 1
+        },
+        "qa": {
+          "in": 6868,
+          "out": 629,
+          "calls": 1
+        }
+      }
+    },
+    "youtube_id": "OQBYE_9BUww",
+    "facebook_id": "2220293032252862",
+    "posted_utc": "2026-12-21T16:25Z"
   }
 ]
