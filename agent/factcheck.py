@@ -2,8 +2,9 @@
 
 For each fact the source page is fetched, the passages that mention the fact's key words and numbers are cut
 out, and Claude says whether the page actually supports the fact. Facts a page contradicts, or that a
-reachable page doesn't support, are dropped. Facts whose page can't be opened (blocked, paywalled) are kept
-but marked "unverified", and the writer is told not to use their exact numbers.
+readable page doesn't support, are dropped. Facts whose page can't be opened or read properly (blocked,
+paywalled, cut off, only menus) are kept but marked "unverified", and the writer is told not to use their
+exact numbers. A topic is only dropped when nothing is confirmed AND a source contradicts it (or no fact is left).
 """
 import html
 import re
@@ -40,7 +41,7 @@ def _page_text(url: str) -> str | None:
         return None
 
 
-def _snippets(text: str, fact: str, limit: int = 1600) -> str:
+def _snippets(text: str, fact: str, limit: int = 3200) -> str:
     """The parts of the page that mention the fact's numbers and key words."""
     nums = re.findall(r"\d[\d.,]*", fact)
     words = [w for w in re.findall(r"[A-Za-z]{4,}", fact.lower()) if w not in STOP][:8]
@@ -49,7 +50,7 @@ def _snippets(text: str, fact: str, limit: int = 1600) -> str:
         return text[:limit]
     hits = []
     for m in re.finditer("|".join(keys), text, re.I):
-        hits.append((max(0, m.start() - 220), m.end() + 220))
+        hits.append((max(0, m.start() - 450), m.end() + 450))
     merged = []
     for a, b in sorted(hits):
         if merged and a <= merged[-1][1]:
@@ -84,18 +85,20 @@ def verify(topic: dict) -> dict:
             continue
         if url not in pages:
             pages[url] = _page_text(url)
-        if not pages[url]:
+        if not pages[url] or len(pages[url]) < 600:     # blocked, empty or a script-only page
             unreachable.append(k)
             continue
         items.append({"n": k + 1, "claim": f["fact"], "page": url, "page_text": _snippets(pages[url], f["fact"])})
     verdicts = {}
     if items:
         prompt = ("For each claim, read ONLY its page text and say whether the page supports it.\n"
-                  "supported = the page states it (same numbers, maybe rounded or reworded); "
-                  "contradicted = the page says something different; not_found = the page text doesn't say it.\n\n"
+                  "supported = the page states it (same numbers, maybe rounded or reworded, or in other words); "
+                  "contradicted = the page clearly says something different; not_found = the page is readable and "
+                  "on this subject but doesn't say it; unreadable = the text is cut off, only menus/cookie notices/"
+                  "navigation, or too little to judge (NOT the claim's fault).\n\n"
                   + "\n\n".join(f"#{it['n']} CLAIM: {it['claim']}\nPAGE ({it['page']}):\n{it['page_text']}"
                                 for it in items)
-                  + '\n\nOUTPUT JSON ONLY: {"checks": [{"n": 1, "verdict": "supported|contradicted|not_found", '
+                  + '\n\nOUTPUT JSON ONLY: {"checks": [{"n": 1, "verdict": "supported|contradicted|not_found|unreadable", '
                     '"note": "short"}]}')
         try:
             set_step("factcheck")
@@ -111,7 +114,7 @@ def verify(topic: dict) -> dict:
     kept, dropped = [], []
     for k, f in enumerate(facts):
         v, note = verdicts.get(k, ("", ""))
-        if k in unreachable or not v:
+        if k in unreachable or not v or v == "unreadable":
             kept.append(dict(f, verified=False))
         elif v == "supported":
             kept.append(dict(f, verified=True))
@@ -121,7 +124,8 @@ def verify(topic: dict) -> dict:
     log(f"Fact check: {n_ok} confirmed by their source, {len(kept) - n_ok} source not reachable, {len(dropped)} dropped"
         + (f" — dropped: {'; '.join(dropped)[:400]}" if dropped else ""))
     topic["key_facts"] = kept
-    if n_ok == 0 and dropped and F.get("require_one_confirmed", True):
+    contradicted = any("(contradicted" in d for d in dropped)
+    if n_ok == 0 and (contradicted or not kept) and dropped and F.get("require_one_confirmed", True):
         from .writer import SkipReel
         raise SkipReel("None of the topic's key facts were backed by their own sources", topic.get("topic", ""))
     return topic

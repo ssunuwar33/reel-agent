@@ -184,7 +184,8 @@ def search(queries, n: int, category: str = "", rigged: bool = False) -> list[di
                           "url": m.get("viewerUrl", f"https://sketchfab.com/3d-models/{uid}"),
                           "faces": m.get("faceCount", 0), "likes": m.get("likeCount", 0),
                           "views": m.get("viewCount", 0), "rigged": bool(rig or m.get("isRigged")),
-                          "animations": int(m.get("animationCount") or 0), "thumb": thumb, "_rel": rel, "_hits": 1}
+                          "animations": int(m.get("animationCount") or 0), "thumb": thumb, "_rel": rel, "_hits": 1,
+                          "tags": [str(t.get("slug", t.get("name", ""))) for t in (m.get("tags") or [])][:20]}
 
     def score(c):
         pop = math.log10(1 + c["likes"]) / 3 + math.log10(1 + c["views"]) / 15       # ~0-1.3
@@ -529,6 +530,23 @@ def _grid(cands: list[dict], dest: Path) -> Path | None:
     return dest
 
 
+TOY_WORDS = re.compile(r"low[\s_-]?poly|lowpoly|\bps1\b|\bpsx\b|\bn64\b|playstation|retro game|styli[sz]ed|cartoon|"
+                       r"\btoon|voxel|pixel|chibi|kawaii|minecraft|roblox|clay|sculpt(ing)? practice|\bwip\b|"
+                       r"doodle|game ?jam|\bfanart\b|\bcute\b", re.I)
+
+
+def realistic(c: dict) -> bool:
+    """Drops candidates that announce themselves as toy-like (low poly, PS1, stylised, cartoon…) or are far too
+    simple to look real. Poly Haven and NASA are always real scans/models."""
+    if c.get("source") in ("polyhaven", "nasa", "library"):
+        return True
+    text = f"{c.get('name', '')} {' '.join(c.get('tags') or [])}"
+    if TOY_WORDS.search(text):
+        return False
+    faces = int(c.get("faces") or 0)
+    return not (0 < faces < 300)
+
+
 PICK_SYSTEM = """You are a 3D art director choosing ready-made 3D models for an explainer video. You compare
 candidate thumbnails with a real reference photo and pick the model that most looks like the real thing
 (right type, shape, proportions, era, colour), realistic rather than cartoon or low-poly toy, and a single
@@ -538,6 +556,8 @@ BE STRICT ABOUT QUALITY: it must look at least as real as a good product photo. 
 ball-headed figures, low-poly or toy-like models, untextured grey/white clay models, broken or half-finished
 models and anything that would look cheap next to a real photo. A wrong or cheap model is worse than none:
 if no candidate is clearly good, answer 0 (the object is then built another way).
+IT MUST BE THAT EXACT THING: a carrot cake is not a Christmas pudding, a popcorn bucket is not a popcorn kernel,
+a toy car is not a car. A different (even similar) object is 0.
 You pick the BASE object a 3D artist would build it from: for a comet, a good asteroid or rock (the tail is added
 later); for a shooting star, a small rock. A flat world map marked "real map, wrapped on a globe" is the right
 pick for a planet, moon or the Earth."""
@@ -779,8 +799,11 @@ def find(refs: list[dict], workdir: Path) -> dict:
         other = search_nasa(qs, 2) + search_polyhaven(qs, 2) + search_blenderkit(qs, 3)
         sf = search(qs, n_c, it.get("category", ""), it.get("moves_body", False)) if use_sf else []
         cs, seen = [], set()
+        toys = [c for c in lib + other + sf if not realistic(c)]
+        if toys:
+            log(f"Skipped {len(toys)} toy-like model(s) for {it['key']}: " + "; ".join(c["name"][:30] for c in toys[:4]))
         for c in lib + other + sf:
-            if c["uid"] not in seen:
+            if c["uid"] not in seen and realistic(c):
                 seen.add(c["uid"])
                 cs.append(c)
         cs = cs[:n_c]
@@ -853,6 +876,31 @@ PERSON_WORDS = re.compile(r"\b(person|people|man|men|woman|women|boy|girl|child|
 def is_person(it: dict) -> bool:
     return it.get("category") == "people" or bool(PERSON_WORDS.search(
         f"{it.get('key', '').replace('_', ' ')} {it.get('model_search', '')}"))
+
+
+EFFECT_WORDS = re.compile(r"\b(steam|smoke|fire|flame|heat|light|lightning|electricity|spark|sound|wind|air|gas|"
+                          r"glow|energy|current|wave|vapou?r|pressure|magnet(ic|ism)?)\b", re.I)
+
+
+def check_main(topic: dict, workdir: Path) -> dict | None:
+    """Right after the topic is chosen (before any script or voice): is there a REAL, realistic model of the
+    one thing the video must show? Uses the same search + picture check as later (and remembers the pick, so
+    it isn't paid twice). Raises SkipReel when there isn't, so another topic is tried straight away."""
+    main = str(topic.get("main_object") or "").strip()
+    if not main or not M.get("enabled", True) or not M.get("check_main_early", True):
+        return None
+    item = {"key": re.sub(r"[^a-z0-9]+", "_", main.lower()).strip("_")[:40] or "main", "use": "reference",
+            "model_search": main, "looks_like": main, "main": True, "search": main}
+    if is_person(item) or (EFFECT_WORDS.search(main) and len(main.split()) <= 3):
+        return None                                   # people are made in Blender; effects are drawn
+    workdir.mkdir(parents=True, exist_ok=True)
+    ready = find([item], workdir)
+    if ready.get(item["key"]):
+        log(f"Main thing '{main}' can be shown with a real model: {ready[item['key']].get('name', '')}")
+        return ready[item["key"]]
+    from .writer import SkipReel
+    raise SkipReel(f"Can't show this topic well: no realistic 3D model of its main thing ({main})",
+                   topic.get("topic", ""))
 
 
 def for_director(ready: dict, refs: list[dict] | None = None) -> str:

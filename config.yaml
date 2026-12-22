@@ -140,6 +140,7 @@ models3d:                          # ready-made 3D models, so real objects look 
   skip_noai: true                  # skip models whose creator tagged them "NoAI"
   max_models: 8                    # objects per reel to look up
   require_main: true               # a topic whose MAIN thing has no real model is dropped (next topic tried)
+  check_main_early: true          # right after choosing a topic: is there a realistic model of its main thing?
   candidates: 9                    # thumbnails Claude compares per object (one 3x3 grid image)
   max_faces_search: 2000000        # detailed models are welcome (the best ones often are)...
   model_faces: 150000              # ...Blender simplifies each to about this many faces when loading it

@@ -144,6 +144,9 @@ def make_reel(demo: bool = False, tag: str = "local", region: dict | None = None
         topic = find_topic(region, exclude=exclude)
         from .factcheck import verify
         topic = verify(topic)                       # each key fact checked against its own source page
+        if CFG.get("video", {}).get("engine", "blender") == "blender":
+            from .models3d import check_main
+            check_main(topic, OUT / "main_check")    # a real model of the main thing, or try another topic
         script, reviews = write_and_review(topic, strict=strict)
 
     text = narration(script)
