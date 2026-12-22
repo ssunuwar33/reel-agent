@@ -3087,5 +3087,43 @@
     "youtube_id": "mFThj6dE83o",
     "facebook_id": "1580979625092335",
     "posted_utc": "2026-12-22T16:33Z"
+  },
+  {
+    "date": "2026-12-22",
+    "slot": "usa",
+    "slot_key": "usa@2026-12-23T00:00Z",
+    "release_tag": "20261223-0000-usa",
+    "status": "skipped",
+    "reason": "Can't show this topic well: no realistic 3D model of its main thing (Ice cubes in a glass) | Can't show this topic well: no realistic 3D model of its main thing (A tangled string of Christmas lights) | Can't show this topic well: no realistic 3D model of its main thing (A chilled soda bottle turning to slush when opened) | Can't show this topic well: no realistic 3D model of its main thing (A frosted car windshield)",
+    "ai_tokens": {
+      "in": 67483,
+      "out": 14516,
+      "cache_read": 18423,
+      "calls": 15,
+      "searches": 0,
+      "api_usd": 0.3432,
+      "steps": {
+        "research": {
+          "in": 32772,
+          "out": 11861,
+          "calls": 4
+        },
+        "topic-contest": {
+          "in": 8070,
+          "out": 1606,
+          "calls": 4
+        },
+        "factcheck": {
+          "in": 5785,
+          "out": 279,
+          "calls": 3
+        },
+        "models": {
+          "in": 20856,
+          "out": 770,
+          "calls": 4
+        }
+      }
+    }
   }
 ]
