@@ -176,7 +176,6 @@ def make_reel(demo: bool = False, tag: str = "local", region: dict | None = None
         start += d
     clips = [None] * len(script["scenes"]) if demo else find_clips(script["scenes"], durations)
     args = (script["scenes"], durations, clips, audio, words, script["title"], OUT)
-    from .config import CFG
     seed = sum(map(ord, script["title"])) % 997 + 1     # same script → same look; new script → new look
 
     # 1) picture track: every scene its own animated 3D world, joined with varied transitions
