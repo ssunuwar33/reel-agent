@@ -17,7 +17,7 @@ from .due import slot_key
 from .llm import AIError
 from .writer import SkipReel
 
-MAX_WAIT_MIN = 75  # if the reel is ready early, wait (up to this long) and post at the exact slot time
+MAX_WAIT_MIN = 260  # if the reel is ready early, wait (up to this long) and post at the exact slot time
 MAKE_MIN = 215            # about how long one reel takes to make (research → render → checks)
 LIMIT_WAIT_MAX_MIN = 100  # if the Claude plan's usage limit resets soon enough, wait for it instead of skipping
 
@@ -129,7 +129,7 @@ def run(slot_id: str, when: datetime, post: bool = True, demo: bool = False) -> 
 
     meta, tried, reasons = None, [], []
     attempt, waited = 0, False
-    while attempt < 3:  # if a topic is unsafe, weak or too hard to explain simply, try up to 2 others
+    while attempt < 4:  # if a topic is unsafe, weak, unshowable or too hard to explain simply, try up to 3 others
         attempt += 1
         try:
             meta = make_reel(demo=demo, tag=tag, region=region, strict=True, exclude=tried, remember=False)

@@ -220,6 +220,11 @@ RULES
 - KEEP THE ACTION IN FRAME: the tool doing the action (the spoon, the water from the tap, the rubber band)
   must be clearly visible: close_up([object, tool]) together, never so close that the object fills the whole
   screen. Things enter from the sides or from below, never down from the top (the title sits there).
+- THE THING BEING TALKED ABOUT FILLS THE SHOT: whenever the voice names a thing, that thing is the shot's
+  subject and is BIG: at least a third of the frame height (camera(subject=[thing]) or close_up(thing)).
+  Food and small objects are filmed close on their plate, hand or table, never as small specks in a wide
+  room; a wide shot is only for a moment of "where are we". A person is framed whole (head to feet) or on
+  purpose from the waist up, never cut by the frame edge at the head; their face and hands stay visible.
 - VARIETY: never two scenes in a row with the same set-up and angle; mix wide, close, top-down, front, cutaway.
 - READY MODELS beat shapes: whenever a scene shows a real object that has a ready model, use model(...)
   for it (at its real size, standing on the ground, front turned toward the camera; check rot in the
@@ -344,7 +349,8 @@ Here are the NEW test frames (start | middle | end) of the scenes it changed:
 {json.dumps(items, ensure_ascii=False)}
 
 For each scene, look at its new frames and answer: is the problem it named really gone, and does the frame now
-clearly show what the line says? Judge only what you can see.
+clearly show what the line says, with the named thing BIG (at least a third of the frame height, not specks)
+and every person whole (not cut off at the head)? Judge only what you can see.
 OUTPUT JSON ONLY: {{"scenes": [{{"scene": n, "fixed": true, "still_wrong": "short, empty if fixed"}}]}}"""
     set_step("director-verify")
     out = ask_json(VERIFY_SYSTEM, prompt, max_tokens=1500, images=[previews[i] for i in sorted(previews)])
@@ -389,7 +395,9 @@ def review(plan_: dict, scenes: list[dict], previews: dict[int, str], refs: list
 {focus_txt}
 Look at every test frame (small, low quality is expected) and the reference photos. For each scene decide:
 1. Does the frame clearly show what the line says (the action, not just an object)? Is the subject in frame,
-   big enough, lit, not cut off, not hidden behind something?
+   lit, not cut off, not hidden behind something? SIZE: is the thing the voice names at least a third of the
+   frame height in ALL three stills? Small specks or blobs = fix the camera (close_up / subject) at once.
+   Is any person cut off at the head or shown as a sliver at the edge? Frame them whole or waist-up.
 2. Do the key objects look like the real thing in the photos (silhouette, proportions, parts, colours)?
 2a. ACTING: for every verb in the line (leans, steers, falls, spins, opens, cancels…) is that object
    VISIBLY doing it across the strip (start | middle | end)? A still object with an arrow does not count:
