@@ -3329,5 +3329,100 @@
     "youtube_id": "iKJ7cQjq7RU",
     "facebook_id": "1751616633236550",
     "posted_utc": "2026-12-23T18:01Z"
+  },
+  {
+    "date": "2026-12-23",
+    "slot": "usa",
+    "slot_key": "usa@2026-12-24T00:00Z",
+    "release_tag": "20261224-0000-usa",
+    "topic": "Clear ice at home: the cooler trick",
+    "title": "Make Crystal-Clear Ice",
+    "format": "trick",
+    "status": "held_by_check",
+    "posted": {},
+    "quality_check": {
+      "verdict": "fail",
+      "score": 3,
+      "problems": [
+        "#1 (1.4s): The frame is almost black. It shows no ice, no glass and no cloudy cube dropping in.",
+        "#2 (4.3s): The frame is dark and blurry. It doesn't show a tray freezing from the outside in or any trapped air.",
+        "#6 (15.8s): The frame is nearly empty and dark. It doesn't show thick walls or cold being kept out.",
+        "#7 (18.7s): The frame is dark and murky, with a stray speck and a rug-like texture. It doesn't show that only the open top freezes.",
+        "#10 (27.3s): The frame is dark and blurry with a stray speck. It doesn't show a small cloudy part left at the bottom or the block being taken out.",
+        "#12 (33.1s): The frame is nearly empty and dark. No clear ice block is visible, so it doesn't match 'one clear block'.",
+        "#8 (21.6s) and #9 (24.4s): The wireframe and glass look is confusing. The bubbles aren't clearly pushed ahead of a freezing front, and the 'crowd' metaphor isn't shown.",
+        "#3 (7.2s): The tray looks like an abstract checkerboard grid, not a real ice tray."
+      ]
+    },
+    "ai_tokens": {
+      "in": 284127,
+      "out": 92575,
+      "cache_read": 97025,
+      "calls": 20,
+      "searches": 0,
+      "api_usd": 2.1494,
+      "steps": {
+        "research": {
+          "in": 8052,
+          "out": 3302,
+          "calls": 1
+        },
+        "topic-contest": {
+          "in": 2023,
+          "out": 413,
+          "calls": 1
+        },
+        "factcheck": {
+          "in": 3703,
+          "out": 124,
+          "calls": 1
+        },
+        "models": {
+          "in": 35777,
+          "out": 3233,
+          "calls": 3
+        },
+        "writing": {
+          "in": 8850,
+          "out": 4360,
+          "calls": 1
+        },
+        "review": {
+          "in": 22213,
+          "out": 4852,
+          "calls": 3
+        },
+        "rewrite": {
+          "in": 27553,
+          "out": 10143,
+          "calls": 2
+        },
+        "references": {
+          "in": 2303,
+          "out": 1340,
+          "calls": 1
+        },
+        "director": {
+          "in": 39876,
+          "out": 36824,
+          "calls": 1
+        },
+        "director-review": {
+          "in": 113960,
+          "out": 26214,
+          "calls": 3
+        },
+        "director-verify": {
+          "in": 12935,
+          "out": 1161,
+          "calls": 2
+        },
+        "qa": {
+          "in": 6882,
+          "out": 609,
+          "calls": 1
+        }
+      }
+    }
   }
 ]
