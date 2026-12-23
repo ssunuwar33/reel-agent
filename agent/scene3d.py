@@ -493,6 +493,100 @@ def _verify_art_fixes(plan, scenes, new_previews, notes, refs, ref_images, previ
         return plan
 
 
+SCENE_CHECK_SYSTEM = """You check the rendered scenes of a short explainer reel before they are joined. You are strict
+and judge like a normal viewer on a phone."""
+
+
+def _scene_sheet(files, lengths, idx, dest) -> dict[int, str]:
+    """3 frames of each rendered scene on one sheet (scene number on each block); → {scene: middle frame png}."""
+    import subprocess
+    from PIL import Image, ImageDraw, ImageFont
+    blocks, mids = [], {}
+    for i in idx:
+        tiles = []
+        for k, f in enumerate((0.15, 0.5, 0.9)):
+            png = Path(dest).parent / f"chk_{i}_{k}.png"
+            subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{lengths[i] * f:.2f}", "-i", str(files[i]),
+                            "-frames:v", "1", "-vf", "scale=180:320", str(png)], check=True)
+            tiles.append(Image.open(png).convert("RGB"))
+            if k == 1:
+                mids[i] = str(png)
+            else:
+                png.unlink(missing_ok=True)
+        blocks.append((i, tiles))
+    per_row = 2
+    rows = (len(blocks) + per_row - 1) // per_row
+    sheet = Image.new("RGB", (per_row * 3 * 182 + 10, rows * 350), (255, 255, 255))
+    d = ImageDraw.Draw(sheet)
+    try:
+        font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 20)
+    except OSError:
+        font = ImageFont.load_default()
+    for b, (i, tiles) in enumerate(blocks):
+        x0, y0 = (b % per_row) * (3 * 182 + 10), (b // per_row) * 350
+        for k, im in enumerate(tiles):
+            sheet.paste(im, (x0 + k * 182, y0 + 26))
+        d.text((x0 + 4, y0 + 2), f"SCENE {i + 1}", font=font, fill=(200, 0, 0))
+    sheet.save(dest, "JPEG", quality=85)
+    return mids
+
+
+def _recheck_scenes(plan, scenes, files, lengths, done, workdir, refs, ref_images, A, sid, time_left) -> None:
+    """Claude looks at 3 frames of every rendered scene next to its narration. Scenes that look wrong (don't show
+    what's said, near-empty or black, the named thing tiny, a person cut off, a fake-looking real thing) are
+    fixed by the director and rendered again ONCE in the time kept back for this; a failed redo keeps the old clip."""
+    from . import blender_scene as bs, director
+    from .llm import ask_json
+    try:
+        from .llm import set_step
+        set_step("director-verify")
+    except ImportError:
+        pass
+    idx = [i for i, ok in enumerate(done) if ok]
+    sheet = Path(workdir) / "scene_check.jpg"
+    mids = _scene_sheet(files, lengths, idx, sheet)
+    lines = "\n".join(f"SCENE {i + 1}: voice says \"{scenes[i].get('text', '')}\" — planned shot: "
+                      f"{str((plan.get('scenes') or [{}] * (i + 1))[i].get('shot', ''))[:200]}" for i in idx)
+    out = ask_json(SCENE_CHECK_SYSTEM, f"""{lines}
+
+scene_check.jpg shows 3 frames (start, middle, end) of each scene, labelled SCENE n.
+A scene is BAD if: it doesn't clearly show what the voice says; a frame is black, empty or nearly empty; the thing
+the voice names is tiny (well under a third of the frame height) or missing; a person is cut off at the head or is a
+sliver at the edge; a real thing looks fake (boxes, plain shapes, a flat coloured panel pretending to be ice/film/
+water); it's a different world from the story. Minor style issues are NOT bad.
+OUTPUT JSON ONLY: {{"bad": [{{"scene": 3, "problem": "what is wrong, and what the frame should show instead"}}]}}""",
+                   max_tokens=2000, images=[str(sheet)])
+    bad = {int(b["scene"]) - 1: str(b.get("problem", ""))[:400] for b in (out.get("bad") or [])
+           if isinstance(b, dict) and str(b.get("scene", "")).isdigit() and int(b["scene"]) - 1 in idx}
+    if not bad:
+        log(f"Scene check: all {len(idx)} rendered scene(s) look right")
+        return
+    log("Scene check: re-making " + "; ".join(f"scene {i + 1}: {p[:120]}" for i, p in bad.items()))
+    again = director.review(plan, scenes, {i: mids[i] for i in bad}, refs, ref_images, {}, focus=bad)
+    changed = [i for i in again.pop("_changed", []) if i in bad]
+    again.pop("_notes", None)
+    for i in sorted(changed, key=lambda i: -len(bad[i])):
+        left = time_left()
+        if left < 150:
+            log(f"Scene check: no time left to re-make scene {i + 1} (kept the first version)")
+            continue
+        trial = dict(plan)
+        trial["scenes"] = [dict(s) for s in plan["scenes"]]
+        trial["scenes"][i] = again["scenes"][i]
+        code = director.full_code(trial, i)
+        if bs.check(code, lengths[i], workdir, A(i), sid(i)):
+            log(f"Scene {i + 1}: the re-made version didn't build (kept the first version)")
+            continue
+        tmp = Path(files[i]).with_name(f"redo_{Path(files[i]).name}")
+        if bs.render_scene(code, lengths[i], tmp, workdir, A(i), sid(i), int(max(150, left - 30)), "fast"):
+            tmp.replace(files[i])
+            plan["scenes"][i] = trial["scenes"][i]
+            log(f"Scene {i + 1}: re-made")
+        else:
+            tmp.unlink(missing_ok=True)
+            log(f"Scene {i + 1}: re-make didn't finish in time (kept the first version)")
+
+
 def _check_showable(refs: list[dict], ready: dict, script: dict) -> None:
     """Only make topics the system can show: every MAIN thing needs a real model or is a pure effect. People and
     hands are the exception (the camera can be their eyes, or they stay just off-frame)."""
@@ -565,7 +659,8 @@ def _blender_pass(script, scenes, lengths, files, workdir, seed, cuts=None) -> l
     assets.setdefault("models", {}).update({k: m["path"] for k, m in ready.items()})
     assets["model_faces"] = int(CFG.get("models3d", {}).get("model_faces", 150000))
     cuts = cuts or [[] for _ in range(n)]
-    A = lambda i: {**assets, "cuts": cuts[i]}   # noqa: E731  (each scene gets its own camera cut times)
+    lite = {}                                   # scene → 1/2: same scene with lighter render settings (too slow)
+    A = lambda i: {**assets, "cuts": cuts[i], "lite": lite.get(i, 0)}   # noqa: E731  (own cut times + weight)
 
     # 3) build check + one fix round
     def check_all(idx):
@@ -594,7 +689,23 @@ def _blender_pass(script, scenes, lengths, files, workdir, seed, cuts=None) -> l
                 errors[i] = err
         return pv, est
     previews, est = previews_for(range(n))
-    share = budget / max(1, n)
+    # 4b) scene weight limit: a scene that would take longer than ~scene_max_min gets lighter settings
+    #     (fewer lamps, thinner mist, simpler models and light paths) and is measured again, BEFORE rendering
+    cap = float(B.get("scene_max_min", 22)) * 60
+    for level in (1, 2):
+        heavy = [i for i, t in est.items() if t > cap and lite.get(i, 0) < level]
+        if not heavy:
+            break
+        for i in heavy:
+            lite[i] = level
+        p_, e_ = previews_for(heavy)
+        previews.update(p_)
+        est.update(e_)
+    if lite:
+        log("Lighter settings for slow scene(s): " + ", ".join(f"{i + 1} (level {lv}, now {est.get(i, 0) / 60:.0f} min)"
+                                                                for i, lv in sorted(lite.items())))
+    reserve = float(B.get("redo_reserve_min", 30)) * 60 if B.get("scene_check", True) else 0.0
+    share = (budget - reserve) / max(1, n)
     slow = {i: t for i, t in est.items() if t > share * 1.2}
     log("Estimated render: " + ", ".join(f"{i + 1}:{t / 60:.1f}m" for i, t in sorted(est.items())))
 
@@ -628,8 +739,9 @@ def _blender_pass(script, scenes, lengths, files, workdir, seed, cuts=None) -> l
 
     # 6) render, sharing the remaining time fairly; too slow → fast mode, never give up on the story
     todo = [i for i in range(n) if i not in errors]
+    main_budget = budget - reserve               # time kept back to re-make scenes that look wrong
     for k, i in enumerate(todo):
-        left = budget - (time.time() - t_start)
+        left = main_budget - (time.time() - t_start)
         fair = left / max(1, len(todo) - k)
         full_t = est.get(i, lengths[i] * B.get("fps", 15) * float(B.get("est_sec_per_frame", 3.0)))
         fast_t = full_t * bs.cost_factor("fast") / bs.cost_factor("full")
@@ -640,14 +752,22 @@ def _blender_pass(script, scenes, lengths, files, workdir, seed, cuts=None) -> l
         timeout = int(max(180, min(left, t_mode * 2.5 + 60)))
         ok = bs.render_scene(director.full_code(plan, i), lengths[i], files[i], workdir, A(i), sid(i), timeout, mode)
         if not ok and mode == "full":
-            left = budget - (time.time() - t_start)
+            left = main_budget - (time.time() - t_start)
             log(f"Scene {i + 1}: retrying in fast mode")
             ok = bs.render_scene(director.full_code(plan, i), lengths[i], files[i], workdir, A(i), sid(i),
                                  int(max(180, min(left + 300, fast_t * 3 + 60))), "fast")
-        if not ok and budget - (time.time() - t_start) > 240:
-            ok = _simpler_same_scene(plan, i, lengths, files, workdir, A, sid, budget - (time.time() - t_start))
+        if not ok and main_budget - (time.time() - t_start) > 240:
+            ok = _simpler_same_scene(plan, i, lengths, files, workdir, A, sid, main_budget - (time.time() - t_start))
         done[i] = ok
     log(f"Blender rendered {sum(done)}/{n} scenes in {(time.time() - t_start) / 60:.1f} min")
+
+    # 7) look at what was really rendered; re-make the scenes that look wrong, once
+    if B.get("scene_check", True) and any(done):
+        try:
+            _recheck_scenes(plan, scenes, files, lengths, done, workdir, refs, ref_images, A, sid,
+                            lambda: budget - (time.time() - t_start))
+        except Exception as e:
+            log(f"Scene check skipped ({str(e)[:200]})")
     return done
 
 

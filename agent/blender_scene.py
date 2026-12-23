@@ -82,7 +82,9 @@ def _assets(kind: str) -> dict:
     return _index[kind]
 
 
-def _best(kind: str, query: str) -> str | None:
+def _best(kind: str, query: str, must: list[str] | None = None) -> str | None:
+    """Best Poly Haven asset for the words. must = at least one of these words has to be in its id/name
+    (so a "snow" surface can't come back as sand and rocks)."""
     words = [w for w in re.findall(r"[a-z0-9]+", query.lower()) if len(w) > 2]
     if not words:
         return None
@@ -90,6 +92,9 @@ def _best(kind: str, query: str) -> str | None:
     for aid, a in _assets(kind).items():
         hay = " ".join([aid.replace("_", " "), a.get("name", ""), " ".join(a.get("tags", [])),
                         " ".join(a.get("categories", []))]).lower()
+        if must and not any(re.search(rf"\b{re.escape(m)}", f"{aid.replace('_', ' ')} {a.get('name', '')}".lower())
+                            for m in must):
+            continue
         s = sum(2 if re.search(rf"\b{re.escape(w)}\b", hay) else (1 if w in hay else 0) for w in words)
         s += a.get("download_count", 0) / 1e7      # prefer popular ones on ties
         if s > score:
@@ -114,6 +119,15 @@ SURFACE_QUERY = {"wood": "wood planks", "concrete": "concrete floor", "asphalt":
                  "granite": "granite", "dirt": "dirt ground", "mud": "mud ground", "gravel": "gravel",
                  "bark": "tree bark", "cardboard": "cardboard", "rust": "rusty metal", "aluminium": "brushed metal",
                  "painted_metal": "painted metal"}
+# the word(s) a real surface's own name must contain (snow must be snow, not "coast sand rocks")
+SURFACE_MUST = {"wood": ["wood", "plank", "oak", "pine"], "concrete": ["concrete"], "asphalt": ["asphalt", "road"],
+                "brick": ["brick"], "rock": ["rock", "stone"], "sand": ["sand"], "grass": ["grass"],
+                "snow": ["snow"], "fabric": ["fabric", "cloth", "denim", "linen", "cotton"],
+                "iron": ["metal", "iron", "steel"], "steel": ["metal", "steel"], "marble": ["marble"],
+                "tiles": ["tile"], "plaster": ["plaster", "stucco"], "leather": ["leather"], "carpet": ["carpet", "rug"],
+                "granite": ["granite"], "dirt": ["dirt", "soil", "ground"], "mud": ["mud"], "gravel": ["gravel"],
+                "bark": ["bark"], "cardboard": ["cardboard"], "rust": ["rust"], "aluminium": ["metal", "aluminium"],
+                "painted_metal": ["painted", "metal"]}
 SKY_HDRI = {"day": "sunny meadow clear", "sunset": "sunset field", "sunrise": "sunrise field",
             "overcast": "overcast field", "indoor": "interior living room"}
 
@@ -166,7 +180,8 @@ def fetch_assets(wanted: dict) -> dict:
         asked = [(k, q) for k, q in (wanted.get("textures") or {}).items() if not str(k).startswith("_auto_")][:4]
         auto = [(k, q) for k, q in (wanted.get("textures") or {}).items() if str(k).startswith("_auto_")]
         for key, q in asked + auto:
-            aid = _best("textures", str(q))
+            kind_ = str(key)[6:] if str(key).startswith("_auto_") else None
+            aid = _best("textures", str(q), must=SURFACE_MUST.get(kind_) if kind_ else None)
             if not aid:
                 continue
             files = requests.get(f"{API}/files/{aid}", timeout=30).json()

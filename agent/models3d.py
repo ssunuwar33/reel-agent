@@ -933,7 +933,8 @@ def for_director(ready: dict, refs: list[dict] | None = None) -> str:
                         + (f'; real look: {it["looks_like"]}' if it.get("looks_like") else ""))
         elif it.get("use") in ("reference", "texture"):
             rows.append(f'- {it["key"]}: NO REAL MODEL FOUND → keep it off-frame or show only its effect'
-                        + (f" ({fx})" if fx else "") + ", never build it from shapes")
+                        + (f" ({fx})" if fx else "") + ", never build it from shapes. The line that names it is "
+                        "shown with the READY things instead (what it does to them), never an empty frame")
     return "\n".join(rows)
 
 
