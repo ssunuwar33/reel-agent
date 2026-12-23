@@ -3125,5 +3125,102 @@
         }
       }
     }
+  },
+  {
+    "date": "2026-12-23",
+    "slot": "usa",
+    "slot_key": "usa@2026-12-23T09:26Z",
+    "release_tag": "20261223-0926-usa",
+    "topic": "How black ice forms",
+    "title": "Why Black Ice Is Invisible",
+    "format": "what_if",
+    "status": "posted",
+    "posted": {
+      "youtube": "https://youtube.com/shorts/3hEoE7N_w6c",
+      "facebook": "https://www.facebook.com/reel/2982204018825589",
+      "instagram": "https://www.instagram.com/reel/DhSoz33h-hl/"
+    },
+    "quality_check": {
+      "verdict": "fail",
+      "score": 4,
+      "problems": [
+        "2 scene(s) couldn't be rendered in 3D and fell back to a still or backup",
+        "every scene was rendered in fast mode (lower resolution, softer picture)",
+        "#5 (14.3s): Plastic wrap is narrated, but the frame is an almost empty flat blue-gray screen. It shows no wrap and no pavement.",
+        "#6 (17.5s): The narration says you see the dark road through the clear ice. The frame shows a cropped woman in jeans in front of warm lights. The ice and road aren't shown, and the scene doesn't fit.",
+        "#7 (20.7s): The narration says your eyes see a wet road. The frame shows a bright, warm-lit car from behind. It looks like a different scene and doesn't show the idea.",
+        "#10 (30.2s): Wet pavement versus slick ice is narrated, but the frame is almost entirely black. It shows no tire, no road and no ice.",
+        "#8 (23.9s): Rain or melted snow freezing into a sheet is narrated. The frame shows only sparse specks on a dark road, so the freezing isn't clear.",
+        "#11 (33.4s): The ice sheet is faint and the car is dark and small. The 'dark shine can be ice' idea is barely visible, and a tire sliding is never shown."
+      ]
+    },
+    "ai_tokens": {
+      "in": 251438,
+      "out": 57174,
+      "cache_read": 88713,
+      "calls": 27,
+      "searches": 0,
+      "api_usd": 1.5072,
+      "steps": {
+        "research": {
+          "in": 16785,
+          "out": 6484,
+          "calls": 2
+        },
+        "topic-contest": {
+          "in": 4044,
+          "out": 843,
+          "calls": 2
+        },
+        "factcheck": {
+          "in": 11688,
+          "out": 503,
+          "calls": 4
+        },
+        "models": {
+          "in": 67516,
+          "out": 3983,
+          "calls": 8
+        },
+        "writing": {
+          "in": 17055,
+          "out": 8257,
+          "calls": 2
+        },
+        "review": {
+          "in": 14481,
+          "out": 3071,
+          "calls": 2
+        },
+        "references": {
+          "in": 4648,
+          "out": 2725,
+          "calls": 2
+        },
+        "director": {
+          "in": 34924,
+          "out": 19595,
+          "calls": 1
+        },
+        "director-review": {
+          "in": 64839,
+          "out": 10246,
+          "calls": 2
+        },
+        "director-verify": {
+          "in": 8551,
+          "out": 927,
+          "calls": 1
+        },
+        "qa": {
+          "in": 6907,
+          "out": 540,
+          "calls": 1
+        }
+      }
+    },
+    "youtube_id": "3hEoE7N_w6c",
+    "facebook_id": "2982204018825589",
+    "posted_utc": "2026-12-23T12:34Z"
   }
 ]
