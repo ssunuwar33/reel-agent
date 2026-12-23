@@ -60,6 +60,10 @@ YOUR JOB:
 2. Come up with EXACTLY 5 candidate topics in the formats above (mix at least 3 different formats).
    For each give a clear title idea that says what the viewer gets ("Put salt on ice and watch this"),
    its main real object, and 2-3 key facts with a source URL each.
+   "model_search" is what a 3D artist would buy in a model shop: the plain WHOLE object, 1-2 words. States and
+   effects (frost, slush, cracks, steam, tangles, fire) are added later in Blender, so leave them out:
+   a frosted windshield → ["car", "sedan"]; soda turning to slush → ["soda bottle", "soda can"]; tangled
+   Christmas lights → ["string lights", "fairy lights"]; ice cracking in a drink → ["ice cube", "glass of ice"].
 3. Pick your favourite as "topic" below, but the 5 candidates are judged again by a separate scorer.
 {('0. THE OWNER CHOSE THE TOPIC FOR THIS RUN: "' + hint + '". Make that the winner (find its best angle and '
    'verify its facts); skip steps 1-4.' + chr(10)) if hint else ''}4. Pick the single best one. It must NOT repeat or closely resemble these past topics:
@@ -83,7 +87,9 @@ Return JSON with exactly these keys:
   "key_facts": [{{"fact": "...", "source": "https://..."}}],
   "candidates": [{{"topic": "...", "angle": "one simple idea + everyday comparison", "format": "trick | doing_it_wrong |
                   what_if | everyday_mystery | how_its_made | how_it_works", "title_idea": "...",
-                  "main_object": "the one real thing the video must show", "why_stop": "why a scroller stops",
+                  "main_object": "the one real thing the video must show (a short description)",
+                  "model_search": ["the WHOLE base object as a 3D-model search word, 1-2 words", "1-2 alternatives"],
+                  "why_stop": "why a scroller stops",
                   "key_facts": [{{"fact": "...", "source": "https://..."}}]}}]
 }}"""
     from .trends import gather
@@ -155,11 +161,17 @@ OUTPUT JSON ONLY: {{"scores": [{{"n": 1, "stop": 0, "everyday": 0, "surprise": 0
     totals = {int(s.get("n", 0)): s.get("total") for s in out.get("scores") or [] if isinstance(s, dict)}
     log("Topic contest: " + "; ".join(f'{c["topic"][:40]} {totals.get(i + 1, "?")}' for i, c in enumerate(cands))
         + f' → winner: {cands[w]["topic"][:60]} ({str(out.get("why", ""))[:150]})')
-    c = cands[w]
-    win = dict(result)
-    win.update({"topic": c["topic"], "angle": c.get("angle") or result.get("angle", ""),
-                "format": c.get("format") or result.get("format", ""), "title_idea": c.get("title_idea", ""),
-                "main_object": c.get("main_object", ""),
-                "key_facts": c.get("key_facts") or (result.get("key_facts") if c["topic"] == result.get("topic") else []),
-                "contest": {"scores": out.get("scores"), "why": out.get("why")}})
+    def as_topic(c):
+        t = dict(result)
+        t.update({"topic": c["topic"], "angle": c.get("angle") or result.get("angle", ""),
+                  "format": c.get("format") or result.get("format", ""), "title_idea": c.get("title_idea", ""),
+                  "main_object": c.get("main_object", ""), "model_search": c.get("model_search") or [],
+                  "key_facts": c.get("key_facts") or (result.get("key_facts") if c["topic"] == result.get("topic")
+                                                      else []),
+                  "contest": {"scores": out.get("scores"), "why": out.get("why")}})
+        t.pop("alternatives", None)
+        return t
+    win = as_topic(cands[w])
+    order = sorted((i for i in range(len(cands)) if i != w), key=lambda i: -float(totals.get(i + 1) or 0))
+    win["alternatives"] = [as_topic(cands[i]) for i in order[:2]]   # runners-up, if the winner can't be shown
     return win
