@@ -143,10 +143,21 @@ def make_reel(demo: bool = False, tag: str = "local", region: dict | None = None
         set_region(region)
         topic = find_topic(region, exclude=exclude)
         from .factcheck import verify
-        topic = verify(topic)                       # each key fact checked against its own source page
-        if CFG.get("video", {}).get("engine", "blender") == "blender":
-            from .models3d import check_main
-            check_main(topic, OUT / "main_check")    # a real model of the main thing, or try another topic
+        from .writer import SkipReel
+        options = [topic] + list(topic.pop("alternatives", None) or [])
+        for n, option in enumerate(options):        # the contest winner, then its runners-up (no new research)
+            try:
+                option = verify(option)             # each key fact checked against its own source page
+                if CFG.get("video", {}).get("engine", "blender") == "blender":
+                    from .models3d import check_main
+                    check_main(option, OUT / "main_check")   # a real model of the main thing
+                topic = option
+                break
+            except SkipReel as e:
+                if n + 1 >= len(options):
+                    raise SkipReel(str(e), "; ".join(o.get("topic", "") for o in options)) from e
+                log(f"'{option.get('topic', '')}' can't be made ({str(e)[:140]}) → runner-up "
+                    f"'{options[n + 1].get('topic', '')}'")
         script, reviews = write_and_review(topic, strict=strict)
 
     text = narration(script)

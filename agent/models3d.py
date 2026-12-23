@@ -889,9 +889,13 @@ def check_main(topic: dict, workdir: Path) -> dict | None:
     main = str(topic.get("main_object") or "").strip()
     if not main or not M.get("enabled", True) or not M.get("check_main_early", True):
         return None
-    item = {"key": re.sub(r"[^a-z0-9]+", "_", main.lower()).strip("_")[:40] or "main", "use": "reference",
-            "model_search": main, "looks_like": main, "main": True, "search": main}
-    if is_person(item) or (EFFECT_WORDS.search(main) and len(main.split()) <= 3):
+    qs = [str(q).strip() for q in (topic.get("model_search") or []) if str(q).strip()][:3]
+    if not qs:            # no base-object words from research: leave it to the casting step (its 3D-artist recipe)
+        return None
+    item = {"key": re.sub(r"[^a-z0-9]+", "_", qs[0].lower()).strip("_")[:40] or "main", "use": "reference",
+            "model_search": qs[0], "model_alts": qs[1:], "looks_like": main, "main": True, "search": main,
+            "effects": ["the state described (added later in Blender)"], "look_for": f"a realistic {qs[0]}"}
+    if is_person(item) or is_person({"key": main}) or (EFFECT_WORDS.search(qs[0]) and len(qs[0].split()) <= 2):
         return None                                   # people are made in Blender; effects are drawn
     workdir.mkdir(parents=True, exist_ok=True)
     ready = find([item], workdir)
