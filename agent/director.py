@@ -202,7 +202,9 @@ RULES
 - RECIPES: every item under READY MODELS comes with its recipe (real look, base model, effects). Build it the way
   the recipe says: the comet is its rock model + tail(...); a shooting star is its small-rock model moving fast
   + trail(rock, "fire"); a kettle + steam(...). "EFFECT ONLY" items are made from effects alone. Items with
-  "NO REAL MODEL FOUND" are kept off-frame (or only their effect shows), never built from shapes.
+  "NO REAL MODEL FOUND" are kept off-frame (or only their effect shows), never built from shapes — and the
+  line that names one is RE-STAGED with the ready things (show what it does to them: the car sliding on the
+  shiny road, not an empty grey "film"). Never an empty, near-empty or plain-panel frame.
 - SHOW SITUATIONS, NOT WORDS: ask "what would this look like in real life?" before choosing what to show.
   "Your eyes see blue" = a person looking up at the sky, or the view FROM their eyes (camera on the ground
   looking up into a real sky) — never a giant eyeball. "Your hand feels the heat" = a hand near the back of

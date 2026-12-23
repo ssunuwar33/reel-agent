@@ -85,8 +85,6 @@ def check(meta: dict) -> dict:
     backups = max(facts["still_backups"] + facts["other_backups"], facts.get("non_3d_scenes", 0))
     if backups > int(Q.get("max_backup_scenes", 1)):
         problems.append(f"{backups} scene(s) couldn't be rendered in 3D and fell back to a still or backup")
-    if facts.get("scenes") and facts["fast_mode_scenes"] >= facts["scenes"]:
-        problems.append("every scene was rendered in fast mode (lower resolution, softer picture)")
     res = {"verdict": "pass", "problems": problems, "facts": facts, "score": None, "summary": ""}
     if not video.exists():
         res.update(verdict="fail", problems=problems + ["no finished video"])

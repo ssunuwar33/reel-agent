@@ -122,6 +122,9 @@ blender:                           # realistic 3D scenes (headless Blender / Cyc
   fps: 12                          # rendered frames per second, motion-smoothed to 30
   samples: 10                      # Cycles samples (denoised); higher = cleaner but slower
   smooth: true                     # motion-interpolate 15 → 30 fps
+  scene_max_min: 22                # a scene estimated slower than this gets lighter render settings first
+  scene_check: true                # after rendering: Claude looks at every scene; wrong ones are re-made once
+  redo_reserve_min: 30             # minutes of the budget kept back for those re-makes
   time_budget_min: 170             # Blender time per reel, shared fairly between scenes (slow ones use fast mode;
                                    # GitHub time is free for this public repo, so we spend it on sharp pictures)
   auto_surfaces: 6                 # real photo-scanned surfaces fetched for the material presets scenes use
@@ -156,8 +159,8 @@ references:                        # real photos so Claude models objects that l
 
 quality_check:                     # Claude watches the finished reel before it's posted
   enabled: true
-  block: false                     # false = watch-only: the verdict goes in the run report, nothing is held back.
-                                   # Switch to true once most reels pass: then a failing reel isn't posted.
+  block: true                      # a reel that still fails (after bad scenes were re-made once) isn't posted;
+                                   # false = watch-only (the verdict only goes in the run report)
   frames: 12                       # stills it looks at (spread over the whole reel)
   max_backup_scenes: 1             # more scenes than this that fell back to a still/backup → fail
 

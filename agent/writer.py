@@ -113,7 +113,10 @@ def _rules() -> str:
     detour, unless that experiment IS the topic. Explain the thing itself, not who discovered it.
   * EVERYDAY COMPARISON: explain the mechanism with something everyone has done or seen ("it's like
     balancing a broom on your hand: when it tips, you move your hand under it"). Say it right after
-    the turn, then show how the real thing does the same.
+    the turn, then show how the real thing does the same. The comparison must be EASY TO SHOW with real
+    everyday objects (a pan, a door, a balloon, a crowd, a ball) — never an abstract prop or a thin
+    see-through material that can't be seen on screen (plastic wrap, a "film", a "layer", a "force field").
+    Best: show the comparison with the SAME real objects the video is about.
   * NO UNEXPLAINED WORDS: no jargon (gyroscope, centre of mass, torque, friction coefficient…) unless
     you explain it in plain words in the same sentence. Never "that effect" / "this force" without
     saying what it is. Every "it" must be obvious.

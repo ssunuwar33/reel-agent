@@ -68,6 +68,36 @@ def init(duration=4.0, fps=15, res=(540, 960), samples=6, seed=1, assets=None, b
     sc.render.film_transparent = False
     sc.world = bpy.data.worlds.new("World")
     random.seed(seed)
+    lite = int(ASSETS.get("lite", 0) or 0)
+    if lite:                                         # a scene too slow to render: same scene, lighter settings
+        ASSETS["model_faces"] = int(int(ASSETS.get("model_faces", 150000)) / (2 if lite == 1 else 4))
+        sc.cycles.max_bounces, sc.cycles.diffuse_bounces, sc.cycles.glossy_bounces = 3, 1, 1
+        sc.cycles.transmission_bounces = 2 if lite == 1 else 1
+        sc.cycles.transparent_max_bounces = 4 if lite == 1 else 3
+        sc.cycles.caustics_reflective = sc.cycles.caustics_refractive = False
+        sc.cycles.blur_glossy = 1.0
+        sc.render.use_simplify = True
+        sc.render.simplify_subdivision_render = 1 if lite == 1 else 0
+        try:
+            sc.cycles.texture_limit_render = "1024" if lite == 1 else "512"
+        except TypeError:
+            pass
+
+
+def _lighten(sc):
+    """Heavy scene (ASSETS["lite"]): keep the sun and the strongest few lamps, so night streets with many
+    lamps render in time. The look stays the same; only lights that barely add anything go."""
+    lite = int(ASSETS.get("lite", 0) or 0)
+    if not lite:
+        return
+    lamps = [o for o in sc.objects if o.type == "LIGHT" and o.data.type != "SUN"]
+    keep = 4 if lite == 1 else 2
+    for o in sorted(lamps, key=lambda o: -float(getattr(o.data, "energy", 0)))[keep:]:
+        bpy.data.objects.remove(o, do_unlink=True)
+    for o in sc.objects:
+        for m in getattr(o, "modifiers", []):
+            if m.type == "SUBSURF":
+                m.render_levels = min(m.render_levels, 1 if lite == 1 else 0)
 
 
 def _bloom(sc, strength=0.45):
@@ -1080,6 +1110,8 @@ def fog(height=1.2, size=60.0, density=0.5, color="#dfe7ef", layers=6):
     """Cheap fog/mist hugging the ground (stacked soft transparent sheets). Real Blender volumes are far too
     slow to render here, so always use this instead."""
     out = []
+    if ASSETS.get("lite"):                       # heavy scene: 2 sheets of mist instead of many
+        density, layers = density * 0.7, 2
     for i in range(max(2, min(int(layers), 10))):
         z = height * (i + 0.5) / layers
         o = plane((size, size), loc=(0, 0, z), m=mat(color, rough=1.0, alpha=max(0.02, density / layers * 1.4)))
@@ -1273,7 +1305,9 @@ def _fade_mat(color, emit=0.0, rough=0.9):
 
 
 def _budget_take(n):
-    n = max(1, min(int(n), MAX_PARTICLES - _budget["particles"]))
+    lite = int(ASSETS.get("lite", 0) or 0)
+    cap = MAX_PARTICLES if not lite else int(MAX_PARTICLES * (0.45 if lite == 1 else 0.25))
+    n = max(1, min(int(n * (1.0 if not lite else 0.5)), cap - _budget["particles"]))
     _budget["particles"] += n
     return n
 
@@ -2013,6 +2047,7 @@ def _face_cameras(o):
 # ── finish & render (called by the runner) ───────────────────────────────────
 def finish():
     sc = bpy.context.scene
+    _lighten(sc)
     if _cam is None:
         camera()
     sc.camera = _cam
