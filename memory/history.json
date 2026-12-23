@@ -3222,5 +3222,112 @@
     "youtube_id": "3hEoE7N_w6c",
     "facebook_id": "2982204018825589",
     "posted_utc": "2026-12-23T12:34Z"
+  },
+  {
+    "date": "2026-12-23",
+    "slot": "europe",
+    "slot_key": "europe@2026-12-23T18:00Z",
+    "release_tag": "20261223-1800-europe",
+    "topic": "Why chocolate melts in your mouth but not in your hand",
+    "title": "Why Chocolate Melts In Your Mouth",
+    "format": "everyday_mystery",
+    "status": "posted",
+    "posted": {
+      "youtube": "https://youtube.com/shorts/iKJ7cQjq7RU",
+      "facebook": "https://www.facebook.com/reel/1751616633236550",
+      "instagram": "https://www.instagram.com/reel/DhTOOcShF1c/"
+    },
+    "quality_check": {
+      "verdict": "fail",
+      "score": 3,
+      "problems": [
+        "#1 (1.5s): The voice says to hold chocolate in your hand, but the woman holds a plate with a chocolate square on it. The chocolate isn't in her hand and nothing looks sticky.",
+        "#2 (4.4s): The \"sticky mess\" is a clean square on a plate, with a few small brown drops under it. It doesn't look like a mess.",
+        "#4 (10.3s): The voice talks about cocoa butter melting at 34–38 degrees. The picture shows only a plate of chocolate and a block of white butter, with sparkles and no clear link to temperature.",
+        "#6 (16.2s): The butter is a plain white block on a glowing orange disc. It isn't a clear \"butter on a warm plate\", and it isn't clear what is happening.",
+        "#7 (19.2s): It shows a flat cream-colored disc, which doesn't look like melting butter or anything recognizable.",
+        "#8-#9 (22.1s, 25.1s): The hand touching the chocolate in a few spots isn't shown. The woman stands with her hand open and a plate at the edge of the frame.",
+        "#10 (28.0s): A plate covers the woman's eyes, so it looks as if she is holding it to her face. It doesn't show chocolate in a mouth or warmth wrapping around it.",
+        "#11 (31.0s): The plate and chocolate sit over the woman's face again. It doesn't show warmth surrounding the whole piece."
+      ]
+    },
+    "ai_tokens": {
+      "in": 299311,
+      "out": 69800,
+      "cache_read": 75154,
+      "calls": 30,
+      "searches": 0,
+      "api_usd": 1.8996,
+      "steps": {
+        "research": {
+          "in": 19524,
+          "out": 6825,
+          "calls": 2
+        },
+        "topic-contest": {
+          "in": 4172,
+          "out": 838,
+          "calls": 2
+        },
+        "factcheck": {
+          "in": 10940,
+          "out": 423,
+          "calls": 3
+        },
+        "models": {
+          "in": 45982,
+          "out": 2710,
+          "calls": 5
+        },
+        "writing": {
+          "in": 17680,
+          "out": 8421,
+          "calls": 2
+        },
+        "review": {
+          "in": 36428,
+          "out": 5702,
+          "calls": 5
+        },
+        "rewrite": {
+          "in": 40145,
+          "out": 13391,
+          "calls": 3
+        },
+        "references": {
+          "in": 4604,
+          "out": 2326,
+          "calls": 2
+        },
+        "director": {
+          "in": 35430,
+          "out": 12747,
+          "calls": 1
+        },
+        "director-fix": {
+          "in": 8968,
+          "out": 5235,
+          "calls": 1
+        },
+        "director-review": {
+          "in": 59871,
+          "out": 9618,
+          "calls": 2
+        },
+        "director-verify": {
+          "in": 8662,
+          "out": 807,
+          "calls": 1
+        },
+        "qa": {
+          "in": 6905,
+          "out": 757,
+          "calls": 1
+        }
+      }
+    },
+    "youtube_id": "iKJ7cQjq7RU",
+    "facebook_id": "1751616633236550",
+    "posted_utc": "2026-12-23T18:01Z"
   }
 ]
