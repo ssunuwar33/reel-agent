@@ -84,10 +84,14 @@ ANIMATION (JavaScript; `tl` is the scene's GSAP timeline, `K` the kit; times in 
   CAMERA: K.zoom(t, k, cx, cy, dur)  K.pan(t0, t1, dx, dy)  K.parallax([["#s1_back", 0.3], ["#s1_front", 1.5]], t0, t1, dx)
         (a slow drift is already applied to every scene; zoom/pan/parallax add to it)
   3D SHAPES (lit, shaded, with contact shadows; pass parent: "#s1_obj" to put them in a group of yours):
-        K.box3d({id, parent, x, y, w, h, d, color, yaw, round, opacity, gloss})  x,y = centre of the BOTTOM on
-            screen; w wide, h tall, d deep; yaw = turn in degrees; round = rounded edges (8-30); opacity <1 for ice/glass
-        K.cyl3d({id, parent, x, y, r, h, color, open, inner})  cup, can, jar, glass, plate (short), bottle body
-        K.sphere3d({id, parent, cx, cy, r, color, floorY})  ball, fruit, bubble, planet, head
+        K.box3d({id, parent, x, y, w, h, d, material, color, yaw, round})  x,y = centre of the BOTTOM on
+            screen; w wide, h tall, d deep; yaw = turn in degrees; round = rounded edges (8-30)
+        K.cyl3d({id, parent, x, y, r, h, material, color, open, inner, fill})  cup, can, jar, glass, plate, bottle;
+            material "glass" is see-through, fill 0-1 shows a drink inside (inner = its colour)
+        K.sphere3d({id, parent, cx, cy, r, color, material, floorY})  ball, fruit, planet, head; material "bubble" for air
+        MATERIAL — ALWAYS SAY WHAT A THING IS MADE OF, so it looks like it: "ice" (clear ice: see-through, frosty
+        edges, cracks, tiny bubbles, cold shine), "ice_cloudy" (milky ice with a white core), "glass", "water",
+        "metal", "wood", "cardboard", "plastic", "rubber", "matte". Ice must never be a plain white/blue block.
         K.slab({id, parent, x, y, w, d, color})  a surface in perspective, front edge at y (counter, table, road)
         K.spinY(sel, t0, t1, deg)  turns a box3d in 3D;  K.contact(x, y, w)  a soft contact shadow
         Draw order = depth: back layer first, then the slab, then objects (back ones first), then effects.
@@ -160,6 +164,8 @@ DEFS = """<defs>
 <filter id="blur_bg"><feGaussianBlur stdDeviation="4"/></filter>
 <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="12" result="b"/>
   <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<filter id="frost" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.045 0.09"
+  numOctaves="3" seed="3"/><feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1.6 -0.55"/></filter>
 <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="7"/>
   <feColorMatrix type="saturate" values="0"/></filter>
 <linearGradient id="g_ice" x1="0" y1="0" x2="0.3" y2="1"><stop offset="0" stop-color="#f7fdff"/><stop offset="0.55"

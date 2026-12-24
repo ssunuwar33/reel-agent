@@ -276,17 +276,79 @@
   // contact shadow (ambient occlusion) under an object
   K.contact = (x, y, w, parent, k = 1) => el("ellipse", { cx: x, cy: y, rx: w * 0.62 * k, ry: w * 0.12 * k,
     fill: grad([[0, "#0f1820", 0.5], [1, "#0f1820", 0]], 0, 0, ["0.5", "0.5", "0.5"]) }, parent);
+  // ── materials: what a thing is made of decides how its faces are drawn ──
+  let rnd = 1;
+  const rand = () => { rnd = (rnd * 16807) % 2147483647; return (rnd - 1) / 2147483646; };
+  const MAT = {
+    ice: { color: "#cdeefc", face: 0.5, top: 0.72, edge: "#ffffff", edgeW: 9, frost: 0.45, cracks: 4, bubbles: 7,
+      streak: 0.55, caustic: "#9fdcff" },
+    ice_cloudy: { color: "#e6f4fa", face: 0.82, top: 0.9, edge: "#ffffff", edgeW: 8, frost: 0.55, cracks: 2, bubbles: 12,
+      core: 0.75, streak: 0.4, caustic: "#bfe6ff" },
+    glass: { color: "#e3f5fb", face: 0.16, top: 0.22, edge: "#ffffff", edgeW: 6, streak: 0.7, caustic: "#cfefff" },
+    water: { color: "#5aa9e6", face: 0.62, top: 0.75, edge: "#bfe6ff", edgeW: 5, streak: 0.45, ripples: 3 },
+    metal: { color: "#b9c4cc", face: 1, top: 1, bands: true, streak: 0.8 },
+    wood: { color: "#c98b55", face: 1, top: 1, grain: 9 },
+    cardboard: { color: "#c49a6c", face: 1, top: 1, flutes: true },
+    plastic: { face: 1, top: 1, streak: 0.45 },
+    rubber: { color: "#2f3338", face: 1, top: 1 },
+    matte: { face: 1, top: 1 },
+  };
+  let cid = 0;
+  const clipFor = (poly) => {
+    const id = `kc${cid++}`, cp = document.createElementNS(NS, "clipPath"); cp.id = id;
+    const p = document.createElementNS(NS, "polygon"); cp.appendChild(p); defs().appendChild(cp);
+    return { id, p };
+  };
+  // details drawn inside a face (clipped to it): frost, cracks, bubbles, grain, reflection bands
+  const faceDetails = (g, m, kind, box) => {
+    const clip = clipFor(); const grp = el("g", { "clip-path": `url(#${clip.id})` }, g);
+    const [bx, by, bw, bh] = box;
+    if (m.core) el("ellipse", { cx: bx + bw / 2, cy: by + bh / 2, rx: bw * 0.32, ry: bh * 0.3, fill: "#ffffff",
+      opacity: m.core, filter: "url(#soft)" }, grp);
+    if (m.frost) el("rect", { x: bx, y: by, width: bw, height: bh, filter: "url(#frost)", opacity: kind === "top" ? m.frost : m.frost * 0.55 }, grp);
+    if (m.bands) for (let i = 0; i < 4; i++) el("rect", { x: bx, y: by + bh * (0.12 + i * 0.22), width: bw, height: bh * (i % 2 ? 0.05 : 0.11),
+      fill: i % 2 ? "#5e6b75" : "#ffffff", opacity: i % 2 ? 0.35 : 0.65 }, grp);
+    if (m.grain && kind !== "top") for (let i = 0; i < m.grain; i++) { const yy = by + bh * (i + 0.5) / m.grain;
+      el("path", { d: `M${bx} ${yy} q ${bw * 0.25} ${bh * 0.04 * (rand() - 0.5) * 4} ${bw * 0.5} 0 t ${bw * 0.5} 0`, fill: "none",
+        stroke: "#7a4a26", "stroke-width": 3, opacity: 0.35 }, grp); }
+    if (m.grain && kind === "top") for (let i = 0; i < m.grain; i++) { const xx = bx + bw * (i + 0.5) / m.grain;
+      el("path", { d: `M${xx} ${by} q ${bw * 0.02} ${bh * 0.5} 0 ${bh}`, fill: "none", stroke: "#7a4a26", "stroke-width": 3, opacity: 0.3 }, grp); }
+    if (m.flutes && kind !== "top") el("rect", { x: bx, y: by + bh * 0.48, width: bw, height: 6, fill: "#8a6440", opacity: 0.5 }, grp);
+    if (m.cracks && kind !== "top") for (let i = 0; i < m.cracks; i++) { let px = bx + bw * (0.2 + rand() * 0.6), py = by + bh * (0.2 + rand() * 0.6);
+      let d = `M${px} ${py}`; for (let k = 0; k < 3; k++) { px += (rand() - 0.5) * bw * 0.22; py += (rand() - 0.3) * bh * 0.2; d += ` L${px} ${py}`; }
+      el("path", { d, fill: "none", stroke: "#ffffff", "stroke-width": 3, opacity: 0.7, "stroke-linecap": "round" }, grp); }
+    if (m.bubbles && kind !== "top") for (let i = 0; i < m.bubbles; i++) { const r = 2.5 + rand() * 5;
+      el("circle", { cx: bx + bw * (0.15 + rand() * 0.7), cy: by + bh * (0.2 + rand() * 0.65), r, fill: "#ffffff", opacity: 0.85 }, grp); }
+    if (m.ripples && kind === "top") for (let i = 0; i < m.ripples; i++) el("ellipse", { cx: bx + bw / 2, cy: by + bh / 2,
+      rx: bw * (0.15 + i * 0.13), ry: bh * (0.15 + i * 0.13), fill: "none", stroke: "#ffffff", "stroke-width": 3, opacity: 0.45 }, grp);
+    return clip;
+  };
   // a box: centre-bottom at (x, y) on screen; w wide, h tall, d deep; yaw in degrees (turns it)
+  // material: ice | ice_cloudy | glass | water | metal | wood | cardboard | plastic | rubber | matte
   K.box3d = (o) => {
-    const { x = 540, y = 1000, w = 300, h = 200, d = 200, color = "#e63946", yaw = 32, stroke = null,
-      opacity = 1, id = null, shadow = true, gloss = 0.35, round = 0 } = o;
+    const m = MAT[o.material] || null;
+    const { x = 540, y = 1000, w = 300, h = 200, d = 200, yaw = 32, stroke = null,
+      opacity = 1, id = null, shadow = true, round = 0 } = o;
+    const color = o.color || (m && m.color) || "#e63946";
+    const gloss = o.gloss != null ? o.gloss : (m && m.streak != null ? m.streak : 0.35);
+    rnd = 7 + Math.round(x * 3 + y * 7 + w);
     const g = el("g", id ? { id, opacity } : { opacity }, parentOf(o));
     if (shadow) K.contact(x, y, Math.max(w, d) * 1.05, g);
+    if (shadow && m && m.caustic) el("ellipse", { cx: x + w * 0.08, cy: y + 6, rx: w * 0.42, ry: Math.max(8, d * 0.08),
+      fill: m.caustic, opacity: 0.45, filter: "url(#soft)" }, g);
     const faces = [0, 1, 2].map(() => el("polygon", { "stroke-linejoin": "round", stroke: stroke || "none",
       "stroke-width": stroke ? 3 : 0 }, g));
+    const clips = m ? [faceDetails(g, m, "top", [x - w, y - h - d, w * 2, d * 1.2]),
+      faceDetails(g, m, "side", [x - w, y - h - d * 0.3, w * 2, h + d * 0.6]),
+      faceDetails(g, m, "side", [x - w, y - h - d * 0.3, w * 2, h + d * 0.6])] : null;
+    const edges = m && m.edge ? [0, 1, 2].map(() => el("polygon", { fill: "none", stroke: m.edge, "stroke-width": m.edgeW,
+      "stroke-linejoin": "round", opacity: 0.85 }, g)) : null;
     const shine = el("polygon", { fill: "#ffffff", opacity: gloss * 0.5 }, g);
+    const streak = m && m.streak ? el("polygon", { fill: "#ffffff", opacity: m.streak * 0.6 }, g) : null;
     const state = { yaw };
     const top = grad([[0, K.shade(color, 0.42)], [1, K.shade(color, 0.18)]], 1, 1);
+    if (m) { faces[0].setAttribute("fill-opacity", m.top); faces[1].setAttribute("fill-opacity", m.face);
+      faces[2].setAttribute("fill-opacity", m.face); }
     const draw = () => {
       const a = (state.yaw * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a);
       const P = (X, Y, Z) => { const xr = X * c + Z * s, zr = -X * s + Z * c; return [x + xr, y - Y + zr * EL]; };
@@ -308,6 +370,18 @@
       }
       if (round) { faces[0].setAttribute("stroke", K.shade(color, 0.3)); faces[0].setAttribute("stroke-width", round); }
       g.insertBefore(faces[0], shine);
+      if (clips) {
+        clips[0].p.setAttribute("points", faces[0].getAttribute("points"));
+        clips[1].p.setAttribute("points", faces[1].getAttribute("points") || "");
+        clips[2].p.setAttribute("points", faces[2].getAttribute("points") || "");
+      }
+      if (edges) for (let k = 0; k < 3; k++) edges[k].setAttribute("points", faces[k].getAttribute("points") || "");
+      if (streak && sides[sides.length - 1]) {          // a bright diagonal streak on the front face
+        const f = sides[sides.length - 1], a0 = B[f.i], a1 = B[f.j], b1 = T[f.j], b0 = T[f.i];
+        const L = (p, q, u) => [p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u];
+        const q1 = L(b0, b1, 0.18), q2 = L(b0, b1, 0.34), q3 = L(a0, a1, 0.1), q4 = L(a0, a1, -0.04);
+        streak.setAttribute("points", pts([q1, q2, L(q3, q2, 0.15), L(q4, q1, 0.15)]));
+      }
       const t0 = T[0], t1 = T[1], t3 = T[3];
       shine.setAttribute("points", pts([t0, [t0[0] + (t1[0] - t0[0]) * 0.5, t0[1] + (t1[1] - t0[1]) * 0.5],
         [t3[0] + (t1[0] - t0[0]) * 0.2, t3[1] + (t1[1] - t0[1]) * 0.2], t3]));
@@ -316,11 +390,31 @@
   };
   // a cylinder (cup, can, jar, bottle body, plate when short): centre-bottom (x, y), radius r, height h
   K.cyl3d = (o) => {
-    const { x = 540, y = 1000, r = 90, h = 200, color = "#9aa7b1", id = null, opacity = 1, shadow = true,
-      open = false, inner = null } = o;
+    const m = MAT[o.material] || null;
+    const { x = 540, y = 1000, r = 90, h = 200, id = null, opacity = 1, shadow = true,
+      open = false, inner = null, fill = 0 } = o;
+    const color = o.color || (m && m.color) || "#9aa7b1";
     const g = el("g", id ? { id, opacity } : { opacity }, parentOf(o));
     if (shadow) K.contact(x, y, r * 2.1, g);
     const ry = r * EL;
+    if (m && (o.material === "glass" || o.material === "ice")) {      // see-through: back rim, contents, front shine
+      el("path", { d: `M${x - r} ${y - h} A${r} ${ry} 0 0 1 ${x + r} ${y - h}`, fill: "none", stroke: "#ffffff",
+        "stroke-width": 4, opacity: 0.7 }, g);
+      el("path", { d: `M${x - r} ${y - h} L${x - r} ${y} A${r} ${ry} 0 0 0 ${x + r} ${y} L${x + r} ${y - h} Z`, fill: color,
+        "fill-opacity": m.face }, g);
+      if (fill > 0) {                              // a drink inside, seen through the glass
+        const fh = h * Math.min(1, fill), wr = r * 0.9;
+        el("path", { d: `M${x - wr} ${y - fh} L${x - wr} ${y - 6} A${wr} ${wr * EL} 0 0 0 ${x + wr} ${y - 6} L${x + wr} ${y - fh} Z`,
+          fill: inner || "#5aa9e6", opacity: 0.75 }, g);
+        el("ellipse", { cx: x, cy: y - fh, rx: wr, ry: wr * EL, fill: K.shade(inner || "#5aa9e6", 0.35), opacity: 0.9 }, g);
+      }
+      el("path", { d: `M${x - r} ${y} A${r} ${ry} 0 0 0 ${x + r} ${y}`, fill: "none", stroke: "#ffffff", "stroke-width": 9,
+        opacity: 0.8 }, g);
+      el("ellipse", { cx: x, cy: y - h, rx: r, ry, fill: "none", stroke: "#ffffff", "stroke-width": 6, opacity: 0.95 }, g);
+      el("rect", { x: x - r * 0.72, y: y - h + ry, width: r * 0.22, height: h - ry * 1.4, rx: r * 0.1, fill: "#ffffff", opacity: 0.55 }, g);
+      el("rect", { x: x + r * 0.45, y: y - h + ry * 1.2, width: r * 0.07, height: h - ry * 2, rx: r * 0.03, fill: "#ffffff", opacity: 0.8 }, g);
+      return g;
+    }
     const body = grad([[0, K.shade(color, -0.3)], [0.28, K.shade(color, 0.35)], [0.45, K.shade(color, 0.12)],
       [1, K.shade(color, -0.42)]], 1, 0);
     el("path", { d: `M${x - r} ${y - h} L${x - r} ${y} A${r} ${ry} 0 0 0 ${x + r} ${y} L${x + r} ${y - h} Z`, fill: body }, g);
@@ -333,9 +427,18 @@
   };
   // a sphere (ball, fruit, planet, bubble): centre (cx, cy), radius r
   K.sphere3d = (o) => {
-    const { cx = 540, cy = 900, r = 120, color = "#ff8a3d", id = null, shadow = true, floorY = null } = o;
+    const { cx = 540, cy = 900, r = 120, id = null, shadow = true, floorY = null } = o;
+    const color = o.color || "#ff8a3d";
     const g = el("g", id ? { id } : {}, parentOf(o));
     if (shadow) K.contact(cx, floorY != null ? floorY : cy + r, r * 2, g);
+    if (o.material === "bubble" || o.material === "glass") {          // see-through: a rim and two shines
+      el("circle", { cx, cy, r, fill: "#ffffff", "fill-opacity": 0.12, stroke: "#ffffff", "stroke-width": Math.max(2, r * 0.12),
+        "stroke-opacity": 0.85 }, g);
+      el("ellipse", { cx: cx - r * 0.35, cy: cy - r * 0.38, rx: r * 0.28, ry: r * 0.16, fill: "#ffffff", opacity: 0.9,
+        transform: `rotate(-35 ${cx - r * 0.35} ${cy - r * 0.38})` }, g);
+      el("circle", { cx: cx + r * 0.45, cy: cy + r * 0.42, r: r * 0.1, fill: "#ffffff", opacity: 0.7 }, g);
+      return g;
+    }
     el("circle", { cx, cy, r, fill: grad([[0, K.shade(color, 0.55)], [0.45, color], [1, K.shade(color, -0.45)]], 0, 0,
       ["0.36", "0.32", "0.75"]) }, g);
     el("ellipse", { cx: cx - r * 0.35, cy: cy - r * 0.4, rx: r * 0.22, ry: r * 0.14, fill: "#ffffff", opacity: 0.75,
