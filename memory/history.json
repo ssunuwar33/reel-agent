@@ -3614,5 +3614,96 @@
         }
       }
     }
+  },
+  {
+    "date": "2026-12-24",
+    "slot": "europe",
+    "slot_key": "europe@2026-12-24T21:33Z",
+    "release_tag": "20261224-2133-europe",
+    "topic": "Why a Christmas pudding burns with a blue flame",
+    "title": "Cool Leftovers Much Faster",
+    "format": "everyday_mystery",
+    "status": "made_not_posted",
+    "posted": {},
+    "quality_check": {
+      "verdict": "pass",
+      "score": 7,
+      "problems": [
+        "#7 (19.1s): The deep pot is covered by a confusing overlay of door bars and tiny people. It's muddled and doesn't clearly show the ten-doors idea.",
+        "#6 (16.1s): The bus has only one door, and the one-door versus ten-door comparison isn't clear. The pot isn't connected to the bus.",
+        "#4 (10.3s): The red X marks on the dish are confusing. They suggest heat can't escape at all, when the point is that it escapes only through the top.",
+        "#11 (30.8s): Both dishes show 80° at this point, so the cooling difference isn't shown yet. This is a minor issue."
+      ]
+    },
+    "ai_tokens": {
+      "in": 141745,
+      "out": 64723,
+      "cache_read": 23803,
+      "calls": 17,
+      "searches": 0,
+      "api_usd": 1.6532,
+      "steps": {
+        "research": {
+          "in": 9963,
+          "out": 2891,
+          "calls": 1
+        },
+        "topic-contest": {
+          "in": 2152,
+          "out": 421,
+          "calls": 1
+        },
+        "factcheck": {
+          "in": 5460,
+          "out": 230,
+          "calls": 2
+        },
+        "writing": {
+          "in": 8494,
+          "out": 3996,
+          "calls": 1
+        },
+        "review": {
+          "in": 21797,
+          "out": 2959,
+          "calls": 3
+        },
+        "rewrite": {
+          "in": 25501,
+          "out": 8423,
+          "calls": 2
+        },
+        "references": {
+          "in": 2285,
+          "out": 1044,
+          "calls": 1
+        },
+        "models": {
+          "in": 13021,
+          "out": 1040,
+          "calls": 1
+        },
+        "director": {
+          "in": 12809,
+          "out": 20198,
+          "calls": 2
+        },
+        "director-verify": {
+          "in": 6327,
+          "out": 952,
+          "calls": 1
+        },
+        "director-fix": {
+          "in": 27087,
+          "out": 22168,
+          "calls": 1
+        },
+        "qa": {
+          "in": 6849,
+          "out": 401,
+          "calls": 1
+        }
+      }
+    }
   }
 ]
