@@ -3424,5 +3424,100 @@
         }
       }
     }
+  },
+  {
+    "date": "2026-12-24",
+    "slot": "usa",
+    "slot_key": "usa@2026-12-24T11:35Z",
+    "release_tag": "20261224-1135-usa",
+    "topic": "Clear ice at home: the cooler trick",
+    "title": "Make Clear Ice At Home",
+    "format": "how_to",
+    "status": "held_by_check",
+    "posted": {},
+    "quality_check": {
+      "verdict": "fail",
+      "score": 3,
+      "problems": [
+        "#1 (1.4s): The tray is empty and blue. It shows no water or ice, so it doesn't show ice coming out cloudy.",
+        "#2 (4.3s): The tray has no cloudy ice in it. Only the caption says \"Cloudy\".",
+        "#4 (10.1s): The cooler is tiny and far away. There is no water being poured and no freezer, so it doesn't match \"fill it with water and put it in the freezer\".",
+        "#5 (12.9s): The cooler is tilted and floating. The sides blocking cold and cold entering through the open top aren't clear. White dashes stand in for cold.",
+        "#6 (15.8s): The glowing white capsules are unexplained. The cooler is a strange shape and the lid is cropped.",
+        "#7 (18.7s): There are no ice layers growing from the top down and no air bubbles. Only a dark slab sits in the cooler.",
+        "#8 (21.6s): The slab is black and the cooler is distorted. A squeegee isn't shown, and neither is ice growing downward.",
+        "#9 (24.4s): The window or squeegee analogy is missing. The scene is a dark slab in a cooler."
+      ]
+    },
+    "ai_tokens": {
+      "in": 230720,
+      "out": 59495,
+      "cache_read": 79663,
+      "calls": 19,
+      "searches": 0,
+      "api_usd": 1.5785,
+      "steps": {
+        "research": {
+          "in": 18468,
+          "out": 2342,
+          "calls": 1
+        },
+        "factcheck": {
+          "in": 6428,
+          "out": 320,
+          "calls": 1
+        },
+        "writing": {
+          "in": 8199,
+          "out": 4493,
+          "calls": 1
+        },
+        "review": {
+          "in": 15582,
+          "out": 2853,
+          "calls": 2
+        },
+        "rewrite": {
+          "in": 13275,
+          "out": 4592,
+          "calls": 1
+        },
+        "references": {
+          "in": 2300,
+          "out": 1399,
+          "calls": 1
+        },
+        "models": {
+          "in": 22291,
+          "out": 1625,
+          "calls": 2
+        },
+        "director": {
+          "in": 33554,
+          "out": 17449,
+          "calls": 1
+        },
+        "director-review": {
+          "in": 78092,
+          "out": 16291,
+          "calls": 3
+        },
+        "director-verify": {
+          "in": 14797,
+          "out": 1469,
+          "calls": 2
+        },
+        "director-fix": {
+          "in": 10858,
+          "out": 5959,
+          "calls": 3
+        },
+        "qa": {
+          "in": 6876,
+          "out": 703,
+          "calls": 1
+        }
+      }
+    }
   }
 ]
