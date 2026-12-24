@@ -21,10 +21,11 @@ PALETTE = {"ink": "#23303b", "paper": "#f4efe6", "sky": "#bfe0f2", "ice": "#d6f1
            "cold": "#7cc8ff", "hot": "#ff8a3d", "red": "#e63946", "green": "#2a9d8f", "yellow": "#ffd84a",
            "wood": "#c98b55", "steel": "#9aa7b1", "skin": ["#f1c9a5", "#c68a62", "#8d5a3b"]}
 
-SYSTEM = """You are the art director and animator of a hugely popular explainer channel in a clean, flat 2D
-style (think Kurzgesagt meets a children's science book): simple but RECOGNISABLE drawings of real things,
-thick dark outlines, flat colours with one soft shadow tone, clear motion. You draw in SVG and animate with GSAP.
-Viewers understand every scene in one second with the sound off."""
+SYSTEM = """You are the art director and lead animator of a hugely popular explainer channel with a rich,
+polished 2D style (think Kurzgesagt and top YouTube explainers): believable, detailed illustrations of real
+things with soft gradients, shading, highlights and shadows, depth, and lively, springy, constant motion.
+You draw in SVG and animate with GSAP. Viewers understand every scene in one second with the sound off,
+and nothing on screen is ever completely still."""
 
 KIT = """CANVAS: one SVG, viewBox 0 0 1080 1920 (portrait phone). Your markup goes inside <g id="cam">, so
 K.zoom() can push in. Effects created by K.* appear on top automatically.
@@ -33,16 +34,27 @@ ticks and everything that moves stay inside y 500-1240 and x 90-990 AT ALL TIMES
 centre the subject around y 870. Labels go at y 540-1200 where they don't cover the subject. Background and
 ground can fill the whole canvas.
 STYLE (same for every scene, so the reel looks like one film):
-- Full-bleed background first (<rect width="1080" height="1920" fill=...>): a simple setting that fits
-  (kitchen wall + counter, road + sky, room, outdoors), in soft mid tones; never pure white or black.
-- Outlines: stroke="#23303b", stroke-width 8-10 (thinner 4-5 for small details), stroke-linejoin="round".
-- Colours (use these): ink #23303b, paper #f4efe6, sky #bfe0f2, ice #d6f1ff, water #5aa9e6, cold #7cc8ff,
-  hot #ff8a3d, red #e63946, green #2a9d8f, yellow #ffd84a, wood #c98b55, steel #9aa7b1; skin tones #f1c9a5,
-  #c68a62, #8d5a3b. One darker shade of an object's colour for its shadow side.
-- DRAW REAL THINGS RECOGNISABLY: the right silhouette and 3-6 telling details (a cooler: box with rounded
-  corners, white lid, side handles; an ice tray: grid of cube wells; a car: body, windows, wheels with hubs,
-  lights). Big: the thing the voice talks about is 40-70% of the canvas width. People: simple friendly figures
-  (round head, body, arms, legs; clothes in flat colours), never a stick figure.
+- A SET WITH DEPTH, full-bleed: back layer (wall/sky, url(#g_wall) / url(#g_sky), with 1-2 soft background
+  details: a window, shelf, tiles, distant hills — slightly blurred with filter="url(#blur_bg)"), middle layer
+  (the counter/table/road/floor where the action is: url(#g_counter), url(#g_wood), url(#g_floor), url(#g_road)
+  with a lighter front edge), and sometimes a foreground element at the edge. Group layers (<g id="s1_back">,
+  <g id="s1_mid">, <g id="s1_front">) so you can move them for parallax. Never pure white or black.
+- REAL-LOOKING SHADING (this is what makes it look real): main shapes are filled with the ready GRADIENTS,
+  never flat colours: url(#g_ice) url(#g_cloudy) url(#g_water) url(#g_metal) url(#g_wood) url(#g_red)
+  url(#g_blue) url(#g_green) url(#g_yellow) url(#g_white) url(#g_skin). Add: filter="url(#shadow)" on each main
+  object (url(#shadow_sm) on small ones); a soft CONTACT SHADOW under things that stand on a surface
+  (<ellipse fill="url(#g_contact)" .../>); white HIGHLIGHTS on glossy things (a rounded white shape at
+  40-70% opacity on the lit top-left side); a slightly darker shade on the right/bottom side. Light comes
+  from the top-left. Light, film grain and a vignette are added over every scene automatically.
+- Outlines: stroke="#23303b", stroke-width 6-8 on main shapes (3-4 for details), stroke-linejoin="round".
+- Colours: ink #23303b, cold #7cc8ff, hot #ff8a3d, red #e63946, green #2a9d8f, yellow #ffd84a,
+  skin tones #f1c9a5, #c68a62, #8d5a3b (or url(#g_skin)).
+- DRAW REAL THINGS RECOGNISABLY AND IN DETAIL: the right silhouette, real proportions and 5-10 telling
+  details (a cooler: rounded box, white lid with a hinge line, side handles, a drain plug, a logo panel; an ice
+  tray: grid of cube wells with rims and a lip; a car: body panels, windows with reflections, wheels with tyres,
+  rims and hubs, lights, door lines). Big: the thing the voice talks about is 45-75% of the canvas width.
+  People: friendly cartoon people with real proportions, a face (eyes, brows, mouth), hair, clothes with
+  folds and shading, hands — never stick figures.
 - INVISIBLE THINGS MUST BE VISIBLE: air = white bubbles or white curved streaks, cold = light-blue wavy lines
   (K.waves color #7cc8ff), heat = orange wavy lines (#ff8a3d), water flow = blue dots on a path (K.flow),
   pressure = arrows (K.arrow), "inside" = a cutaway (draw the container with its front cut away, showing the
@@ -59,11 +71,24 @@ ANIMATION (JavaScript; `tl` is the scene's GSAP timeline, `K` the kit; times in 
   K.waves(t0, t1, {x, y, n, color, dir})   wavy lines drifting (cold / heat / smell / sound)
   K.sparkle(t, {x, y, color})   K.arrow(t, x1, y1, x2, y2, {color})   K.label(t, "Text", x, y, {until})
   K.count(textSel, t0, t1, from, to, {suffix})   K.cross(t, x, y)   K.tick(t, x, y)
+  LIFE: K.float(sel, t0, t1, amp)  K.breathe(sel, t0, t1)  K.sway(sel, t0, t1, deg)  K.wobble(sel, t)  K.blink(eyesSel, t0, t1)
+        K.glint(sel, t)  (a shine sweeps across glass/ice/metal)
+  CAMERA: K.zoom(t, k, cx, cy, dur)  K.pan(t0, t1, dx, dy)  K.parallax([["#s1_back", 0.3], ["#s1_front", 1.5]], t0, t1, dx)
+        (a slow drift is already applied to every scene; zoom/pan/parallax add to it)
+  LIQUID & AIR: K.pour(t0, t1, {x1, y1, x2, y2, color})  K.splash(t, {x, y, color})  K.ripple(t, {x, y})
+        K.steam(t0, t1, {x, y})  K.frost(t0, t1, {x, y, w, h})  K.particles(t0, t1, {x, y, w, h, color, dir})
   Plain GSAP works too: tl.to("#s2_lid", {rotation: -70, transformOrigin: "0% 100%", duration: 0.5}, 1.2).
   Transforms on SVG elements: for a pivot in CANVAS coordinates use svgOrigin: "x y" (e.g. a lid hinged at its
   back-left corner: svgOrigin: "280 770"); transformOrigin: "50% 50%" is relative to the element itself.
   Don't put a label where it hides the subject.
-RULES FOR MOTION:
+RULES FOR MOTION (this channel is known for LOTS of lively animation):
+- MOTION DENSITY: a new animation starts at least every 0.6 s. Use 8-15 animation calls per scene.
+- Everything alive has idle motion all scene long: objects float or breathe gently, people blink and sway,
+  liquids ripple, cold/heat waves keep drifting, particles float. Glossy things get a K.glint on a beat.
+- Springy, physical motion: anticipation and overshoot (ease "back.out(1.7)", "elastic.out(1,0.4)"), a K.wobble
+  or K.squash when something lands, follow-through (a splash after a pour, a ripple after a drop).
+- Camera life: each scene has one camera idea (a push-in to the key detail with K.zoom on the key word, a pan
+  that follows the action, or parallax between layers).
 - SOMETHING MOVES IN EVERY SECOND. The action the line describes happens ON its word (use the beats:
   word@seconds) — the lid opens at "open@1.4", water pours at "pour@0.8". Nothing important before its word.
 - Show the PROCESS, not just objects: before → action → after. A short scene (2-3 s) = one clear action.
@@ -109,6 +134,59 @@ OUTPUT JSON ONLY: {{"scenes": [{{"scene": n, "svg": "<rect .../> <g id=\\"s1_tra
     return out
 
 
+# shared look: gradients, shadows, light, grain — every scene gets these (ids usable in the director's SVG)
+DEFS = """<defs>
+<filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="16" stdDeviation="14"
+  flood-color="#1b2630" flood-opacity="0.30"/></filter>
+<filter id="shadow_sm" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="6" stdDeviation="6"
+  flood-color="#1b2630" flood-opacity="0.28"/></filter>
+<filter id="soft"><feGaussianBlur stdDeviation="6"/></filter>
+<filter id="blur_bg"><feGaussianBlur stdDeviation="4"/></filter>
+<filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="12" result="b"/>
+  <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<filter id="grain"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="7"/>
+  <feColorMatrix type="saturate" values="0"/></filter>
+<linearGradient id="g_ice" x1="0" y1="0" x2="0.3" y2="1"><stop offset="0" stop-color="#f7fdff"/><stop offset="0.55"
+  stop-color="#d6f1ff"/><stop offset="1" stop-color="#a9dcf5"/></linearGradient>
+<linearGradient id="g_cloudy" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1"
+  stop-color="#dfe9ee"/></linearGradient>
+<linearGradient id="g_water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8ccdf7"/><stop offset="1"
+  stop-color="#2f7fc4"/></linearGradient>
+<linearGradient id="g_metal" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8d9ba6"/><stop offset="0.35"
+  stop-color="#eef2f5"/><stop offset="0.6" stop-color="#b9c4cc"/><stop offset="1" stop-color="#7b8a95"/></linearGradient>
+<linearGradient id="g_wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dba673"/><stop offset="1"
+  stop-color="#a7693c"/></linearGradient>
+<linearGradient id="g_red" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff6f6f"/><stop offset="1"
+  stop-color="#c22f3b"/></linearGradient>
+<linearGradient id="g_blue" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6fb6f0"/><stop offset="1"
+  stop-color="#2d6fb3"/></linearGradient>
+<linearGradient id="g_green" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4fc3a8"/><stop offset="1"
+  stop-color="#1f7f72"/></linearGradient>
+<linearGradient id="g_yellow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe680"/><stop offset="1"
+  stop-color="#f2b705"/></linearGradient>
+<linearGradient id="g_white" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1"
+  stop-color="#dfe5ea"/></linearGradient>
+<linearGradient id="g_skin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6d3b3"/><stop offset="1"
+  stop-color="#dfa985"/></linearGradient>
+<linearGradient id="g_wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9e8ec"/><stop offset="1"
+  stop-color="#b7ccd3"/></linearGradient>
+<linearGradient id="g_counter" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6d6762"/><stop offset="1"
+  stop-color="#4a4541"/></linearGradient>
+<linearGradient id="g_floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a97f5f"/><stop offset="1"
+  stop-color="#6e4e37"/></linearGradient>
+<linearGradient id="g_sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fc9ee"/><stop offset="1"
+  stop-color="#dff1fb"/></linearGradient>
+<linearGradient id="g_road" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#55595e"/><stop offset="1"
+  stop-color="#2f3237"/></linearGradient>
+<radialGradient id="g_contact" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#1b2630" stop-opacity="0.45"/>
+  <stop offset="1" stop-color="#1b2630" stop-opacity="0"/></radialGradient>
+<radialGradient id="g_light" cx="0.5" cy="0.38" r="0.7"><stop offset="0" stop-color="#fff6e0" stop-opacity="0.22"/>
+  <stop offset="1" stop-color="#fff6e0" stop-opacity="0"/></radialGradient>
+<radialGradient id="g_vignette" cx="0.5" cy="0.47" r="0.75"><stop offset="0.6" stop-color="#000" stop-opacity="0"/>
+  <stop offset="1" stop-color="#0b1218" stop-opacity="0.35"/></radialGradient>
+</defs>"""
+
+
 UNSAFE = re.compile(r"\b(fetch|XMLHttpRequest|WebSocket|import\s*\(|localStorage|document\.cookie|navigator\.|"
                     r"window\.open|eval|Function\s*\()", re.I)
 
@@ -127,7 +205,11 @@ def _html(sc: dict, dur: float, cid: str) -> str:
 </head><body>
 <div id="root" data-composition-id="{cid}" data-start="0" data-duration="{dur:.3f}" data-width="{W}" data-height="{H}">
 <svg id="stage" viewBox="0 0 1080 1920" width="{W}" height="{H}" xmlns="http://www.w3.org/2000/svg">
-<g id="cam">{svg}<g id="fx"></g></g>
+{DEFS}
+<g id="drift"><g id="cam">{svg}<g id="fx"></g></g></g>
+<rect width="1080" height="1920" fill="url(#g_light)" pointer-events="none"/>
+<rect width="1080" height="1920" fill="url(#g_vignette)" pointer-events="none"/>
+<rect width="1080" height="1920" filter="url(#grain)" opacity="0.07" pointer-events="none"/>
 </svg></div>
 <script>
 const tl = gsap.timeline({{ paused: true }});
@@ -135,6 +217,8 @@ K.tl = tl;
 try {{
 {js}
 }} catch (e) {{ console.error("scene script error: " + e.message); }}
+tl.fromTo("#drift", {{ scale: 1.0, svgOrigin: "540 880" }}, {{ scale: 1.045, svgOrigin: "540 880", duration: {dur:.3f},
+  ease: "sine.inOut", immediateRender: true }}, 0);   // the camera is never completely still
 tl.to({{}}, {{ duration: {dur:.3f} }}, 0);
 window.__timelines = window.__timelines || {{}}; window.__timelines["{cid}"] = tl;
 </script></body></html>"""

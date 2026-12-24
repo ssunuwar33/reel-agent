@@ -160,5 +160,97 @@
       stroke: "#2a9d8f", "stroke-width": 32, "stroke-linecap": "round", "stroke-linejoin": "round" }, g);
     return K.pop(g, t);
   };
+  // ── life: idle motion ─────────────────────────────────────
+  K.float = (s, t0 = 0, t1 = 30, amp = 10, period = 2.2) => K.tl.to($(s), { y: `-=${amp}`, duration: period / 2, repeat:
+    Math.max(1, Math.floor((t1 - t0) / (period / 2))), yoyo: true, ease: "sine.inOut" }, K.at(t0));
+  K.breathe = (s, t0 = 0, t1 = 30, k = 1.03, period = 2.4) => K.tl.to($(s), { scale: k, transformOrigin: "50% 100%",
+    duration: period / 2, repeat: Math.max(1, Math.floor((t1 - t0) / (period / 2))), yoyo: true, ease: "sine.inOut" }, K.at(t0));
+  K.sway = (s, t0 = 0, t1 = 30, deg = 3, period = 2.6, origin = "50% 100%") => K.tl.fromTo($(s), { rotation: -deg,
+    transformOrigin: origin }, { rotation: deg, duration: period / 2, repeat: Math.max(1, Math.floor((t1 - t0) / (period / 2))),
+    yoyo: true, ease: "sine.inOut", immediateRender: false }, K.at(t0));
+  K.wobble = (s, t) => K.tl.fromTo($(s), { scaleX: 1.15, scaleY: 0.85, transformOrigin: "50% 100%" },
+    { scaleX: 1, scaleY: 1, duration: 0.8, ease: "elastic.out(1, 0.35)", immediateRender: false }, K.at(t));
+  K.blink = (s, t0 = 0, t1 = 30, every = 2.6) => {
+    for (let t = t0 + 0.8; t < t1; t += every) K.tl.to($(s), { scaleY: 0.1, transformOrigin: "50% 50%", duration: 0.07,
+      repeat: 1, yoyo: true }, K.at(t));
+  };
+  // a white shine sweeping across a shape's box (glass, ice, metal, a phone screen)
+  K.glint = (s, t, d = 0.7) => {
+    const target = $(s); if (!target || !target.getBBox) return;
+    const b = target.getBBox();
+    const g = el("rect", { x: b.x - b.width * 0.3, y: b.y, width: Math.max(14, b.width * 0.12), height: b.height,
+      fill: "#ffffff", opacity: 0, transform: `skewX(-18)` }, target.parentNode);
+    K.tl.fromTo(g, { x: 0, opacity: 0 }, { x: b.width * 1.3, opacity: 0.7, duration: d * 0.5, ease: "power1.in",
+      immediateRender: false }, K.at(t));
+    K.tl.to(g, { opacity: 0, duration: d * 0.5 }, K.at(t + d * 0.5));
+  };
+  // camera move for the whole picture: slow pan (dx, dy) — background layers can move less (parallax)
+  K.pan = (t0, t1, dx = 0, dy = 0) => K.tl.to("#cam", { x: `+=${dx}`, y: `+=${dy}`, duration: Math.max(0.2, t1 - t0),
+    ease: "sine.inOut" }, K.at(t0));
+  K.parallax = (layers, t0, t1, dx = -60, dy = 0) => {          // layers: [["#s1_wall", 0.3], ["#s1_front", 1.4]]
+    for (const [s, k] of layers) K.tl.to($(s), { x: `+=${dx * k}`, y: `+=${dy * k}`, duration: Math.max(0.2, t1 - t0),
+      ease: "sine.inOut" }, K.at(t0));
+  };
+  // ── liquids and air ───────────────────────────────────────
+  K.pour = (t0, t1, { x1 = 540, y1 = 560, x2 = 540, y2 = 1000, color = "#5aa9e6", width = 34 } = {}) => {
+    const mx = (x1 + x2) / 2 + 30;
+    const p = el("path", { d: `M${x1} ${y1} Q ${mx} ${(y1 + y2) / 2} ${x2} ${y2}`, fill: "none", stroke: color,
+      "stroke-width": width, "stroke-linecap": "round", opacity: 0.95 });
+    const hl = el("path", { d: `M${x1 - width * 0.2} ${y1} Q ${mx - width * 0.2} ${(y1 + y2) / 2} ${x2 - width * 0.2} ${y2}`,
+      fill: "none", stroke: "#ffffff", "stroke-width": width * 0.22, "stroke-linecap": "round", opacity: 0.6,
+      "stroke-dasharray": "40 50" });
+    K.draw(p, t0, 0.3); K.draw(hl, t0, 0.3);
+    K.tl.to(hl, { strokeDashoffset: -900, duration: Math.max(0.3, t1 - t0), ease: "none" }, K.at(t0 + 0.3));
+    K.tl.to([p, hl], { opacity: 0, duration: 0.25 }, K.at(t1));
+    K.ripple(t0 + 0.3, { x: x2, y: y2, color: "#ffffff", n: Math.max(2, Math.round((t1 - t0) / 0.5)) });
+  };
+  K.splash = (t, { x = 540, y = 1000, color = "#5aa9e6", n = 10, size = 140 } = {}) => {
+    for (let i = 0; i < n; i++) {
+      const a = Math.PI * (1.1 + 0.8 * (i / (n - 1))), r = 8 + (i % 3) * 5;
+      const c = el("circle", { cx: x, cy: y, r, fill: color, stroke: "#23303b", "stroke-width": 3, opacity: 0 });
+      K.tl.fromTo(c, { opacity: 1, x: 0, y: 0 }, { x: Math.cos(a) * size * (0.6 + (i % 4) / 6), y: Math.sin(a) * size * 0.9,
+        duration: 0.35, ease: "power2.out", immediateRender: false }, K.at(t));
+      K.tl.to(c, { y: `+=${size * 0.6}`, opacity: 0, duration: 0.35, ease: "power2.in" }, K.at(t + 0.35));
+    }
+  };
+  K.ripple = (t, { x = 540, y = 1000, color = "#ffffff", n = 2, size = 120 } = {}) => {
+    for (let i = 0; i < n; i++) {
+      const e = el("ellipse", { cx: x, cy: y, rx: 10, ry: 4, fill: "none", stroke: color, "stroke-width": 6, opacity: 0 });
+      K.tl.fromTo(e, { attr: { rx: 10, ry: 4 }, opacity: 0.9 }, { attr: { rx: size, ry: size * 0.3 }, opacity: 0, duration: 0.9,
+        ease: "power1.out", immediateRender: false }, K.at(t + i * 0.45));
+    }
+  };
+  K.steam = (t0, t1, { x = 540, y = 900, n = 4, color = "#ffffff" } = {}) => {
+    for (let i = 0; i < n; i++) {
+      const xx = x + (i - (n - 1) / 2) * 50;
+      const p = el("path", { d: `M${xx} ${y} q 30 -50 0 -100 q -30 -50 0 -100`, fill: "none", stroke: color, "stroke-width": 22,
+        "stroke-linecap": "round", opacity: 0, filter: "url(#soft)" });
+      for (let t = t0 + i * 0.35; t < t1; t += 1.4) {
+        K.tl.fromTo(p, { y: 0, opacity: 0, scale: 0.8, transformOrigin: "50% 100%" }, { y: -140, opacity: 0.85, scale: 1.2,
+          duration: 0.7, ease: "sine.out", immediateRender: false }, K.at(t));
+        K.tl.to(p, { opacity: 0, y: -220, duration: 0.6 }, K.at(t + 0.7));
+      }
+    }
+  };
+  // frost / ice crystals spreading over an area (x, y, w, h)
+  K.frost = (t0, t1, { x = 300, y = 700, w = 480, h = 400, n = 22, color = "#ffffff" } = {}) => {
+    for (let i = 0; i < n; i++) {
+      const cx = x + ((i * 173) % w), cy = y + ((i * 97) % h), s = 14 + (i % 4) * 6;
+      const g = el("g", { opacity: 0 });
+      for (let k = 0; k < 3; k++) el("line", { x1: cx - s, y1: cy, x2: cx + s, y2: cy, stroke: color, "stroke-width": 4,
+        "stroke-linecap": "round", transform: `rotate(${k * 60} ${cx} ${cy})` }, g);
+      K.tl.fromTo(g, { opacity: 0, scale: 0, transformOrigin: `${cx}px ${cy}px` }, { opacity: 0.9, scale: 1, duration: 0.3,
+        immediateRender: false }, K.at(t0 + (t1 - t0) * (i / n)));
+    }
+  };
+  // floating particles: dust, snow, fizz, sparks (dir up|down)
+  K.particles = (t0, t1, { x = 100, y = 520, w = 880, h = 720, n = 18, color = "#ffffff", r = 6, dir = "down" } = {}) => {
+    for (let i = 0; i < n; i++) {
+      const px = x + ((i * 211) % w), py = y + ((i * 131) % h), rr = r * (0.6 + (i % 3) * 0.3);
+      const c = el("circle", { cx: px, cy: py, r: rr, fill: color, opacity: 0.0 });
+      K.tl.fromTo(c, { opacity: 0, y: 0, x: 0 }, { opacity: 0.85, y: (dir === "up" ? -1 : 1) * (80 + (i % 5) * 30),
+        x: ((i % 2) ? 1 : -1) * 25, duration: Math.max(0.5, t1 - t0), ease: "sine.inOut", immediateRender: false }, K.at(t0));
+    }
+  };
   window.K = K;
 })();
