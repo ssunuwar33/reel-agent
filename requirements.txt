@@ -9,3 +9,5 @@ google-api-python-client>=2.120
 google-auth>=2.28
 google-auth-oauthlib>=1.2
 pillow>=10          # shrinks reference photos before Claude looks at them
+rembg>=2.0.60          # cuts objects out of photos (MIT; we use the Apache-2.0 isnet model, not the non-commercial default)
+onnxruntime>=1.17      # runs the cut-out and depth models on the CPU

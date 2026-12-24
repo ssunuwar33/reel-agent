@@ -70,6 +70,7 @@ jobs:
       PUPPETEER_CACHE_DIR: /home/runner/.cache/reel-agent-tools/browser
       HYPERFRAMES_CACHE_DIR: /home/runner/.cache/reel-agent-tools/hyperframes
       REEL_ASSET_CACHE: /home/runner/.cache/reel-agent-assets   # Poly Haven sky photos, textures, models
+      U2NET_HOME: /home/runner/.cache/reel-agent-assets/rembg   # photo cut-out model (cached with the assets)
     steps:
       # Check out the branch as it is NOW, not as it was when this run was triggered: a run can
       # wait in the queue for up to 2 hours behind another one, and must see that run's saved memory

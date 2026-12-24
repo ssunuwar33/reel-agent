@@ -26,8 +26,12 @@
     return K.tl.fromTo($(s), { ...v, opacity: 0 }, { x: 0, y: 0, opacity: 1, duration: d, ease: "power3.out",
       immediateRender: true }, K.at(t));
   };
-  K.drop = (s, t, h = 700, d = 0.7) => K.tl.fromTo($(s), { y: -h, opacity: 1 },
-    { y: 0, duration: d, ease: "bounce.out", immediateRender: true }, K.at(t));
+  // falls in from above the screen (h = how far; default: from fully off-screen)
+  K.drop = (s, t, h = null, d = 0.7) => {
+    const e = $(s); if (!e) return;
+    if (h == null) { let b = { y: 700, height: 0 }; try { b = e.getBBox(); } catch (_) {} h = Math.max(700, b.y + b.height + 80); }
+    K.tl.fromTo(e, { y: -h, opacity: 1 }, { y: 0, duration: d, ease: "bounce.out", immediateRender: true }, K.at(t));
+  };
   // ── motion ────────────────────────────────────────────────
   K.move = (s, t, dx, dy, d = 0.6, ease = "power2.inOut") => K.tl.to($(s), { x: `+=${dx}`, y: `+=${dy}`, duration: d, ease }, K.at(t));
   K.moveTo = (s, t, x, y, d = 0.6, ease = "power2.inOut") => K.tl.to($(s), { x, y, duration: d, ease }, K.at(t));
@@ -178,8 +182,19 @@
   K.glint = (s, t, d = 0.7) => {
     const target = $(s); if (!target || !target.getBBox) return;
     const b = target.getBBox();
+    let host = target.parentNode, maskAttr = {};
+    if (target._sp || target._pp) {                    // a real picture: the shine stays inside its outline
+      const im = (target._sp || target._pp).im, mid = `m_${Math.random().toString(36).slice(2, 8)}`;
+      const root = $("#stage"); let defs = root.querySelector("defs"); if (!defs) defs = el("defs", {}, root);
+      const m = el("mask", { id: mid, maskUnits: "userSpaceOnUse", x: 0, y: 0, width: 1080, height: 1920,
+        style: "mask-type:alpha" }, defs);
+      el("image", { href: im.getAttribute("href"), x: im.getAttribute("x"), y: im.getAttribute("y"),
+        width: im.getAttribute("width"), height: im.getAttribute("height"), preserveAspectRatio: "xMidYMax meet" }, m);
+      host = el("g", { mask: `url(#${mid})` }, target);
+      maskAttr = { opacity: 0 };
+    }
     const g = el("rect", { x: b.x - b.width * 0.3, y: b.y, width: Math.max(14, b.width * 0.12), height: b.height,
-      fill: "#ffffff", opacity: 0, transform: `skewX(-18)` }, target.parentNode);
+      fill: "#ffffff", opacity: 0, transform: `skewX(-18)`, ...maskAttr }, host);
     K.tl.fromTo(g, { x: 0, opacity: 0 }, { x: b.width * 1.3, opacity: 0.7, duration: d * 0.5, ease: "power1.in",
       immediateRender: false }, K.at(t));
     K.tl.to(g, { opacity: 0, duration: d * 0.5 }, K.at(t + d * 0.5));
@@ -465,6 +480,85 @@
     const o = { v: 0 };
     K.tl.fromTo(o, { v: 0 }, { v: 1, duration: Math.max(0.1, t1 - t0), ease, immediateRender: false,
       onUpdate: () => { st.yaw = start + deg * o.v; g._k.draw(); } }, K.at(t0));
+  };
+  // ── REAL PICTURES: rendered 3D objects, photo cut-outs, people, photo backgrounds (window.PICS) ──
+  const P = () => window.PICS || { objects: {}, backgrounds: {} };
+  const nearest = (angles, yaw) => angles.reduce((b, a) => (Math.abs(a - yaw) < Math.abs(b - yaw) ? a : b), angles[0]);
+  const key3 = (a) => String(Number(a).toFixed(1));
+  // a real object picture standing with its bottom-centre at (x, y), h pixels tall, seen from `yaw` degrees
+  K.sprite = (key, o = {}) => {
+    const v = P().objects[key]; if (!v) return null;
+    const { x = 540, y = 1150, h = 400, yaw = v.angles ? nearest(v.angles, -20) : 0, id = null, shadow = true } = o;
+    const g = el("g", id ? { id } : {}, parentOf(o));
+    const a = v.angles ? nearest(v.angles, yaw) : 0;
+    const asp = (v.aspect && v.aspect[key3(a)]) || 1, w = h * asp;
+    if (shadow) K.contact(x, y - h * 0.02, w * 0.95, g);
+    const im = el("image", { href: v.files[key3(a)], x: x - w / 2, y: y - h, width: w, height: h,
+      preserveAspectRatio: "xMidYMax meet", filter: o.filter || "" }, g);
+    g._sp = { v, im, x, y, h, yaw: a };
+    return g;
+  };
+  // turn a real object: steps through its rendered angles between t0 and t1 (looks like it rotates)
+  K.turnSprite = (s, t0, t1, toYaw) => {
+    const g = $(s); if (!g || !g._sp || !g._sp.v.angles || g._sp.v.angles.length < 2) return;
+    const sp = g._sp, from = sp.yaw, o = { v: 0 };
+    const set = (yaw) => { const a = nearest(sp.v.angles, yaw), asp = sp.v.aspect[key3(a)] || 1, w = sp.h * asp;
+      sp.im.setAttribute("href", sp.v.files[key3(a)]); sp.im.setAttribute("x", sp.x - w / 2); sp.im.setAttribute("width", w); };
+    K.tl.fromTo(o, { v: 0 }, { v: 1, duration: Math.max(0.1, t1 - t0), ease: "none", immediateRender: false,
+      onUpdate: () => set(from + (toYaw - from) * o.v) }, K.at(t0));
+  };
+  // a real-looking person (MakeHuman) in a pose, bottom-centre at (x, y), h pixels tall
+  K.person = (key, o = {}) => {
+    const v = P().objects[key]; if (!v || !v.poses) return null;
+    const { x = 540, y = 1180, h = 640, pose = Object.keys(v.poses)[0], id = null } = o;
+    const g = el("g", id ? { id } : {}, parentOf(o));
+    const asp = v.aspect[pose] || 0.4, w = h * asp;
+    K.contact(x, y - 4, w * 1.1, g);
+    const im = el("image", { href: v.poses[pose], x: x - w / 2, y: y - h, width: w, height: h,
+      preserveAspectRatio: "xMidYMax meet" }, g);
+    g._pp = { v, im, x, y, h };
+    return g;
+  };
+  K.pose = (s, t, pose) => {
+    const g = $(s); if (!g || !g._pp || !g._pp.v.poses[pose]) return;
+    const pp = g._pp, asp = pp.v.aspect[pose] || 0.4, w = pp.h * asp, prev = {};
+    K.tl.call(() => { pp.im.setAttribute("href", pp.v.poses[pose]); pp.im.setAttribute("x", pp.x - w / 2);
+      pp.im.setAttribute("width", w); }, [], K.at(t));
+    K.tl.fromTo(g, { scaleY: 0.97, transformOrigin: "50% 100%" }, { scaleY: 1, duration: 0.25, ease: "back.out(2)",
+      immediateRender: false }, K.at(t));
+  };
+  // a real photo background that moves in 3D: every pixel is moved by its depth (pan.png / push.png maps)
+  K.photoBg = (key, o = {}) => {
+    const v = P().backgrounds[key]; if (!v) return null;
+    const id = o.id || `bg_${key}`, [W, H] = v.size || [1080, 1920];
+    const x = (1080 - W) / 2, y = (1920 - H) * 0.45, root = $("#stage");
+    let defs = root.querySelector("defs"); if (!defs) defs = el("defs", {}, root);
+    const f = el("filter", { id: `${id}_f`, filterUnits: "userSpaceOnUse", primitiveUnits: "userSpaceOnUse",
+      x, y, width: W, height: H, "color-interpolation-filters": "sRGB" }, defs);
+    el("feImage", { href: v.pan, x, y, width: W, height: H, preserveAspectRatio: "none", result: "pm" }, f);
+    el("feImage", { href: v.push, x, y, width: W, height: H, preserveAspectRatio: "none", result: "qm" }, f);
+    const dp = el("feDisplacementMap", { in: "SourceGraphic", in2: "pm", scale: 0, xChannelSelector: "R",
+      yChannelSelector: "G", result: "a" }, f);
+    const dq = el("feDisplacementMap", { in: "a", in2: "qm", scale: 0, xChannelSelector: "R", yChannelSelector: "G" }, f);
+    const g = el("g", { id }, parentOf(o));
+    el("image", { href: v.photo, x, y, width: W, height: H, preserveAspectRatio: "none", filter: `url(#${id}_f)` }, g);
+    g._bg = { dp, dq, pan: { v: 0 }, push: { v: 0 } };
+    K._bgLast = g;
+    if (o.auto !== false) K.photoPush(0, window.__dur || 4, o.push || 0.35, g);
+    return g;
+  };
+  const bgOf = (g) => (g && g._bg ? g : ($(g) && $(g)._bg ? $(g) : K._bgLast));
+  // the camera slides sideways through the photo: amount -1..1 (near things move most)
+  K.photoPan = (t0, t1, amount = 0.5, g = null) => {
+    const b = bgOf(g); if (!b) return; const st = b._bg;
+    K.tl.to(st.pan, { v: amount * 90, duration: Math.max(0.1, t1 - t0), ease: "sine.inOut", immediateRender: false,
+      onUpdate: () => st.dp.setAttribute("scale", st.pan.v) }, K.at(t0));
+  };
+  // the camera pushes into the photo: amount 0..1 (near things grow faster than far ones, like a real dolly)
+  K.photoPush = (t0, t1, amount = 0.5, g = null) => {
+    const b = bgOf(g); if (!b) return; const st = b._bg;
+    K.tl.to(st.push, { v: amount * 120, duration: Math.max(0.1, t1 - t0), ease: "sine.inOut", immediateRender: false,
+      onUpdate: () => st.dq.setAttribute("scale", st.push.v) }, K.at(t0));
   };
   window.K = K;
 })();

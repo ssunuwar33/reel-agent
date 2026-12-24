@@ -6,6 +6,7 @@ Same contract as the Blender pass: fills `files[i]` with a clip of `lengths[i]` 
 After rendering, Claude checks 3 frames of every scene against its line and the wrong ones are redrawn once.
 """
 import json
+import os
 import re
 import shutil
 from concurrent.futures import ThreadPoolExecutor
@@ -95,6 +96,23 @@ ANIMATION (JavaScript; `tl` is the scene's GSAP timeline, `K` the kit; times in 
         K.slab({id, parent, x, y, w, d, color})  a surface in perspective, front edge at y (counter, table, road)
         K.spinY(sel, t0, t1, deg)  turns a box3d in 3D;  K.contact(x, y, w)  a soft contact shadow
         Draw order = depth: back layer first, then the slab, then objects (back ones first), then effects.
+  REAL PICTURES (when a "REAL PICTURES READY" list is given below — these look far more real than drawing):
+        K.sprite("key", {id, parent, x, y, h, yaw})  a REAL photo-like picture of the object (rendered from a
+            real 3D model or a cut-out photo), standing with its bottom-centre at (x, y), h px tall (keep the
+            real sizes in proportion: a 0.3 m bottle next to a 1.7 m person is ~1/6 as tall), yaw = which angle
+            (the listed angles; -20 = a nice three-quarter view); a contact shadow is added
+        K.turnSprite(sel, t0, t1, toYaw)  the real object turns to another angle (looks like a 3D spin)
+        K.person("key", {id, parent, x, y, h, pose})  a REAL-LOOKING person; K.pose(sel, t, "point") changes pose
+        K.photoBg("key", {id, parent, auto, push})  a REAL photo of the place as the WHOLE background, with
+            depth: it gently pushes in by itself (auto: false to stop that). Put it FIRST: a <g id="s1_set"></g>
+            placeholder in the svg, then K.photoBg("p1", {id: "s1_bg", parent: "#s1_set"}) in the js.
+            K.photoPan(t0, t1, amount, "#s1_bg")  the camera slides sideways through the photo (-1..1) — near
+            things move more than far ones, like real 3D;  K.photoPush(t0, t1, amount, "#s1_bg")  pushes in (0..1).
+            Place objects on the photo's real surfaces (look at where the counter/floor/road is in the photo
+            description) and keep their sizes believable. With a photo background, don't draw a set yourself.
+        Animate real pictures like anything else (K.drop, K.move, K.float, K.squash, K.zoom on them). Drawn
+        effects (bubbles, cold waves, arrows, labels, frost, steam) go ON TOP of them. Use a real picture for
+        every listed object in every scene it appears in; draw (box3d/cyl3d/paths) only what has none.
   LIQUID & AIR: K.pour(t0, t1, {x1, y1, x2, y2, color})  K.splash(t, {x, y, color})  K.ripple(t, {x, y})
         K.steam(t0, t1, {x, y})  K.frost(t0, t1, {x, y, w, h})  K.particles(t0, t1, {x, y, w, h, color, dir})
   Plain GSAP works too: tl.to("#s2_lid", {rotation: -70, transformOrigin: "0% 100%", duration: 0.5}, 1.2).
@@ -121,6 +139,9 @@ def _beats_text(sc: dict) -> str:
     return str(sc.get("_beats") or "")
 
 
+PICS_TEXT = ""      # set by draw_pass: the director's list of ready real pictures
+
+
 def plan(script: dict, scenes: list[dict], lengths: list[float]) -> list[dict]:
     """→ [{"svg": "...", "js": "..."}] per scene, in two batches so each answer stays a good size."""
     from .llm import ask_json, set_step
@@ -132,6 +153,8 @@ def plan(script: dict, scenes: list[dict], lengths: list[float]) -> list[dict]:
         rows = "\n".join(f"SCENE {i + 1} ({lengths[i]:.1f} s): \"{scenes[i].get('text', '')}\"\n  beats: {_beats_text(scenes[i])}"
                          for i in b)
         prompt = f"""{KIT}
+
+{PICS_TEXT}
 
 TOPIC: {script.get('topic') or script.get('title', '')}
 THE WHOLE STORY (for continuity — same objects, colours and setting across scenes):
@@ -213,6 +236,9 @@ UNSAFE = re.compile(r"\b(fetch|XMLHttpRequest|WebSocket|import\s*\(|localStorage
                     r"window\.open|eval|Function\s*\()", re.I)
 
 
+PICS_JSON = "{}"     # set by draw_pass: what real pictures the scene pages can use
+
+
 def _html(sc: dict, dur: float, cid: str) -> str:
     svg = re.sub(r"<\s*/?\s*script[^>]*>", "", sc.get("svg", ""), flags=re.I)
     svg = re.sub(r"\son\w+\s*=\s*\"[^\"]*\"", "", svg)              # no inline event handlers
@@ -221,7 +247,7 @@ def _html(sc: dict, dur: float, cid: str) -> str:
         js = "/* removed: not allowed */"
     return f"""<!doctype html>
 <html><head><meta charset="utf-8">
-<script src="assets/lib/gsap.min.js"></script><script src="assets/lib/kit2d.js"></script>
+<script src="assets/lib/gsap.min.js"></script><script>window.PICS = {PICS_JSON}; window.__dur = {dur:.3f};</script><script src="assets/lib/kit2d.js"></script>
 <style>html,body{{margin:0;background:#f4efe6}}#root{{position:relative;width:{W}px;height:{H}px;overflow:hidden}}
 #stage{{position:absolute;left:0;top:0}} text{{font-family:Inter,'Helvetica Neue',Arial,sans-serif}}</style>
 </head><body>
@@ -254,6 +280,9 @@ def render_one(sc: dict, dur: float, out_mp4: Path, workdir: Path, i: int) -> bo
     lib.mkdir(parents=True)
     shutil.copy(NODE / "gsap" / "dist" / "gsap.min.js", lib)
     shutil.copy(ROOT / "hyperframes" / "lib" / "kit2d.js", lib)
+    pics = Path(workdir) / "pics"
+    if pics.exists() and PICS_JSON != "{}":
+        shutil.copytree(pics, proj / "assets" / "pics", dirs_exist_ok=True)
     (proj / "index.html").write_text(_html(sc, dur, f"s{i}"), encoding="utf-8")
     try:
         _run([HF_BIN, "render", "--output", out_mp4, "--quality", "looks", "--fps", V["fps"]], cwd=proj, timeout=900)
@@ -280,6 +309,8 @@ def fix(script, scenes, lengths, specs, bad: dict[int, str], frames: dict[int, s
     set_step("director-fix")
     res = ask_json(FIX_SYSTEM, f"""{KIT}
 
+{PICS_TEXT}
+
 TOPIC: {script.get('topic') or script.get('title', '')}
 The attached image shows the middle frame of each rejected scene (in order).
 
@@ -298,11 +329,64 @@ OUTPUT JSON ONLY: {{"scenes": [{{"scene": n, "svg": "...", "js": "..."}}]}}""", 
     return out
 
 
+def _places(script: dict, scenes: list[dict]) -> list[str]:
+    """Up to 3 real places the story happens in, as photo searches (e.g. "kitchen counter close up")."""
+    from .llm import ask_json, set_step
+    story = "\n".join(f"{i + 1}. {s.get('text', '')}" for i, s in enumerate(scenes))
+    set_step("places")
+    out = ask_json("You choose background photos for an explainer reel.", f"""TOPIC: {script.get('topic') or script.get('title', '')}
+STORY:
+{story}
+
+Which REAL places does this story happen in? Give 1-3 short stock-photo searches for EMPTY backgrounds of those
+places (no people, room in the middle for objects), e.g. "kitchen counter close up", "night city street",
+"freezer inside". Skip scenes that are diagrams, space or inside an object. Most reels need 1-2.
+OUTPUT JSON ONLY: {{"places": ["kitchen counter close up"]}}""", max_tokens=400)
+    return [str(p)[:60] for p in (out.get("places") or []) if str(p).strip()][:3]
+
+
+def _real_pictures(script: dict, scenes: list[dict], workdir: Path) -> None:
+    """Finds real models/photos for the story's objects and real place photos, renders them as pictures."""
+    global PICS_JSON, PICS_TEXT
+    PICS_JSON, PICS_TEXT = "{}", ""
+    if not (D2.get("pictures", {}) or {}).get("enabled", True):
+        return
+    from . import sprites
+    refs, ready = [], {}
+    try:
+        from . import references
+        refs = references.fetch(references.cast(script, scenes), workdir)
+    except Exception as e:
+        log(f"Story objects unavailable ({str(e)[:200]})")
+    if refs and CFG.get("models3d", {}).get("enabled", True):
+        try:
+            from . import models3d
+            ready = models3d.find(refs, workdir)
+            models3d.cleanup_cache()
+        except Exception as e:
+            log(f"Ready-made models unavailable ({str(e)[:200]})")
+    places = []
+    if os.environ.get("PEXELS_API_KEY"):
+        try:
+            places = _places(script, scenes)
+        except Exception as e:
+            log(f"Places skipped ({str(e)[:150]})")
+    try:
+        pics = sprites.gather(refs, ready, places, workdir)
+    except Exception as e:
+        log(f"Real pictures unavailable ({str(e)[:200]}); the director draws everything")
+        return
+    if pics["objects"] or pics["backgrounds"]:
+        PICS_JSON = json.dumps(sprites.manifest(pics))
+        PICS_TEXT = sprites.for_director(pics)
+
+
 def draw_pass(script: dict, scenes: list[dict], lengths: list[float], files: list[Path], workdir) -> list[bool]:
     import time
     t0 = time.time()
     workdir = Path(workdir)
     n = len(scenes)
+    _real_pictures(script, scenes, workdir)
     specs = plan(script, scenes, lengths)
     log(f"2D director drew {sum(1 for s in specs if s)}/{n} scenes")
     missing = [i for i in range(n) if not specs[i]]
