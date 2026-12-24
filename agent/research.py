@@ -130,12 +130,16 @@ def contest(result: dict, region: dict | None, performance_txt: str) -> dict:
     cands = [c for c in (result.get("candidates") or []) if isinstance(c, dict) and c.get("topic")][:5]
     if len(cands) < 2:
         return result
+    flat = str(CFG.get("video", {}).get("engine")) == "2d"
     for c in cands:
-        c["models_found"] = _showable(str(c.get("main_object") or c["topic"]))
+        c["models_found"] = -1 if flat else _showable(str(c.get("main_object") or c["topic"]))
     rows = "\n".join(f'{i + 1}. {c["topic"]} | format: {c.get("format", "")} | title: {c.get("title_idea", "")} | '
-                     f'idea: {c.get("angle", "")} | main thing: {c.get("main_object", "")} '
-                     f'(free 3D models found: {c["models_found"] if c["models_found"] >= 0 else "unknown"})'
+                     f'idea: {c.get("angle", "")} | main thing: {c.get("main_object", "")}'
+                     + ("" if flat else f' (free 3D models found: {c["models_found"] if c["models_found"] >= 0 else "unknown"})')
                      for i, c in enumerate(cands))
+    visual_rule = ("visual (easy to SHOW as a simple animated drawing: one clear action you can see; invisible "
+                   "things are fine when they can be drawn as arrows, bubbles or waves)" if flat else
+                   "visual (easy to SHOW, the main thing has real 3D models: 0 found = hard to show)")
     prompt = f"""AUDIENCE: {(region or {}).get('audience', 'UK and US viewers, 18-44')}
 {performance_txt}
 
@@ -143,8 +147,8 @@ CANDIDATES:
 {rows}
 
 Score each 1-10 on: stop (would a scroller stop in the first second?), everyday (part of the viewer's own
-life), surprise, useful (can use or try it), visual (easy to SHOW, the main thing has real 3D models: 0
-found = hard to show), simple (one idea a 12-year-old gets), title (says clearly what the viewer gets).
+life), surprise, useful (can use or try it), {visual_rule}, simple (one idea a 12-year-old gets),
+title (says clearly what the viewer gets).
 Then pick the winner (highest total; ties → the one most like what did well before).
 OUTPUT JSON ONLY: {{"scores": [{{"n": 1, "stop": 0, "everyday": 0, "surprise": 0, "useful": 0, "visual": 0,
 "simple": 0, "title": 0, "total": 0}}], "winner": 1, "why": "one sentence"}}"""

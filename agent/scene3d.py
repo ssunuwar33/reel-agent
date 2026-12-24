@@ -839,17 +839,22 @@ def build_visual_track(scenes: list[dict], durations: list[float], clips: list, 
         sc["_beats"] = " ".join(f"{re.sub(r'[^A-Za-z0-9-]', '', w) or w}@{max(0.0, s - start + lead):.1f}"
                                 for w, s in (sc.get("_words") or []))
         start += d
-    if mode != "stock" and V.get("engine", "blender") == "blender":
+    drawn_2d = False
+    if mode != "stock" and V.get("engine", "blender") == "2d":     # flat 2D animated explainer scenes
+        from .scene2d import draw_pass
+        blender_done = draw_pass(script or {}, scenes, lengths, files, workdir)
+        drawn_2d = True
+    elif mode != "stock" and V.get("engine", "blender") == "blender":
         blender_done = _blender_pass(script, scenes, lengths, files, workdir, seed, cuts_local)
         n_cuts = sum(len(c) for c, ok in zip(cuts_local, blender_done) if ok)
         if n_cuts:
             log(f"2-second rule: {n_cuts} extra camera angle(s) inside long scenes")
     for i, sc in enumerate(scenes):            # the sound designer puts a soft tick on each of these cuts
-        sc["_cuts"] = cuts_global[i] if blender_done[i] else []
+        sc["_cuts"] = cuts_global[i] if blender_done[i] and not drawn_2d else []
 
     def make(i):
         if blender_done[i]:
-            return "blender"
+            return "2d" if drawn_2d else "blender"
         still = Path(workdir) / f"still_{seed * 100 + i + 1}.png"
         if still.exists():                     # a frame of this very scene, slowly pushed in
             try:
@@ -884,7 +889,8 @@ def build_visual_track(scenes: list[dict], durations: list[float], clips: list, 
         t += d
         boundaries.append(round(t, 3))
     (workdir / "scenes3d.json").write_text(json.dumps(specs, indent=1), encoding="utf-8")
-    write_labels(workdir, durations, lengths, blender_done, T)
+    if not drawn_2d:                            # 2D scenes draw their own labels
+        write_labels(workdir, durations, lengths, blender_done, T)
     return visual, boundaries
 
 
