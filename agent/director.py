@@ -13,81 +13,23 @@ except ImportError:          # older llm.py without token tracking
 HEADER = "from kit import *\nimport kit, math, random\nfrom mathutils import Vector\n"
 
 KIT_MANUAL = '''BLENDER TOOLKIT (from kit import * is already done; metres; Z is UP; times in SECONDS; angles in DEGREES)
-Lighting & world
+Sets (START EVERY SCENE WITH ONE; never build your own floor, walls, table, road or sky)
+  top = stage(kind, time=None)   a ready, tested, well-lit set with real surfaces; returns the height to put
+        things on (model("mug", loc=(0, 0, top))). kind: table | kitchen | room | road | outdoor | studio |
+        night_street | space. time (outdoor sets): day | sunset | overcast | night.
+        Lighting is AUTOMATIC: a soft film key, fill and rim light on the subject, sized to it. Don't add lamps
+        or area lights to light things; only add a light when a lamp is PART of the story (a street lamp glowing).
+Lighting & world (only when no stage fits)
   sky(kind, strength=1, sun_angle=None, turn=0)   kind: day|sunset|sunrise|overcast|night|studio|space|indoor
         (uses the real sky photo from your "assets.hdri" automatically, plus a sun for crisp shadows)
   ground(kind, size=400, color=None, texture=None, z=0)  kind: sand|grass|concrete|asphalt|snow|water|rock|floor|studio|none
   area(loc, power=500, color, size=3)   point_light(loc, power=200, color)   stars(n)
-  three_point(subject, strength=1)   cinematic key (warm, 45 deg) + soft cool fill + rim spot from behind around the
-        hero object(s); use it for studio/indoor/night/space scenes and hero close-ups (outdoors the sun does the key)
-Materials
-  mat(kind_or_hex, color=None, rough=None, metal=None, glass=None, emit=None, emit_strength=None, alpha=None, texture=None)
-        presets: concrete asphalt steel aluminium chrome gold copper iron glass water ice plastic rubber wood
-                 grass sand snow rock brick fabric paper skin white black screen  (texture = a key from assets.textures)
-  glow(obj, color, strength=6, pulse=0)       make something shine / pulse (pulses per second)
-Shapes (all return the object; loc = centre; rot = degrees; m = material)
-  box(size=(x,y,z), loc, rot, m, bevel=0.02)
-  cyl(r, h, loc, rot, m, r_top=None, hollow=0, arc=360, hole=None)   r_top → cone/frustum; hollow = wall
-        thickness (tube/ring); hole=(r_bottom, r_top) → bowls, sloped stadium stands, cups, funnels;
-        arc<360 → CUTAWAY (slice removed, facing the camera side -Y)
-  cone(r, h, loc, rot, m)   sphere(r, loc, m, scale=(1,1,1), half=False)   torus(R, r, loc, rot, m, scale)
-  plane(size=(x,y), loc, rot, m)   tube(points, radius, m)  (pipes, cables, rails)   arrow(start, end, color)
-  text(body, size, loc, m)   3D text: ONLY for words that physically exist in the world (a sign, a number
-        painted on a road). Explanation labels and numbers go in the scene's "labels" list instead (see LABELS).
-  model(key, loc, rot, size)  a READY-MADE model by key: the real downloaded / Sculta-built ones listed under
-        "READY MODELS", or a Poly Haven model you requested in assets.models. size = its real largest side in
-        metres; it stands on the ground at loc. Returns ONE handle (move/spin/drop/pop_in it), or None if it
-        isn't available (then build that object yourself).
-  part(handle, name) → list of its movable parts whose name contains name (part(van, "wheel") → 4 wheels:
-        spin them with key(w, t, rot=(deg, 0, 0)); part(jar, "lid") to lift a lid)
-Real photos (only those listed as FREE TO SHOW; each may be missing → returns None / plain colour)
-  photo_material(key, rough=0.6, emit=0)   wrap a real photo on a model (Earth map on a sphere, a facade on a box)
-  backdrop(key, distance=40)   a real photo (skyline, landscape) on a big card far behind the scene
-  screen(text_, ..., image=key)   show a real photo on a screen
-  fog(height=1.2, size=60, density=0.5, color)   cheap ground fog/mist (NEVER use real volumes/smoke: too slow)
-Arranging
-  group(name, *objs) → one handle to move/rotate/scale together    copy(obj, loc, rot, scale)
-  ring_of(obj, count, radius, z=None, squash=1, face_center=True, start=0, arc=360)  (seats, bolts, blades)
-  row_of(obj, count, step=(dx,dy,dz))       obj.scale = (sx, sy, sz) to squash circles into ovals
-Storytelling (use these to ACT OUT what the line says)
-  screen(text_, loc, size=(1.6,0.9), rot=0, color, text_color)   glowing monitor/phone/display with short text
-  signal(start, end, t0, dur, color, size=0.2, arc=0)   a glowing pulse travelling A→B (radio, message, data, a throw)
-  counter(...)   don't use: numbers that count go in the scene's "labels" list with "count" (crisp, flat)
-  show(obj, t) / hide(obj, t)   make something appear / disappear at time t (before → after)
-  follow(obj, points, t0, t1)   move along a path (car, plane, ball, person walking)
-People (REAL-LOOKING dressed humans; only when a person is listed under READY MODELS)
-  person(loc, pose="stand", gender="female"|"male", age=30, skin="light"|"medium"|"dark", build="average",
-         outfit="casual"|"work"|"suit"|"sport", rot=0, look_up=0, look_at=None, point_at=None) → ONE handle
-        pose: stand idle talk point wave cheer think shrug hold hold_one walk sit type crouch look_up, or a
-        timeline [(0, "stand"), (1.6, "point")] so the pose changes ON the beat. They face -Y (the front
-        camera); feet on the ground at loc. Real height ~1.6-1.8 m: frame them with camera(subject=[p, ...]).
-  hand(p, "R"|"L")   the palm: parent a held thing to it (cup.parent = hand(p)) or close_up(hand(p)) for a
-        hand doing something (a hand near the fridge, a hand sprinkling salt).
-Motion
-  key(obj, t, loc=None, rot=None, scale=None)   pop_in(obj, t, dur=0.5)   move(obj, to, t0, t1)
-  spin(obj, rate_deg_per_s, axis="z")   bob(obj, height, period)
-  physics(obj, active=True, mass=1, shape="BOX"|"SPHERE"|"CONVEX_HULL"|"MESH", bounce, friction)
-        real rigid-body physics: give the floor/table physics(floor, active=False)
-  flow(start, end, color, count=24, speed=0.6, curve=0.5, size=0.1, spread=0.15, t0=0)
-        glowing particles streaming along a curve: air, water, heat, electricity, signals, blood
-Effects (what a 3D artist adds ON TOP of real models; use them exactly as each item's recipe says)
-  xray(obj, color="#9fdcff")   see-through look (faint body, bright edges) to show what's inside a fridge, an
-        engine, a body: FAST and clear. Never glass for see-through views (very slow, washed out).
-  planet(key, radius, loc, spin=12, atmosphere=None)   a real globe from a ready map (Earth, Moon, Mars…)
-  trail(obj, kind="fire"|"glow", length=12, size=None, t0, t1)   a trail following a MOVING object: a burning
-        shooting star / meteor / re-entry ("fire": white-hot head → orange → red), a glowing streak ("glow").
-        Animate obj FIRST (move/follow), then call trail(obj).
-  tail(obj, away=(x, y, z), length=4)   a comet's glowing gas + dust tails pointing `away` (from the Sun)
-  smoke(loc, t0, t1, kind="smoke"|"steam"|"dust", rate=5, rise=1.2, size=0.25)   rising puffs that grow and fade
-  steam(loc, t0, t1, size=0.12)          white steam (kettle, hot cup, boiling water)
-  sparks(loc, t0, count=18, color, speed=2.5, every=0)   a burst of glowing sparks (impact, welding, breaking up)
-  flame(loc, size=0.3, t0, t1)           a flickering flame (candle, burner, campfire; rotate for a rocket)
-  drops(center, area=(w, d), t0, t1, count=40, speed=7)   falling drops (rain; tiny area = a dripping tap)
-  splash(loc, t0, count=14, size=1)      water splashing up and out
-  lightning(start, end, t0, flashes=2)   a jagged bolt with a flash of light
   light_rays(start, end, count=5, color) soft beams of light (sunlight through air or a window, a torch)
 Camera (call exactly once, LAST)
-  camera(target=None, distance="auto", height=0.18, move="orbit", angle=-60, sweep=35, lens=30, subject=None)
+  camera(subject=[the thing the voice talks about], shot="close"|"medium"|"wide", move=..., angle=-60, height=0.18)
+        The camera FRAMES ITSELF from the subject's real size: never give a distance or lens. "close" (default)
+        = the subject fills the shot; "medium" = with some surroundings; "wide" only for a 1-second "where are we".
+        Default subject = all real models/people in the scene, never the set.
         subject=[obj or model handle] aims at and frames that subject (target only to aim somewhere else).
         If the subject TRAVELS (drives off, rolls away, flies), the camera follows it automatically.
         move: orbit|push_orbit|dolly_in|dolly_out|pan_left|pan_right|crane_up|crane_down|static
@@ -142,7 +84,7 @@ STORYBOARD FIRST
 RULES
 - One script per scene. Each runs on its own in a fresh empty Blender file: build everything it needs
   (put shared builders in "shared" as functions, e.g. def stadium(): ... return group(...)).
-- Order: sky(...) → ground(...) → objects → animation → camera(...) last.
+- Order: top = stage(...) → real models placed on `top` → animation → camera(subject=[...], shot=...) last.
 - Model the REAL things the line mentions, recognisably, at real-world scale where sensible
   (a stadium ~ 200 m wide is fine; the camera frames it automatically). Use real materials (steel,
   glass, concrete, grass…), bevels, and arrays for repeated parts. 10-200 objects is typical.
@@ -154,11 +96,9 @@ RULES
   darker than what's behind it.
 - When a scene shows several objects (two bikes, a car and a truck), keep them close together (within about
   2-3 of their own lengths) so each is big enough to read on a phone; don't spread them across a huge floor.
-- A FULL, BELIEVABLE SET, never a bare floor: real ground (texture or a fitting material: road, grass, sand,
-  wood floor, lab bench), a horizon or backdrop that fits the place (sky(...) with a matching kind, hills,
-  a wall, a city photo backdrop), and 2-5 props that say where we are: plain set dressing (kerb and road
-  lines, a wall, a table edge) or real props as models (request trees, rocks, lamp posts, benches in
-  assets.models). Keep the props simple so the hero object stays the star.
+- A FULL, BELIEVABLE SET, never a bare floor: use stage(...) (kitchen for food and drink, table for small
+  objects and experiments, road for cars, room for people at home, outdoor for nature). Add at most 1-3 real
+  props as models if they help say where we are. Keep it simple so the hero object stays the star.
 - ON THE BEAT: use each scene's "beats". Every action, label and counter happens ON the word that names it:
   the bike starts to lean at lean@…, the front wheel turns at steers@…, a label pops in when its words are
   spoken (never before), a counter counts 5→8 while "five to eight" is said. Nothing important happens in
@@ -234,7 +174,7 @@ RULES
   lids, blades. Keep shapes for arrows, flows, labels, cutaways and abstract ideas.
 - SAFE ZONE: phones cover the edges with buttons and text. Keep every key object, action and label inside
   10-90% of the width and 30-80% of the height (from the top); the title and label strip sit above that and the
-  captions in the lower part. camera(distance="auto") does this for you; with a fixed distance it's on you.
+  captions in the lower part. camera(subject=..., shot=...) does this for you.
   Make flows big enough to see
   (size ~1% of the subject's width). One clear
   subject per scene; vary camera moves and angles between scenes. Keep the same look (sky, materials,
