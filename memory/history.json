@@ -3519,5 +3519,100 @@
         }
       }
     }
+  },
+  {
+    "date": "2026-12-24",
+    "slot": "europe",
+    "slot_key": "europe@2026-12-24T18:00Z",
+    "release_tag": "20261224-1800-europe",
+    "topic": "Why Brussels sprouts smell and taste bitter",
+    "title": "Why Boiled Sprouts Smell",
+    "format": "everyday_mystery",
+    "status": "held_by_check",
+    "posted": {},
+    "quality_check": {
+      "verdict": "fail",
+      "score": 4,
+      "problems": [
+        "#1 (1.4s): The pot is a clear glass cylinder with glowing rings and yellow tubes. It doesn't look like a real pot, and the sprouts are tiny blobs.",
+        "#2 (4.3s): The voice says \"rotten eggs\", but no egg appears. The image is the same cylinder with yellow strands.",
+        "#4 (10.1s): The voice says \"bad egg\", but the picture shows a cabbage or lettuce on a glowing ring. No egg appears.",
+        "#5 (12.9s): The voice talks about a tea bag in hot water. The image is a small white cup with a white blob and no clear tea bag.",
+        "#6 (15.8s): The cup is brown, with white blobs for steam. The tea bag leaking is not clear.",
+        "#8 (21.6s): The picture is an abstract translucent blob with strands. It doesn't clearly show sulphur leaking into the water.",
+        "#10 (27.3s): Two small glass cylinders look like pots, but nothing clearly shows a quick boil against a long boil.",
+        "#12 (33.1s): The picture is a big pale blob over the cylinder. It doesn't show the smell filling the kitchen, and the room isn't recognisable as a kitchen."
+      ]
+    },
+    "ai_tokens": {
+      "in": 230633,
+      "out": 57065,
+      "cache_read": 81564,
+      "calls": 18,
+      "searches": 0,
+      "api_usd": 1.5414,
+      "steps": {
+        "research": {
+          "in": 9851,
+          "out": 3284,
+          "calls": 1
+        },
+        "topic-contest": {
+          "in": 2122,
+          "out": 437,
+          "calls": 1
+        },
+        "factcheck": {
+          "in": 2155,
+          "out": 228,
+          "calls": 1
+        },
+        "models": {
+          "in": 23725,
+          "out": 1327,
+          "calls": 2
+        },
+        "writing": {
+          "in": 8802,
+          "out": 4683,
+          "calls": 1
+        },
+        "review": {
+          "in": 14772,
+          "out": 2205,
+          "calls": 2
+        },
+        "rewrite": {
+          "in": 13887,
+          "out": 5071,
+          "calls": 1
+        },
+        "references": {
+          "in": 2305,
+          "out": 1202,
+          "calls": 1
+        },
+        "director": {
+          "in": 36218,
+          "out": 27462,
+          "calls": 1
+        },
+        "director-review": {
+          "in": 96542,
+          "out": 8890,
+          "calls": 3
+        },
+        "director-verify": {
+          "in": 13370,
+          "out": 1679,
+          "calls": 3
+        },
+        "qa": {
+          "in": 6884,
+          "out": 597,
+          "calls": 1
+        }
+      }
+    }
   }
 ]
