@@ -252,5 +252,116 @@
         x: ((i % 2) ? 1 : -1) * 25, duration: Math.max(0.5, t1 - t0), ease: "sine.inOut", immediateRender: false }, K.at(t0));
     }
   };
+  // ── 2.5D: shapes that look 3D (lit from the top-left), and can turn ──────────────
+  const hex = (c) => { c = c.replace("#", ""); if (c.length === 3) c = c.split("").map((x) => x + x).join("");
+    return [0, 2, 4].map((i) => parseInt(c.substr(i, 2), 16)); };
+  const toHex = (a) => "#" + a.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join("");
+  K.shade = (c, f) => { const a = hex(c); return toHex(a.map((v) => (f >= 0 ? v + (255 - v) * f : v * (1 + f)))); };
+  let gid = 0;
+  const defs = () => { let d = svg().querySelector("defs#kdefs");
+    if (!d) { d = document.createElementNS(NS, "defs"); d.id = "kdefs"; svg().prepend(d); } return d; };
+  const grad = (stops, x2 = 0, y2 = 1, radial = null) => {
+    const id = `kg${gid++}`;
+    const g = document.createElementNS(NS, radial ? "radialGradient" : "linearGradient");
+    g.id = id;
+    if (radial) { g.setAttribute("cx", radial[0]); g.setAttribute("cy", radial[1]); g.setAttribute("r", radial[2]); }
+    else { g.setAttribute("x1", 0); g.setAttribute("y1", 0); g.setAttribute("x2", x2); g.setAttribute("y2", y2); }
+    for (const [o, c, op] of stops) { const s = document.createElementNS(NS, "stop"); s.setAttribute("offset", o);
+      s.setAttribute("stop-color", c); if (op != null) s.setAttribute("stop-opacity", op); g.appendChild(s); }
+    defs().appendChild(g); return `url(#${id})`;
+  };
+  const LIGHT = [-0.55, 0.75, 0.38];         // from the top-left, a bit towards the viewer
+  const EL = 0.42;                            // camera looks down ~24 degrees
+  const parentOf = (o) => (o.parent ? $(o.parent) : layer());
+  // contact shadow (ambient occlusion) under an object
+  K.contact = (x, y, w, parent, k = 1) => el("ellipse", { cx: x, cy: y, rx: w * 0.62 * k, ry: w * 0.12 * k,
+    fill: grad([[0, "#0f1820", 0.5], [1, "#0f1820", 0]], 0, 0, ["0.5", "0.5", "0.5"]) }, parent);
+  // a box: centre-bottom at (x, y) on screen; w wide, h tall, d deep; yaw in degrees (turns it)
+  K.box3d = (o) => {
+    const { x = 540, y = 1000, w = 300, h = 200, d = 200, color = "#e63946", yaw = 32, stroke = null,
+      opacity = 1, id = null, shadow = true, gloss = 0.35, round = 0 } = o;
+    const g = el("g", id ? { id, opacity } : { opacity }, parentOf(o));
+    if (shadow) K.contact(x, y, Math.max(w, d) * 1.05, g);
+    const faces = [0, 1, 2].map(() => el("polygon", { "stroke-linejoin": "round", stroke: stroke || "none",
+      "stroke-width": stroke ? 3 : 0 }, g));
+    const shine = el("polygon", { fill: "#ffffff", opacity: gloss * 0.5 }, g);
+    const state = { yaw };
+    const top = grad([[0, K.shade(color, 0.42)], [1, K.shade(color, 0.18)]], 1, 1);
+    const draw = () => {
+      const a = (state.yaw * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a);
+      const P = (X, Y, Z) => { const xr = X * c + Z * s, zr = -X * s + Z * c; return [x + xr, y - Y + zr * EL]; };
+      const hw = w / 2, hd = d / 2;
+      const B = [P(-hw, 0, -hd), P(hw, 0, -hd), P(hw, 0, hd), P(-hw, 0, hd)];
+      const T = [P(-hw, h, -hd), P(hw, h, -hd), P(hw, h, hd), P(-hw, h, hd)];
+      const sides = [[0, 1, [0, 0, -1]], [1, 2, [1, 0, 0]], [2, 3, [0, 0, 1]], [3, 0, [-1, 0, 0]]]
+        .map(([i, j, n]) => ({ i, j, n: [n[0] * c + n[2] * s, 0, -n[0] * s + n[2] * c] }))
+        .filter((f) => f.n[2] > 0.001).sort((p, q) => p.n[2] - q.n[2]);
+      const pts = (arr) => arr.map((p) => p.join(",")).join(" ");
+      faces[0].setAttribute("points", pts(T)); faces[0].setAttribute("fill", top);
+      for (let k = 0; k < 2; k++) {
+        const f = sides[k], poly = faces[k + 1];
+        if (!f) { poly.setAttribute("points", ""); continue; }
+        const lit = Math.max(0, f.n[0] * LIGHT[0] + f.n[2] * LIGHT[2]);
+        poly.setAttribute("points", pts([B[f.i], B[f.j], T[f.j], T[f.i]]));
+        poly.setAttribute("fill", K.shade(color, -0.32 + lit * 0.45));
+        if (round) { poly.setAttribute("stroke", K.shade(color, -0.32 + lit * 0.45)); poly.setAttribute("stroke-width", round); }
+      }
+      if (round) { faces[0].setAttribute("stroke", K.shade(color, 0.3)); faces[0].setAttribute("stroke-width", round); }
+      g.insertBefore(faces[0], shine);
+      const t0 = T[0], t1 = T[1], t3 = T[3];
+      shine.setAttribute("points", pts([t0, [t0[0] + (t1[0] - t0[0]) * 0.5, t0[1] + (t1[1] - t0[1]) * 0.5],
+        [t3[0] + (t1[0] - t0[0]) * 0.2, t3[1] + (t1[1] - t0[1]) * 0.2], t3]));
+    };
+    draw(); g._k = { state, draw }; return g;
+  };
+  // a cylinder (cup, can, jar, bottle body, plate when short): centre-bottom (x, y), radius r, height h
+  K.cyl3d = (o) => {
+    const { x = 540, y = 1000, r = 90, h = 200, color = "#9aa7b1", id = null, opacity = 1, shadow = true,
+      open = false, inner = null } = o;
+    const g = el("g", id ? { id, opacity } : { opacity }, parentOf(o));
+    if (shadow) K.contact(x, y, r * 2.1, g);
+    const ry = r * EL;
+    const body = grad([[0, K.shade(color, -0.3)], [0.28, K.shade(color, 0.35)], [0.45, K.shade(color, 0.12)],
+      [1, K.shade(color, -0.42)]], 1, 0);
+    el("path", { d: `M${x - r} ${y - h} L${x - r} ${y} A${r} ${ry} 0 0 0 ${x + r} ${y} L${x + r} ${y - h} Z`, fill: body }, g);
+    el("ellipse", { cx: x, cy: y - h, rx: r, ry, fill: open ? K.shade(inner || color, -0.35) : grad([[0,
+      K.shade(color, 0.45)], [1, K.shade(color, 0.15)]], 1, 1) }, g);
+    if (open) el("ellipse", { cx: x, cy: y - h, rx: r, ry, fill: "none", stroke: K.shade(color, 0.5), "stroke-width": 5 }, g);
+    el("rect", { x: x - r * 0.62, y: y - h + ry * 0.6, width: r * 0.16, height: h * 0.8, rx: r * 0.08, fill: "#ffffff",
+      opacity: 0.45 }, g);
+    return g;
+  };
+  // a sphere (ball, fruit, planet, bubble): centre (cx, cy), radius r
+  K.sphere3d = (o) => {
+    const { cx = 540, cy = 900, r = 120, color = "#ff8a3d", id = null, shadow = true, floorY = null } = o;
+    const g = el("g", id ? { id } : {}, parentOf(o));
+    if (shadow) K.contact(cx, floorY != null ? floorY : cy + r, r * 2, g);
+    el("circle", { cx, cy, r, fill: grad([[0, K.shade(color, 0.55)], [0.45, color], [1, K.shade(color, -0.45)]], 0, 0,
+      ["0.36", "0.32", "0.75"]) }, g);
+    el("ellipse", { cx: cx - r * 0.35, cy: cy - r * 0.4, rx: r * 0.22, ry: r * 0.14, fill: "#ffffff", opacity: 0.75,
+      transform: `rotate(-35 ${cx - r * 0.35} ${cy - r * 0.4})` }, g);
+    el("path", { d: `M${cx - r * 0.85} ${cy + r * 0.3} A${r} ${r} 0 0 0 ${cx + r * 0.6} ${cy + r * 0.78}`, fill: "none",
+      stroke: K.shade(color, 0.35), "stroke-width": r * 0.06, opacity: 0.6, "stroke-linecap": "round" }, g);   // rim light
+    return g;
+  };
+  // a surface in perspective (table top, counter, road, floor): front edge at y, width w, depth d
+  K.slab = (o) => {
+    const { x = 540, y = 1180, w = 1300, d = 420, t = 46, color = "#8b6b52", id = null, back = 0.72 } = o;
+    const g = el("g", id ? { id } : {}, parentOf(o));
+    const bw = w * back, yb = y - d * EL * 1.6;
+    el("polygon", { points: `${x - w / 2},${y} ${x + w / 2},${y} ${x + bw / 2},${yb} ${x - bw / 2},${yb}`,
+      fill: grad([[0, K.shade(color, -0.12)], [1, K.shade(color, 0.22)]], 0, 1) }, g);
+    el("rect", { x: x - w / 2, y, width: w, height: t, fill: K.shade(color, -0.35) }, g);
+    el("rect", { x: x - w / 2, y, width: w, height: 5, fill: K.shade(color, 0.45) }, g);
+    return g;
+  };
+  // turn a box3d (or several) around its vertical axis over time: a real 3D-looking rotation
+  K.spinY = (s, t0, t1, deg = 90, ease = "power1.inOut") => {
+    const g = $(s); if (!g || !g._k) return;
+    const st = g._k.state, start = st.yaw;
+    const o = { v: 0 };
+    K.tl.fromTo(o, { v: 0 }, { v: 1, duration: Math.max(0.1, t1 - t0), ease, immediateRender: false,
+      onUpdate: () => { st.yaw = start + deg * o.v; g._k.draw(); } }, K.at(t0));
+  };
   window.K = K;
 })();

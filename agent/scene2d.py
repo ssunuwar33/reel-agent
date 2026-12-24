@@ -22,8 +22,9 @@ PALETTE = {"ink": "#23303b", "paper": "#f4efe6", "sky": "#bfe0f2", "ice": "#d6f1
            "wood": "#c98b55", "steel": "#9aa7b1", "skin": ["#f1c9a5", "#c68a62", "#8d5a3b"]}
 
 SYSTEM = """You are the art director and lead animator of a hugely popular explainer channel with a rich,
-polished 2D style (think Kurzgesagt and top YouTube explainers): believable, detailed illustrations of real
-things with soft gradients, shading, highlights and shadows, depth, and lively, springy, constant motion.
+polished 2.5D style: it LOOKS like a soft 3D render (solid objects with volume, perspective, lit faces,
+shine and soft shadows, things that turn in space) but is drawn in SVG — believable real things, depth,
+and lively, springy, constant motion.
 You draw in SVG and animate with GSAP. Viewers understand every scene in one second with the sound off,
 and nothing on screen is ever completely still."""
 
@@ -46,7 +47,14 @@ STYLE (same for every scene, so the reel looks like one film):
   (<ellipse fill="url(#g_contact)" .../>); white HIGHLIGHTS on glossy things (a rounded white shape at
   40-70% opacity on the lit top-left side); a slightly darker shade on the right/bottom side. Light comes
   from the top-left. Light, film grain and a vignette are added over every scene automatically.
-- Outlines: stroke="#23303b", stroke-width 6-8 on main shapes (3-4 for details), stroke-linejoin="round".
+- 2.5D LOOK: objects have VOLUME — seen from slightly above in a three-quarter view (top + front + side
+  visible), lit from the top-left: light top, mid front, darker side, shine, rim light, contact shadow.
+  Build solid forms with the 3D shapes below (K.box3d, K.cyl3d, K.sphere3d, K.slab), then add details on top
+  (handles, labels, lids, wheels, windows) as SVG or more 3D shapes. Surfaces (counter, table, road, floor) are
+  in perspective with K.slab. No thick cartoon outlines: no outline, or a thin one (2-3 px) on details.
+  Things can TURN in space (K.spinY) — a cube tumbling as it falls, a product slowly rotating — avoid
+  ending a turn at exactly 0/90/180 degrees (looks flat); 20-40 degrees off looks most 3D.
+- Cutaways and diagrams (inside a cube, inside a cooler) may be flatter, but keep the gradients and shine.
 - Colours: ink #23303b, cold #7cc8ff, hot #ff8a3d, red #e63946, green #2a9d8f, yellow #ffd84a,
   skin tones #f1c9a5, #c68a62, #8d5a3b (or url(#g_skin)).
 - DRAW REAL THINGS RECOGNISABLY AND IN DETAIL: the right silhouette, real proportions and 5-10 telling
@@ -75,6 +83,14 @@ ANIMATION (JavaScript; `tl` is the scene's GSAP timeline, `K` the kit; times in 
         K.glint(sel, t)  (a shine sweeps across glass/ice/metal)
   CAMERA: K.zoom(t, k, cx, cy, dur)  K.pan(t0, t1, dx, dy)  K.parallax([["#s1_back", 0.3], ["#s1_front", 1.5]], t0, t1, dx)
         (a slow drift is already applied to every scene; zoom/pan/parallax add to it)
+  3D SHAPES (lit, shaded, with contact shadows; pass parent: "#s1_obj" to put them in a group of yours):
+        K.box3d({id, parent, x, y, w, h, d, color, yaw, round, opacity, gloss})  x,y = centre of the BOTTOM on
+            screen; w wide, h tall, d deep; yaw = turn in degrees; round = rounded edges (8-30); opacity <1 for ice/glass
+        K.cyl3d({id, parent, x, y, r, h, color, open, inner})  cup, can, jar, glass, plate (short), bottle body
+        K.sphere3d({id, parent, cx, cy, r, color, floorY})  ball, fruit, bubble, planet, head
+        K.slab({id, parent, x, y, w, d, color})  a surface in perspective, front edge at y (counter, table, road)
+        K.spinY(sel, t0, t1, deg)  turns a box3d in 3D;  K.contact(x, y, w)  a soft contact shadow
+        Draw order = depth: back layer first, then the slab, then objects (back ones first), then effects.
   LIQUID & AIR: K.pour(t0, t1, {x1, y1, x2, y2, color})  K.splash(t, {x, y, color})  K.ripple(t, {x, y})
         K.steam(t0, t1, {x, y})  K.frost(t0, t1, {x, y, w, h})  K.particles(t0, t1, {x, y, w, h, color, dir})
   Plain GSAP works too: tl.to("#s2_lid", {rotation: -70, transformOrigin: "0% 100%", duration: 0.5}, 1.2).
