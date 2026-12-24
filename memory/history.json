@@ -3705,5 +3705,100 @@
         }
       }
     }
+  },
+  {
+    "date": "2026-12-24",
+    "slot": "usa",
+    "slot_key": "usa@2026-12-25T00:00Z",
+    "release_tag": "20261225-0000-usa",
+    "topic": "Why a frozen bottle bursts",
+    "title": "Why Frozen Bottles Burst",
+    "format": "what_if",
+    "status": "held_by_check",
+    "posted": {},
+    "quality_check": {
+      "verdict": "fail",
+      "score": 4,
+      "problems": [
+        "#1 (1.3s): The bottle is partly covered by a black rectangular block. It doesn't look cracked, and the scene is confusing.",
+        "#3 (6.5s): Arrows point at a blue-water bottle. Nothing shows water turning into ice.",
+        "#9 (22.2s): The frame is almost empty, a plain pale background with no bottle and no people. The narration is about everyone pushing on the walls.",
+        "#8 (19.6s): The elevator and people are blurry and smeared. It looks like mush, and the people look fake.",
+        "#12 (30.0s): The bottle is intact and only tilted. No split or burst is visible even though the narration says it splits open.",
+        "#11 (27.4s): The bottle shows no visible stress or splitting at 'walls give way'.",
+        "#5 (11.7s): The caption 'DID' is dim and unreadable. The bottle comparison shows no clear swelling.",
+        "#4 (9.1s) and #5 (11.7s): The 'Ice swells' tag overlaps the title text."
+      ]
+    },
+    "ai_tokens": {
+      "in": 321095,
+      "out": 79611,
+      "cache_read": 104333,
+      "calls": 32,
+      "searches": 0,
+      "api_usd": 2.0496,
+      "steps": {
+        "research": {
+          "in": 17478,
+          "out": 5976,
+          "calls": 2
+        },
+        "topic-contest": {
+          "in": 4245,
+          "out": 839,
+          "calls": 2
+        },
+        "factcheck": {
+          "in": 10717,
+          "out": 587,
+          "calls": 4
+        },
+        "models": {
+          "in": 60431,
+          "out": 3794,
+          "calls": 7
+        },
+        "writing": {
+          "in": 17140,
+          "out": 9872,
+          "calls": 2
+        },
+        "review": {
+          "in": 29049,
+          "out": 4453,
+          "calls": 4
+        },
+        "references": {
+          "in": 4595,
+          "out": 2162,
+          "calls": 2
+        },
+        "rewrite": {
+          "in": 27347,
+          "out": 9485,
+          "calls": 2
+        },
+        "director": {
+          "in": 35550,
+          "out": 28601,
+          "calls": 1
+        },
+        "director-review": {
+          "in": 94655,
+          "out": 12271,
+          "calls": 3
+        },
+        "director-verify": {
+          "in": 13079,
+          "out": 1056,
+          "calls": 2
+        },
+        "qa": {
+          "in": 6809,
+          "out": 515,
+          "calls": 1
+        }
+      }
+    }
   }
 ]
