@@ -167,6 +167,12 @@ OUTPUT JSON ONLY: {{"scores": [{{"n": 1, "stop": 0, "everyday": 0, "surprise": 0
         + f' → winner: {cands[w]["topic"][:60]} ({str(out.get("why", ""))[:150]})')
     def as_topic(c):
         t = dict(result)
+        t.pop("candidates", None)                  # the writer must only see THIS topic, never the other ideas
+        if c["topic"] != result.get("topic"):      # a different idea: drop the researcher's notes about its own pick
+            for k in ("why_now", "audience_question", "local_hook"):
+                t[k] = c.get(k) or ""
+            t["audience_question"] = t["audience_question"] or c.get("title_idea", "")
+            t["why_now"] = t["why_now"] or c.get("why_stop", "")
         t.update({"topic": c["topic"], "angle": c.get("angle") or result.get("angle", ""),
                   "format": c.get("format") or result.get("format", ""), "title_idea": c.get("title_idea", ""),
                   "main_object": c.get("main_object", ""), "model_search": c.get("model_search") or [],
