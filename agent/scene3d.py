@@ -497,6 +497,24 @@ SCENE_CHECK_SYSTEM = """You check the rendered scenes of a short explainer reel 
 and judge like a normal viewer on a phone."""
 
 
+def _exposure_fix(png: Path) -> float:
+    """Stops of exposure to add so the middle of the frame (where the subject is) is neither murky nor washed
+    out. 0 when it's already fine or can't be measured."""
+    try:
+        from PIL import Image
+        im = Image.open(png).convert("L")
+        w, h = im.size
+        crop = im.crop((int(w * 0.15), int(h * 0.2), int(w * 0.85), int(h * 0.75))).resize((64, 96))
+        px = list(crop.getdata())
+        mean = sum(px) / len(px) / 255.0
+    except Exception:
+        return 0.0
+    if 0.30 <= mean <= 0.75:
+        return 0.0
+    target = 0.45 if mean < 0.30 else 0.62
+    return round(max(-1.5, min(2.5, 0.85 * math.log2(target / max(0.02, mean)))), 2)
+
+
 def _scene_sheet(files, lengths, idx, dest) -> dict[int, str]:
     """3 frames of each rendered scene on one sheet (scene number on each block); → {scene: middle frame png}."""
     import subprocess
@@ -574,8 +592,17 @@ OUTPUT JSON ONLY: {{"bad": [{{"scene": 3, "problem": "what is wrong, and what th
         trial["scenes"] = [dict(s) for s in plan["scenes"]]
         trial["scenes"][i] = again["scenes"][i]
         code = director.full_code(trial, i)
-        if bs.check(code, lengths[i], workdir, A(i), sid(i)):
-            log(f"Scene {i + 1}: the re-made version didn't build (kept the first version)")
+        err = bs.check(code, lengths[i], workdir, A(i), sid(i))
+        if err:                                       # the error goes back to the director for one fix
+            try:
+                trial = director.fix(trial, {i: err})
+                code = director.full_code(trial, i)
+                err = bs.check(code, lengths[i], workdir, A(i), sid(i))
+            except Exception as e:
+                err = err or str(e)
+        if err:
+            log(f"Scene {i + 1}: the re-made version didn't build ({str(err).strip().splitlines()[-1][:150]}) "
+                f"→ kept the first version")
             continue
         tmp = Path(files[i]).with_name(f"redo_{Path(files[i]).name}")
         if bs.render_scene(code, lengths[i], tmp, workdir, A(i), sid(i), int(max(150, left - 30)), "fast"):
@@ -660,7 +687,9 @@ def _blender_pass(script, scenes, lengths, files, workdir, seed, cuts=None) -> l
     assets["model_faces"] = int(CFG.get("models3d", {}).get("model_faces", 150000))
     cuts = cuts or [[] for _ in range(n)]
     lite = {}                                   # scene → 1/2: same scene with lighter render settings (too slow)
-    A = lambda i: {**assets, "cuts": cuts[i], "lite": lite.get(i, 0)}   # noqa: E731  (own cut times + weight)
+    expo = {}                                   # scene → exposure correction measured from its preview
+    A = lambda i: {**assets, "cuts": cuts[i], "lite": lite.get(i, 0),   # noqa: E731  (own cut times + weight)
+                   "exposure": expo.get(i, 0.0)}
 
     # 3) build check + one fix round
     def check_all(idx):
@@ -689,6 +718,16 @@ def _blender_pass(script, scenes, lengths, files, workdir, seed, cuts=None) -> l
                 errors[i] = err
         return pv, est
     previews, est = previews_for(range(n))
+    # 4a) brightness: a preview that is too dark or washed out gets its exposure corrected, then is shown again
+    for i in list(previews):
+        e = _exposure_fix(Path(workdir) / f"still_{sid(i)}.png")
+        if e:
+            expo[i] = e
+    if expo:
+        p_, e_ = previews_for(list(expo))
+        previews.update(p_)
+        est.update(e_)
+        log("Brightness corrected: " + ", ".join(f"scene {i + 1} ({v:+.1f} stops)" for i, v in sorted(expo.items())))
     # 4b) scene weight limit: a scene that would take longer than ~scene_max_min gets lighter settings
     #     (fewer lamps, thinner mist, simpler models and light paths) and is measured again, BEFORE rendering
     cap = float(B.get("scene_max_min", 22)) * 60

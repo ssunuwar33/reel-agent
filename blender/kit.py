@@ -31,17 +31,19 @@ _cam_info = {}       # how the main camera was set up (used to add the second ca
 _close = None        # what the close-up angle should show (set by close_up())
 _shots = []          # [(camera, start_s, end_s)] once finish() has added the extra angles
 _labels = []
+_actors = []        # the real things a scene is about (model() / person() / planet()): the camera's default subject
+_sky_kind = "day"
 _physics = False
 _rng = random.Random(1)
 
 
 # ── setup ────────────────────────────────────────────────────────────────────
 def init(duration=4.0, fps=15, res=(540, 960), samples=6, seed=1, assets=None, bloom=True):
-    global FPS, DURATION, ASSETS, _cam, _labels, _physics, _rng, _cam_info, _close, _shots
+    global FPS, DURATION, ASSETS, _cam, _labels, _physics, _rng, _cam_info, _close, _shots, _actors, _sky_kind
     FPS, DURATION = int(fps), float(duration)
     ASSETS = {"hdri": None, "textures": {}, "models": {}, "photos": {}, "cuts": [], **(assets or {})}
     _cam, _labels, _physics, _rng = None, [], False, random.Random(seed)
-    _cam_info, _close, _shots = {}, None, []
+    _cam_info, _close, _shots, _actors, _sky_kind = {}, None, [], [], "day"
     _budget.update(particles=0, copies=0)
     bpy.ops.wm.read_factory_settings(use_empty=True)
     sc = bpy.context.scene
@@ -58,6 +60,7 @@ def init(duration=4.0, fps=15, res=(540, 960), samples=6, seed=1, assets=None, b
     sc.render.fps = FPS
     sc.frame_start, sc.frame_end = 1, max(2, round(DURATION * FPS))
     sc.view_settings.view_transform = "AgX"
+    sc.view_settings.exposure = max(-2.0, min(3.0, float(ASSETS.get("exposure", 0) or 0)))   # set from the preview
     try:
         sc.view_settings.look = "AgX - Punchy"      # livelier colour and contrast than plain AgX
     except TypeError:
@@ -329,6 +332,8 @@ def _assign(obj, m):
 def sky(kind="day", strength=1.0, sun_angle=None, turn=0.0, hdri=True):
     """kind: day | sunset | sunrise | overcast | night | studio | space | indoor.
     Uses the real sky photo from Poly Haven when one was fetched for this scene (hdri=True)."""
+    global _sky_kind
+    _sky_kind = kind
     w = bpy.context.scene.world
     nt = w.node_tree
     nt.nodes.clear()
@@ -437,6 +442,8 @@ def three_point(subject=None, strength=1.0, camera_angle=None):
     camera, a big soft cool fill on the other side, and a rim spot light from behind that outlines the edges
     so the subject separates from the background. Use it for a hero object (studio/indoor/night scenes or
     close-ups), not instead of the sun outdoors."""
+    if ASSETS.get("auto_light") is not False:      # the automatic film lighting already does this
+        return []
     objs = _as_list(subject) or [o for o in bpy.context.scene.objects if o.type in ("MESH", "CURVE", "FONT")
                                  and not o.get("kit_bg") and o.dimensions.length < 150]
     bpy.context.view_layer.update()
@@ -843,6 +850,7 @@ def model(name, loc=(0, 0, 0), rot=(0, 0, 0), size=1.0):
     g.scale = (size / big,) * 3
     g.location = loc
     g.rotation_euler = Euler([math.radians(a) for a in rot])
+    _actors.append(g)
     return g
 
 
@@ -1208,6 +1216,7 @@ def person(loc=(0, 0, 0), pose="stand", gender="female", age=30, skin="light", b
     vis = [o for o in meshes if not o.hide_render]
     lo, _hi = _shape_bounds(vis)                  # feet on the ground (sitting → the seat is the shins' height)
     rig.location.z -= (lo.z - handle.location.z) / max(1e-6, handle.scale.z)
+    _actors.append(handle)
     return handle
 
 
@@ -1733,6 +1742,7 @@ def planet(key, radius=1.0, loc=(0, 0, 0), spin=12.0, atmosphere=None):
         for fc in _fcurves(o):
             for kp in fc.keyframe_points:
                 kp.interpolation = "LINEAR"
+    _actors.append(o)
     return o
 
 def counter(start, end, t0=0.0, t1=None, loc=(0, 0, 2), size=0.6, decimals=0, prefix="", suffix="",
@@ -1818,14 +1828,24 @@ def _bounds(objs):
     return lo, hi
 
 
+SHOT_SIZE = {"close": 1.0, "medium": 1.7, "wide": 2.8}
+
+
 def camera(target=None, distance="auto", height=0.18, move="orbit", angle=-60.0, sweep=35.0,
-           lens=30, subject=None):
-    """Adds the camera and its move. target = what it looks at; distance "auto" frames everything (or
-    `subject`, a list of objects). height = 0 (eye level) … 1 (overhead). move: orbit | dolly_in |
-    dolly_out | pan_left | pan_right | crane_up | crane_down | static | push_orbit.
-    angle = where the camera starts around the subject (degrees, -90 = front)."""
+           lens=30, subject=None, shot="close"):
+    """Adds the camera and its move. The camera FRAMES ITSELF from the real size of `subject` (the thing the
+    voice talks about; default = the real models/people in the scene): shot "close" = it fills the safe area,
+    "medium" = with some surroundings, "wide" = where-are-we. height = 0 (eye level) … 1 (overhead).
+    move: orbit | dolly_in | dolly_out | pan_left | pan_right | crane_up | crane_down | static | push_orbit.
+    angle = where the camera starts around the subject (degrees, -90 = front). A number for distance is
+    only a hint: it is kept within 0.75-1.4x of the automatic framing so nothing ends up tiny or cut off."""
     global _cam
     sc = bpy.context.scene
+    hint = None if distance == "auto" else float(distance)
+    distance = "auto"
+    lens = max(22, min(70, float(lens)))
+    if subject is None and _actors:                # default subject: the real things, never the whole set
+        subject = [a for a in _actors if a is not None and not a.get("kit_bg")]
     cd = bpy.data.cameras.new("Cam")
     cd.lens, cd.sensor_fit = lens, "VERTICAL"
     cd.shift_y = -0.05           # subject sits a little above centre: under the title, above the captions
@@ -1840,7 +1860,8 @@ def camera(target=None, distance="auto", height=0.18, move="orbit", angle=-60.0,
     bpy.context.view_layer.update()
     lo, hi = _bounds(objs)
     centre = Vector(target) if target is not None else (lo + hi) / 2     # aims at the subject unless told otherwise
-    radius = max(0.5, (hi - lo).length / 2)
+    radius = max(0.02, (hi - lo).length / 2)      # small things (an ice cube, a coin) get a truly close shot
+    cd.clip_start = max(0.002, min(0.1, radius * 0.05))
     auto = distance == "auto"
     if auto:
         hfov = 2 * math.atan(cd.sensor_height * (sc.render.resolution_x / sc.render.resolution_y) / 2 / lens)
@@ -1874,6 +1895,9 @@ def camera(target=None, distance="auto", height=0.18, move="orbit", angle=-60.0,
         mid = (lambda s: pos((a0 + a1) / 2, (d0 + d1) / 2 * s, (e0 + e1) / 2), 1.0)
         ends = [(lambda s, a=az_, d=d_, e=e_: pos(a, d * s, e), 1.2) for _, az_, d_, e_ in plan]
         k = _safe_fit(_cam, objs, [mid] + ends)      # middle of the move fits exactly; the ends may drift a little
+        k *= SHOT_SIZE.get(str(shot), 1.0)
+        if hint is not None:                          # the director's number, kept near the automatic framing
+            k *= max(0.75, min(1.4, hint / max(1e-3, distance * k)))
         plan = [(t, az, d * k, e) for t, az, d, e in plan]
         distance *= k
     for t, az, dist, e in plan:
@@ -2045,11 +2069,114 @@ def _face_cameras(o):
 
 
 # ── finish & render (called by the runner) ───────────────────────────────────
+def _bg(*objs):
+    for o in objs:
+        if o is not None:
+            o["kit_bg"] = True
+    return objs[0] if len(objs) == 1 else objs
+
+
+def stage(kind="table", time=None):
+    """A ready, tested, well-lit SET with real surfaces. Call it once at the start of a scene instead of
+    building floors, walls, ground and sky yourself. Returns the height (z) of the surface to put things on.
+    kind: table (wooden table, soft backdrop) | kitchen (counter with marble top, tiled wall) | room (floor,
+    walls, daylight) | road (asphalt road with lane lines, kerbs, pavement, grass) | outdoor (grass, real sky) |
+    studio (seamless backdrop) | night_street (the road at night) | space.
+    time: day | sunset | overcast | night (outdoor sets; default day)."""
+    kind = str(kind).lower()
+    if kind in ("night_street", "street_night"):
+        kind, time = "road", "night"
+    if kind == "space":
+        sky("space")
+        return 0.0
+    if kind in ("table", "tabletop", "desk"):
+        sky("indoor")
+        _bg(plane((30, 30), loc=(0, 0, 0), m=mat("wood", color="#6b4f3a")))
+        _bg(box((3.2, 1.6, 0.06), loc=(0, 0.3, 0.75), m=mat("wood"), bevel=0.01))
+        _bg(plane((30, 12), loc=(0, 2.2, 3), rot=(90, 0, 0), m=mat("plaster", color="#8f8a83")))
+        return 0.78
+    if kind in ("kitchen", "counter"):
+        sky("indoor")
+        _bg(plane((30, 30), loc=(0, 0, 0), m=mat("tiles", color="#d9d4cb")))
+        _bg(box((3.4, 0.7, 0.88), loc=(0, 0.35, 0.44), m=mat("wood", color="#5e4636"), bevel=0.01))
+        _bg(box((3.5, 0.74, 0.04), loc=(0, 0.33, 0.9), m=mat("granite", color="#55524e"), bevel=0.006))
+        _bg(plane((3.5, 0.7), loc=(0, 0.71, 1.27), rot=(90, 0, 0), m=mat("tiles", color="#8aa3ad")))
+        _bg(plane((30, 12), loc=(0, 0.72, 4), rot=(90, 0, 0), m=mat("plaster", color="#b9b2a6")))
+        return 0.92
+    if kind in ("room", "living_room", "indoor"):
+        sky("indoor")
+        _bg(plane((12, 12), loc=(0, 0, 0), m=mat("wood")))
+        _bg(plane((12, 5), loc=(0, 3.5, 2.5), rot=(90, 0, 0), m=mat("plaster", color="#a9b3a6")))
+        _bg(plane((12, 5), loc=(-4.5, 0, 2.5), rot=(90, 0, 90), m=mat("plaster", color="#9fa99c")))
+        return 0.0
+    if kind in ("road", "street"):
+        sky(time or "day")
+        ground("grass")
+        _bg(plane((300, 7), loc=(0, 0, 0.01), m=mat("asphalt")))
+        for x in range(-60, 61, 6):
+            _bg(plane((3, 0.14), loc=(x, 0, 0.015), m=mat("#f2f2ee", rough=0.6)))
+        for y in (-3.6, 3.6):
+            _bg(box((300, 0.2, 0.14), loc=(0, y, 0.07), m=mat("concrete"), bevel=0.01))
+            _bg(plane((300, 2.4), loc=(0, y + (1.3 if y > 0 else -1.3), 0.13), m=mat("concrete", color="#bdb8b0")))
+        return 0.01
+    if kind == "studio":
+        sky("studio")
+        ground("studio")
+        return 0.0
+    sky(time or "day")                      # outdoor / garden / park
+    ground("grass")
+    return 0.0
+
+
+def _film_light(sc):
+    """Film-set lighting on the subject, whatever the director did: a big soft key light beside the camera,
+    a softer fill on the other side and a rim light behind, sized and powered from the subject's real size
+    and the camera distance. Night scenes stay dark around the subject but the subject is always visible."""
+    if ASSETS.get("auto_light") is False or _sky_kind == "space" or not _cam_info.get("objs"):
+        return
+    objs = _cam_info["objs"]
+    try:
+        lo, hi = _bounds(objs)
+    except Exception:
+        return
+    centre = (lo + hi) / 2
+    radius = max(0.08, (hi - lo).length / 2)
+    dist = max(radius * 2.5, float(_cam_info.get("distance", radius * 4)))
+    az0 = math.radians(float(_cam_info.get("angle", -60)))
+    night = _sky_kind == "night"
+    outside = _sky_kind in ("day", "sunset", "sunrise", "overcast")
+    base = (14.0 if night else 9.0 if outside else 16.0)
+    for name, daz, el, share, size in (("key", 40, 38, 1.0, 1.6), ("fill", -55, 12, 0.4, 2.2),
+                                       ("rim", 165, 48, 0.7, 1.0)):
+        a = az0 + math.radians(daz)
+        e = math.radians(el)
+        d = dist * 0.9
+        pos = centre + Vector((math.cos(a) * math.cos(e), math.sin(a) * math.cos(e), math.sin(e))) * d
+        L = bpy.data.lights.new(f"film_{name}", "AREA")
+        L.shape, L.size = "DISK", radius * size * 1.6
+        L.energy = base * share * d * d          # same brightness on the subject at any scale
+        L.color = (1.0, 0.95, 0.9) if name == "key" else (0.9, 0.95, 1.0) if name == "fill" else (1, 1, 1)
+        try:
+            L.cycles.cast_shadow = name != "fill"
+        except AttributeError:
+            pass
+        o = bpy.data.objects.new(f"film_{name}", L)
+        sc.collection.objects.link(o)
+        o.location = pos
+        t = o.constraints.new("TRACK_TO")
+        tgt = bpy.data.objects.new(f"film_{name}_aim", None)
+        sc.collection.objects.link(tgt)
+        tgt.location = centre
+        t.target, t.track_axis, t.up_axis = tgt, "TRACK_NEGATIVE_Z", "UP_Y"
+        o.visible_camera = False                    # the lamp itself never shows in the picture
+
+
 def finish():
     sc = bpy.context.scene
     _lighten(sc)
     if _cam is None:
         camera()
+    _film_light(sc)
     sc.camera = _cam
     _add_shots(sc)
     _follow_subject(sc)
