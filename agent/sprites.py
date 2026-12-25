@@ -257,19 +257,28 @@ def background(key: str, place: str, pics: Path, tmp: Path) -> dict | None:
 
 
 # ── all of it ─────────────────────────────────────────────────────────────────
+BODY_PART = re.compile(r"\b(hands?|fingers?|ears?|eyes?|arms?|feet|foot|legs?|faces?|heads?|mouths?|noses?|"
+                       r"teeth|tooth|skin|lungs?|brain|heart|stomach|palms?|thumbs?|lips?)\b", re.I)
+
+
 def gather(refs: list[dict], ready: dict, places: list[str], workdir: Path) -> dict:
     """→ {"objects": {key: …}, "backgrounds": {key: …}} with real pictures for the 2.5D scenes."""
     pics = Path(workdir) / "pics"
     tmp = Path(workdir)
     pics.mkdir(parents=True, exist_ok=True)
     objects, backgrounds = {}, {}
-    jobs = []
+    jobs, aliases = [], {}
     for it in refs:
         k = it["key"]
         m = ready.get(k)
         if it.get("use") not in (None, "reference") or it.get("pure_effect"):
             continue
         if m and m.get("kind") == "person":
+            if BODY_PART.search(f"{k} {it.get('looks_like', '')}".replace("_", " ")):
+                continue                            # a hand or an ear is not a whole person: the director draws it
+            if any(j[0] == "person" for j in jobs):
+                aliases[k] = next(j[1] for j in jobs if j[0] == "person")   # one person per reel, reused
+                continue
             jobs.append(("person", k, it))
         elif m and m.get("path"):
             jobs.append(("model", k, dict(m, looks_like=it.get("looks_like", ""))))
@@ -289,6 +298,9 @@ def gather(refs: list[dict], ready: dict, places: list[str], workdir: Path) -> d
         for k, res in ex.map(run, jobs):
             if res:
                 objects[k] = res
+    for k, same in aliases.items():
+        if same in objects:
+            objects[k] = dict(objects[same], key=k)
     for i, place in enumerate(places[:3]):
         if os.environ.get("PEXELS_API_KEY"):
             bg = background(f"p{i + 1}", place, pics, tmp)

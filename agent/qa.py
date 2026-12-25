@@ -27,7 +27,7 @@ except ImportError:
 Q = CFG.get("quality_check", {})
 
 QA_SYSTEM = """You are the final quality checker of a short explainer reel (vertical video, female voiceover,
-3D or flat 2D animated scenes). You are strict but fair, and you judge it the way a normal viewer on their phone would see it."""
+3D or 2.5D animated scenes). You are strict but fair, and you judge it the way a normal viewer on their phone would see it."""
 
 
 def _facts(run_log: str) -> dict:
@@ -103,7 +103,7 @@ NARRATION (time → what the voice says):
 The image qa_sheet.jpg shows {len(times)} stills from the finished reel, numbered with their time.
 Check, still by still, against what is being said at that time:
 1. MATCH: does the picture show what the voice says at that moment (the right object doing the right thing)?
-2. REAL: {"in this FLAT 2D illustrated style, are real things drawn RECOGNISABLY (right silhouette and details)? Simple flat drawings are the style and are fine" if str(CFG.get("video", {}).get("engine")) == "2d" else "do real things (people, hands, animals, vehicles, machines, food, planets, tools) look like real models — not boxes, cones, cylinders or plain balls pretending to be them?"}
+2. REAL: {"in this 2.5D style (shaded drawings mixed with real-looking pictures of objects and people), is every real thing RECOGNISABLE (right silhouette and details), at a believable size, standing on something (not floating, not a person on a table), and does it all look like ONE scene? Real-looking pictures next to drawn effects (arrows, labels, bubbles, glow) are the intended style and are fine" if str(CFG.get("video", {}).get("engine")) == "2d" else "do real things (people, hands, animals, vehicles, machines, food, planets, tools) look like real models — not boxes, cones, cylinders or plain balls pretending to be them?"}
 3. BROKEN: empty, black, white-flash, blurry-mush or nearly empty frames; a scene from a different world
    (snow, a studio) that doesn't fit the story; text hidden behind other text.
 4. UNDERSTANDABLE: would a normal 12-year-old understand the idea from this video?

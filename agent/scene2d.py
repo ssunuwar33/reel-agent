@@ -102,7 +102,12 @@ ANIMATION (JavaScript; `tl` is the scene's GSAP timeline, `K` the kit; times in 
             real sizes in proportion: a 0.3 m bottle next to a 1.7 m person is ~1/6 as tall), yaw = which angle
             (the listed angles; -20 = a nice three-quarter view); a contact shadow is added
         K.turnSprite(sel, t0, t1, toYaw)  the real object turns to another angle (looks like a 3D spin)
-        K.person("key", {id, parent, x, y, h, pose})  a REAL-LOOKING person; K.pose(sel, t, "point") changes pose
+        K.person("key", {id, parent, x, y, h, pose, crop})  a REAL-LOOKING person; K.pose(sel, t, "point")
+            changes pose. crop "full" (default, whole body), "waist" (waist up) or "chest" (chest up): h is the
+            VISIBLE height and y the bottom edge of what shows. People stand on the FLOOR (y 1150-1240), never on
+            a table or counter. With a small object (a cracker, a phone, a cup) use crop "waist" or "chest" and a
+            big h (700-900) so the hands and the object read clearly — never a whole tiny person next to a tiny
+            object.
         K.photoBg("key", {id, parent, auto, push})  a REAL photo of the place as the WHOLE background, with
             depth: it gently pushes in by itself (auto: false to stop that). Put it FIRST: a <g id="s1_set"></g>
             placeholder in the svg, then K.photoBg("p1", {id: "s1_bg", parent: "#s1_set"}) in the js.
@@ -110,6 +115,11 @@ ANIMATION (JavaScript; `tl` is the scene's GSAP timeline, `K` the kit; times in 
             things move more than far ones, like real 3D;  K.photoPush(t0, t1, amount, "#s1_bg")  pushes in (0..1).
             Place objects on the photo's real surfaces (look at where the counter/floor/road is in the photo
             description) and keep their sizes believable. With a photo background, don't draw a set yourself.
+        ONE LOOK: real pictures, drawn objects and the set must look like ONE scene: draw the set and every
+        drawn object in the shaded 2.5D style (box3d/cyl3d/slab with materials, g_* gradients, contact shadows),
+        never flat cartoon shapes next to a real picture; same light (from the top-left); real sizes in
+        proportion; everything standing on the same floor or surface. Every object stays fully inside the
+        frame (x 60-1020) at every moment, also after K.zoom.
         Animate real pictures like anything else (K.drop, K.move, K.float, K.squash, K.zoom on them). Drawn
         effects (bubbles, cold waves, arrows, labels, frost, steam) go ON TOP of them. Use a real picture for
         every listed object in every scene it appears in; draw (box3d/cyl3d/paths) only what has none.
@@ -421,8 +431,11 @@ def _check_and_redraw(script, scenes, lengths, files, workdir, specs, done) -> N
 scene_check.jpg shows 3 frames (start, middle, end) of each scene, labelled SCENE n.
 A scene is BAD if: a viewer can't tell what it shows or it doesn't show what the voice says; the frames don't
 change (nothing happens); a frame is empty or broken (missing drawing, shapes in the wrong place, overlapping
-mess); the thing the voice names is small or unrecognisable; text is cut off. Simple flat drawings are the
-STYLE — that is fine; judge clarity and correctness.
+mess); the thing the voice names is small or unrecognisable; text or the main object is cut off at the frame
+edge; sizes are wrong (a person standing on a table, a person as big as a car, a tiny object next to a whole
+tiny person); real-looking pictures clash with flat cartoon drawings next to them. The STYLE is shaded 2.5D
+drawings mixed with real-looking pictures of objects and people — that is fine; judge clarity, sizes and
+correctness.
 OUTPUT JSON ONLY: {{"bad": [{{"scene": 3, "problem": "what is wrong, and what the frame should show instead"}}]}}""",
                    max_tokens=2000, images=[str(sheet)])
     bad = {int(b["scene"]) - 1: str(b.get("problem", ""))[:400] for b in (out.get("bad") or [])

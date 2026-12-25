@@ -510,20 +510,28 @@
   // a real-looking person (MakeHuman) in a pose, bottom-centre at (x, y), h pixels tall
   K.person = (key, o = {}) => {
     const v = P().objects[key]; if (!v || !v.poses) return null;
-    const { x = 540, y = 1180, h = 640, pose = Object.keys(v.poses)[0], id = null } = o;
+    const { x = 540, y = 1180, h = 640, pose = Object.keys(v.poses)[0], id = null, crop = "full" } = o;
     const g = el("g", id ? { id } : {}, parentOf(o));
-    const asp = v.aspect[pose] || 0.4, w = h * asp;
-    K.contact(x, y - 4, w * 1.1, g);
-    const im = el("image", { href: v.poses[pose], x: x - w / 2, y: y - h, width: w, height: h,
-      preserveAspectRatio: "xMidYMax meet" }, g);
-    g._pp = { v, im, x, y, h };
+    const frac = crop === "chest" ? 0.32 : crop === "waist" ? 0.48 : 1, H = h / frac;   // H = whole-body height
+    const asp = v.aspect[pose] || 0.4, w = H * asp;
+    let host = g;
+    if (frac < 1) {                                    // show only the top part, bottom edge at y
+      const root = $("#stage"); let defs = root.querySelector("defs"); if (!defs) defs = el("defs", {}, root);
+      const cid = `pc_${Math.random().toString(36).slice(2, 8)}`, cp = el("clipPath", { id: cid }, defs);
+      el("rect", { x: x - H, y: y - h - 20, width: 2 * H, height: h + 20 }, cp);
+      host = el("g", { "clip-path": `url(#${cid})` }, g);
+    } else K.contact(x, y - 4, w * 1.1, g);
+    const top = y - h;
+    const im = el("image", { href: v.poses[pose], x: x - w / 2, y: top, width: w, height: H,
+      preserveAspectRatio: "xMidYMin meet" }, host);
+    g._pp = { v, im, x, y, h: H, top };
     return g;
   };
   K.pose = (s, t, pose) => {
     const g = $(s); if (!g || !g._pp || !g._pp.v.poses[pose]) return;
     const pp = g._pp, asp = pp.v.aspect[pose] || 0.4, w = pp.h * asp, prev = {};
     K.tl.call(() => { pp.im.setAttribute("href", pp.v.poses[pose]); pp.im.setAttribute("x", pp.x - w / 2);
-      pp.im.setAttribute("width", w); }, [], K.at(t));
+      pp.im.setAttribute("width", w); pp.im.setAttribute("y", pp.top); }, [], K.at(t));
     K.tl.fromTo(g, { scaleY: 0.97, transformOrigin: "50% 100%" }, { scaleY: 1, duration: 0.25, ease: "back.out(2)",
       immediateRender: false }, K.at(t));
   };
