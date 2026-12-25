@@ -4088,5 +4088,100 @@
     "youtube_id": "BCuPZfx1Uyg",
     "facebook_id": "1152061307447222",
     "posted_utc": "2026-12-25T19:01Z"
+  },
+  {
+    "date": "2026-12-25",
+    "slot": "usa",
+    "slot_key": "usa@2026-12-26T00:00Z",
+    "release_tag": "20261226-0000-usa",
+    "topic": "Why a hot glass dish can shatter",
+    "title": "Why Hot Glass Dishes Crack",
+    "format": "doing_it_wrong",
+    "status": "held_by_check",
+    "posted": {},
+    "quality_check": {
+      "verdict": "fail",
+      "score": 4,
+      "problems": [
+        "#2 (4.5s): The dish is a huge, odd trapezoid with red stripes. It doesn't look like a glass dish, and it's cropped and out of scale.",
+        "#3 (7.5s): The same giant striped tub is shown. Nothing shows the bottom cooling fast, and the caption \"COUNTER COOLS\" sits in a box that is too big for it.",
+        "#4 (10.4s): The dish is a floating dotted block of peach and blue. It isn't recognisable as glass, and it doesn't sit on the counter.",
+        "#5 (13.4s): The floating dotted block again. The picture doesn't make 'bottom shrinks, top stays big' clear.",
+        "#8 (22.4s): The dish is a plain block with arrows. It doesn't show a crack, even though the voice says the glass cracks.",
+        "#9 (25.4s): The dish is held by oven mitts above the towel, which fits. The scale is odd, though, because the towel is tiny and the dish is oddly drawn.",
+        "#10 (28.3s): The dish is tilted and looks like it is floating on or beside the towel. It isn't clearly resting on anything.",
+        "#11 (31.3s): The dish is a blank block on a wooden board. It looks like a box, not a dish, and the two 76°C labels are unclear."
+      ]
+    },
+    "ai_tokens": {
+      "in": 247643,
+      "out": 115114,
+      "cache_read": 25450,
+      "calls": 32,
+      "searches": 0,
+      "api_usd": 2.622,
+      "steps": {
+        "research": {
+          "in": 26025,
+          "out": 9406,
+          "calls": 3
+        },
+        "topic-contest": {
+          "in": 6083,
+          "out": 1231,
+          "calls": 3
+        },
+        "factcheck": {
+          "in": 7836,
+          "out": 358,
+          "calls": 3
+        },
+        "writing": {
+          "in": 20236,
+          "out": 14000,
+          "calls": 3
+        },
+        "review": {
+          "in": 58379,
+          "out": 12865,
+          "calls": 8
+        },
+        "rewrite": {
+          "in": 61671,
+          "out": 26445,
+          "calls": 5
+        },
+        "references": {
+          "in": 2312,
+          "out": 1049,
+          "calls": 1
+        },
+        "models": {
+          "in": 13444,
+          "out": 905,
+          "calls": 1
+        },
+        "director": {
+          "in": 13337,
+          "out": 34391,
+          "calls": 2
+        },
+        "director-verify": {
+          "in": 6565,
+          "out": 668,
+          "calls": 1
+        },
+        "director-fix": {
+          "in": 24701,
+          "out": 13109,
+          "calls": 1
+        },
+        "qa": {
+          "in": 7054,
+          "out": 687,
+          "calls": 1
+        }
+      }
+    }
   }
 ]
