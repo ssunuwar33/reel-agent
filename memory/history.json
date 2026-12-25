@@ -3989,5 +3989,104 @@
         }
       }
     }
+  },
+  {
+    "date": "2026-12-25",
+    "slot": "europe",
+    "slot_key": "europe@2026-12-25T18:36Z",
+    "release_tag": "20261225-1836-europe",
+    "topic": "Why the turkey keeps cooking after it leaves the oven",
+    "title": "Why Roasts Keep Cooking",
+    "format": "how_it_works",
+    "status": "posted",
+    "posted": {
+      "youtube": "https://youtube.com/shorts/BCuPZfx1Uyg",
+      "facebook": "https://www.facebook.com/reel/1152061307447222",
+      "instagram": "https://www.instagram.com/reel/DhYev7QsJPv/"
+    },
+    "quality_check": {
+      "verdict": "pass",
+      "score": 7,
+      "problems": [
+        "#1 (1.5s): The turkey is cut, but the middle looks like a pale grey blob. It doesn't clearly read as dry and grey inside.",
+        "#3 (7.4s): The turkey is already on the board next to the oven while the voice is describing the oven. The turkey isn't in the oven, so the picture doesn't match the words.",
+        "#7 (19.2s): The hands look like blocky gloves with green cuffs. The mug is small, and it isn't clear that the hand is cold.",
+        "#10 (28.0s): The whole turkey sits on a board that looks like a blurry surface. A clock is the only sign of waiting. Mostly okay.",
+        "#11 (31.0s): The frame is faded and washed out, and a red X sits oddly behind the turkey. The 'Rest' label is faint and hard to read."
+      ]
+    },
+    "ai_tokens": {
+      "in": 128043,
+      "out": 77913,
+      "cache_read": 33535,
+      "calls": 16,
+      "searches": 0,
+      "api_usd": 1.8539,
+      "steps": {
+        "research": {
+          "in": 10254,
+          "out": 2934,
+          "calls": 1
+        },
+        "topic-contest": {
+          "in": 2144,
+          "out": 406,
+          "calls": 1
+        },
+        "factcheck": {
+          "in": 6221,
+          "out": 295,
+          "calls": 2
+        },
+        "writing": {
+          "in": 6814,
+          "out": 4436,
+          "calls": 1
+        },
+        "review": {
+          "in": 14825,
+          "out": 2259,
+          "calls": 2
+        },
+        "rewrite": {
+          "in": 11867,
+          "out": 5068,
+          "calls": 1
+        },
+        "references": {
+          "in": 2310,
+          "out": 1290,
+          "calls": 1
+        },
+        "models": {
+          "in": 19458,
+          "out": 1314,
+          "calls": 2
+        },
+        "director": {
+          "in": 13581,
+          "out": 48063,
+          "calls": 2
+        },
+        "director-verify": {
+          "in": 6576,
+          "out": 645,
+          "calls": 1
+        },
+        "director-fix": {
+          "in": 26935,
+          "out": 10757,
+          "calls": 1
+        },
+        "qa": {
+          "in": 7058,
+          "out": 446,
+          "calls": 1
+        }
+      }
+    },
+    "youtube_id": "BCuPZfx1Uyg",
+    "facebook_id": "1152061307447222",
+    "posted_utc": "2026-12-25T19:01Z"
   }
 ]
