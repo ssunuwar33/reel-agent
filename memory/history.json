@@ -3800,5 +3800,100 @@
         }
       }
     }
+  },
+  {
+    "date": "2026-12-25",
+    "slot": "europe",
+    "slot_key": "europe@2026-12-25T18:00Z",
+    "release_tag": "20261225-1800-europe",
+    "topic": "Why jumpers shock you in winter",
+    "title": "Why Jumpers Zap You",
+    "format": "everyday_mystery",
+    "status": "held_by_check",
+    "posted": {},
+    "quality_check": {
+      "verdict": "fail",
+      "score": 4,
+      "problems": [
+        "#1 (1.5s): The person is tiny and far away. The door is a flat brown slab, and no one is pulling off a jumper in the dark.",
+        "#2 (4.4s): There is no clear door handle and no zap. It shows a flat door slab and a tiny figure.",
+        "#5 (13.3s): The person is tiny and the jumper isn't being rubbed against clothes. The charge transfer isn't visible.",
+        "#6 (16.3s): The balloon floats above the person's head, and no one is rubbing it on hair. The idea of charge moving across isn't shown.",
+        "#7 (19.2s): The hair doesn't visibly lift toward the balloon. The balloon is far above the head, and the glowing dots don't explain anything.",
+        "#8 (22.2s): The setting is a road with a green background, which doesn't fit the story. The idea of dry winter air isn't clear.",
+        "#9 (25.1s): The scene is still an odd road with streaks. It doesn't show cold, dry air or charge stuck on the person.",
+        "#10 (28.1s): The door is a plain slab with no metal handle. The person isn't reaching for it."
+      ]
+    },
+    "ai_tokens": {
+      "in": 270502,
+      "out": 104844,
+      "cache_read": 91930,
+      "calls": 28,
+      "searches": 0,
+      "api_usd": 2.5467,
+      "steps": {
+        "research": {
+          "in": 19834,
+          "out": 6644,
+          "calls": 2
+        },
+        "topic-contest": {
+          "in": 4317,
+          "out": 841,
+          "calls": 2
+        },
+        "factcheck": {
+          "in": 8512,
+          "out": 1056,
+          "calls": 3
+        },
+        "models": {
+          "in": 34204,
+          "out": 1352,
+          "calls": 5
+        },
+        "writing": {
+          "in": 8671,
+          "out": 3969,
+          "calls": 1
+        },
+        "review": {
+          "in": 7420,
+          "out": 1614,
+          "calls": 1
+        },
+        "references": {
+          "in": 2308,
+          "out": 1226,
+          "calls": 1
+        },
+        "director": {
+          "in": 32596,
+          "out": 30104,
+          "calls": 1
+        },
+        "director-review": {
+          "in": 96308,
+          "out": 29958,
+          "calls": 3
+        },
+        "director-verify": {
+          "in": 15784,
+          "out": 1516,
+          "calls": 2
+        },
+        "director-fix": {
+          "in": 33654,
+          "out": 25960,
+          "calls": 6
+        },
+        "qa": {
+          "in": 6894,
+          "out": 604,
+          "calls": 1
+        }
+      }
+    }
   }
 ]
