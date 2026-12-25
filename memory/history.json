@@ -3895,5 +3895,99 @@
         }
       }
     }
+  },
+  {
+    "date": "2026-12-25",
+    "slot": "europe",
+    "slot_key": "europe@2026-12-25T18:06Z",
+    "release_tag": "20261225-1806-europe",
+    "topic": "How a Christmas cracker snaps",
+    "title": "How A Cracker Goes Bang",
+    "format": "how_it_works",
+    "status": "held_by_check",
+    "posted": {},
+    "quality_check": {
+      "verdict": "fail",
+      "score": 4,
+      "problems": [
+        "#3 (7.0s): A realistic 3D woman stands on the table next to a tiny cracker. This clashes with the flat 2D style, and it doesn't show 'what's making that sound'.",
+        "#6 (15.5s): The frame is cut off and looks like a mid-transition. The cracker is split and half off-screen, so you can't see the 'pull' or the strips sliding.",
+        "#8 (21.1s): This is meant to show rubbing hands on a cold day. Instead it shows an orange blob or flame shape with a 'Heat' label and no hands. It doesn't match the narration.",
+        "#9 (23.9s): The frame is washed out, almost white and nearly empty. It shows a faint table and strips, with no clear rubbing or heat.",
+        "#10 (26.8s): A cluster of orange balls stands in for a puff of hot gas. It's vague and doesn't read as powder popping.",
+        "#11 (29.6s): The cracker and a boy sit side by side with no visible gas burst or air jolt, so the sound-wave idea isn't shown.",
+        "#12 (32.4s): This is the same as #11. There are no sound waves or bang, and the boy just stands there."
+      ]
+    },
+    "ai_tokens": {
+      "in": 122543,
+      "out": 62183,
+      "cache_read": 27591,
+      "calls": 16,
+      "searches": 0,
+      "api_usd": 1.5541,
+      "steps": {
+        "research": {
+          "in": 10274,
+          "out": 3269,
+          "calls": 1
+        },
+        "topic-contest": {
+          "in": 2207,
+          "out": 373,
+          "calls": 1
+        },
+        "factcheck": {
+          "in": 4990,
+          "out": 521,
+          "calls": 2
+        },
+        "writing": {
+          "in": 6812,
+          "out": 3405,
+          "calls": 1
+        },
+        "review": {
+          "in": 14608,
+          "out": 2805,
+          "calls": 2
+        },
+        "rewrite": {
+          "in": 11394,
+          "out": 4882,
+          "calls": 1
+        },
+        "references": {
+          "in": 2292,
+          "out": 1135,
+          "calls": 1
+        },
+        "models": {
+          "in": 15489,
+          "out": 935,
+          "calls": 2
+        },
+        "director": {
+          "in": 13042,
+          "out": 19823,
+          "calls": 2
+        },
+        "director-verify": {
+          "in": 6335,
+          "out": 468,
+          "calls": 1
+        },
+        "director-fix": {
+          "in": 28241,
+          "out": 24004,
+          "calls": 1
+        },
+        "qa": {
+          "in": 6859,
+          "out": 563,
+          "calls": 1
+        }
+      }
+    }
   }
 ]
