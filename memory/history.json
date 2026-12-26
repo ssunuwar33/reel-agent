@@ -4273,5 +4273,105 @@
         }
       }
     }
+  },
+  {
+    "date": "2026-12-26",
+    "slot": "usa",
+    "slot_key": "usa@2026-12-26T12:20Z",
+    "release_tag": "20261226-1220-usa",
+    "topic": "Why the microwave plate spins",
+    "title": "Why The Microwave Plate Spins",
+    "format": "doing_it_wrong",
+    "status": "posted",
+    "posted": {
+      "youtube": "https://youtube.com/shorts/KZP76FNR9Qs",
+      "facebook": "https://www.facebook.com/reel/1924649618831300",
+      "instagram": "https://www.instagram.com/reel/DhaYYHMBnUx/"
+    },
+    "quality_check": {
+      "verdict": "pass",
+      "score": 6,
+      "problems": [
+        "#3 (6.8s): The microwave floats and tilts above the counter. A glowing rectangle sits in front of it and doesn't read as a door.",
+        "#4 (9.4s): The word \"Microwaves\" overlaps the title banner, so the text is hidden. The microwave still floats and tilts.",
+        "#6 (14.8s): The \"spots\" label is cut off at the left edge. The frame mixes a microwave with a pizza oven and looks cluttered.",
+        "#10 (25.6s): The title banner overlaps the top of the microwave frame. The scene is washed out, and the plate has no clear hot or cold spots.",
+        "#11 (28.4s): The \"COLD SPOT\" caption is faint and sits below the counter. The microwave appears to float.",
+        "#2 (4.0s): The ice shown on the pasta is only loosely linked to the \"edge burning hot\" line."
+      ]
+    },
+    "ai_tokens": {
+      "in": 205969,
+      "out": 86003,
+      "cache_read": 83665,
+      "calls": 18,
+      "searches": 0,
+      "api_usd": 2.2502,
+      "steps": {
+        "research": {
+          "in": 8914,
+          "out": 3386,
+          "calls": 1
+        },
+        "topic-contest": {
+          "in": 2019,
+          "out": 369,
+          "calls": 1
+        },
+        "factcheck": {
+          "in": 3737,
+          "out": 387,
+          "calls": 1
+        },
+        "writing": {
+          "in": 6832,
+          "out": 4374,
+          "calls": 1
+        },
+        "review": {
+          "in": 14681,
+          "out": 2565,
+          "calls": 2
+        },
+        "rewrite": {
+          "in": 11732,
+          "out": 4931,
+          "calls": 1
+        },
+        "references": {
+          "in": 2276,
+          "out": 1122,
+          "calls": 1
+        },
+        "models": {
+          "in": 14862,
+          "out": 1008,
+          "calls": 1
+        },
+        "director": {
+          "in": 65277,
+          "out": 33127,
+          "calls": 4
+        },
+        "director-verify": {
+          "in": 11799,
+          "out": 1106,
+          "calls": 2
+        },
+        "director-fix": {
+          "in": 56854,
+          "out": 33157,
+          "calls": 2
+        },
+        "qa": {
+          "in": 6986,
+          "out": 471,
+          "calls": 1
+        }
+      }
+    },
+    "youtube_id": "KZP76FNR9Qs",
+    "facebook_id": "1924649618831300",
+    "posted_utc": "2026-12-26T12:44Z"
   }
 ]
