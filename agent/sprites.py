@@ -331,6 +331,48 @@ def for_director(pics: dict) -> str:
             + "\n".join(rows))
 
 
+def sheet(pics: dict, out: Path) -> str:
+    """One image with every real picture (a nice angle / first pose) and its name, for the director to look at."""
+    from PIL import Image, ImageDraw
+    tiles = []
+    for k, v in pics.get("objects", {}).items():
+        if v["kind"] == "person":
+            f = list(v["poses"].values())[0]
+        else:
+            a = min(v["angles"], key=lambda x: abs(x + 20))
+            f = v["files"].get(str(float(a))) or list(v["files"].values())[0]
+        try:
+            im = Image.open(f).convert("RGBA")
+        except OSError:
+            continue
+        im.thumbnail((300, 300))
+        tiles.append((k, im))
+    for k, v in pics.get("backgrounds", {}).items():
+        try:
+            im = Image.open(v["layers"]["photo"]).convert("RGBA")
+            im.thumbnail((300, 300))
+            tiles.append((f"background {k}", im))
+        except (OSError, KeyError):
+            continue
+    if not tiles:
+        return ""
+    cols = min(4, len(tiles))
+    rows = (len(tiles) + cols - 1) // cols
+    canvas = Image.new("RGB", (cols * 320, rows * 350), (236, 236, 236))
+    d = ImageDraw.Draw(canvas)
+    try:
+        from PIL import ImageFont
+        font = ImageFont.load_default(size=26)
+    except (TypeError, OSError):
+        font = None
+    for n, (k, im) in enumerate(tiles):
+        x, y = (n % cols) * 320, (n // cols) * 350
+        canvas.paste(im, (x + 10 + (300 - im.width) // 2, y + 40 + (300 - im.height)), im)
+        d.text((x + 10, y + 6), f'"{k}"', fill=(20, 20, 20), font=font)
+    canvas.save(out, quality=88)
+    return str(out)
+
+
 def manifest(pics: dict) -> dict:
     """What the scene pages load: relative file names under assets/pics/ (copied in by scene2d)."""
     out = {"objects": {}, "backgrounds": {}}
