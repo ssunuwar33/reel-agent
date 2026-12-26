@@ -4373,5 +4373,149 @@
     "youtube_id": "KZP76FNR9Qs",
     "facebook_id": "1924649618831300",
     "posted_utc": "2026-12-26T12:44Z"
+  },
+  {
+    "date": "2026-12-26",
+    "slot": "europe",
+    "slot_key": "europe@2026-12-26T18:00Z",
+    "release_tag": "20261226-1800-europe",
+    "topic": "Why a wet finger makes a wine glass sing",
+    "title": "Make A Wine Glass Sing",
+    "format": "trick",
+    "status": "held_by_check",
+    "posted": {},
+    "quality_check": {
+      "verdict": "fail",
+      "score": 5,
+      "problems": [
+        "#1 (1.6s): The hand floats above the glass rim with no support. The glass is in the right place, but it looks unnatural.",
+        "#2 (4.8s): The finger floats beside the rim and isn't touching it. The red X sits on empty space, so the \"silent drag\" is hard to read.",
+        "#3 (8.0s): The narration says to wet the finger and press on the rim. The picture shows a finger in a small water cup beside the glass, with no press on the rim.",
+        "#4 (11.2s): The hand hovers at the rim, and no circling motion is visible.",
+        "#5 (14.4s): The picture is an abstract close-up of a finger and a curved bar. The glass is gone, and so is the table. The scene no longer looks like the earlier ones.",
+        "#6 (17.6s): A red X is drawn over the stick-slip arrow, which suggests the idea is wrong. The zigzag graph is hard for a 12-year-old to read.",
+        "#7 (20.9s): The shoe appears to float above the gym floor, and the size and scale look off. It does show the squeaking-trainer idea, but the \"squeaking\" isn't clearly shown.",
+        "#8 (24.1s): The \"Stick, slip\" label overlaps the title bar, so the text is hidden behind other text. The shoe floats."
+      ]
+    }
+  },
+  {
+    "date": "2026-12-26",
+    "slot": "europe",
+    "slot_key": "europe@2026-12-26T18:00Z",
+    "release_tag": "20261226-1800-europe-r1",
+    "topic": "Why ketchup won't come out, then floods the plate",
+    "title": "Why Ketchup Floods",
+    "format": "everyday_mystery",
+    "status": "held_by_check",
+    "posted": {},
+    "quality_check": {
+      "verdict": "fail",
+      "score": 4,
+      "problems": [
+        "#1 (1.6s): The bottle floats in the air above the plate, and nothing stands on a surface. The bottle is tilted but the shaking isn't clear.",
+        "#2 (4.8s): The bottle floats. A red X and snow-like specks on the window don't fit the 'floods' narration. No flood is shown, only a dot on the plate.",
+        "#4 (11.1s): The crowd stands in front of a door, but they aren't jammed in the doorway. They look like clones. The 'jammed crowd' idea is weak.",
+        "#5 (14.3s): The red X sits on top of a person's head. The 'Stuck' label and arrows are cluttered.",
+        "#7 (20.7s): The bottle floats high above the plate, tilted but with no hand tapping. It doesn't match 'tap the neck'.",
+        "#9 (27.1s): The ketchup on the plate looks like a red blob or meat, not ketchup. The bottle is upright, which doesn't show the 'shaken, runny' idea.",
+        "#10 (30.2s): The ketchup on the plate looks like a raw steak, which is unrecognisable. The steam squiggles don't make sense.",
+        "#11 (33.4s): The bottle floats and the hand is detached from any arm."
+      ]
+    }
+  },
+  {
+    "date": "2026-12-26",
+    "slot": "europe",
+    "slot_key": "europe@2026-12-26T18:00Z",
+    "release_tag": "20261226-1800-europe-r2",
+    "topic": "Satsuma peel flame sparkle trick",
+    "title": "Satsuma Peel Flame Sparks",
+    "format": "trick",
+    "status": "held_by_check",
+    "posted": {},
+    "quality_check": {
+      "verdict": "fail",
+      "score": 4,
+      "problems": [
+        "#2 (4.7s): The frame looks broken. The candle is cropped at the top of the picture, and a second small candle sits in the lower corner. The layout is split and doesn't look like one scene. The hand an",
+        "#3 (7.8s): The woman stands next to the table, and she and the table are about the same size as the candle's table. The candle sits on a small table in a different room layout from #1. The helper is n",
+        "#7 (20.3s): The peel is a bowl-like orange shape on a table, not a peel with oil pockets. It looks like an orange bowl, not a satsuma peel.",
+        "#9 (26.6s): The frame is blurry. The hand and peel are floating in the air with no candle. The mist is barely visible and is only a faint white puff.",
+        "#10 (29.7s): The peel is small and its sparks are tiny, so the sparks are hard to see. The scene is hard to read.",
+        "#1 (1.6s): The candle is large compared with the hand. The peel and the candle both look odd in size and scale, and the hand floats beside the table.",
+        "#5, #6 (14.1s, 17.2s): The hand is shown floating in mid-air at a large size next to the candle, and the peel is tiny. The tiny 'Orange side out' label is unreadable."
+      ]
+    },
+    "ai_tokens": {
+      "in": 388062,
+      "out": 287718,
+      "cache_read": 103108,
+      "calls": 44,
+      "searches": 0,
+      "api_usd": 6.8326,
+      "steps": {
+        "research": {
+          "in": 30385,
+          "out": 9864,
+          "calls": 3
+        },
+        "topic-contest": {
+          "in": 7621,
+          "out": 2387,
+          "calls": 4
+        },
+        "factcheck": {
+          "in": 13214,
+          "out": 713,
+          "calls": 4
+        },
+        "writing": {
+          "in": 20360,
+          "out": 12858,
+          "calls": 3
+        },
+        "review": {
+          "in": 36713,
+          "out": 5138,
+          "calls": 5
+        },
+        "references": {
+          "in": 6988,
+          "out": 3464,
+          "calls": 3
+        },
+        "models": {
+          "in": 37635,
+          "out": 2543,
+          "calls": 5
+        },
+        "director": {
+          "in": 42269,
+          "out": 131817,
+          "calls": 6
+        },
+        "director-verify": {
+          "in": 19822,
+          "out": 2284,
+          "calls": 3
+        },
+        "director-fix": {
+          "in": 129270,
+          "out": 105780,
+          "calls": 3
+        },
+        "qa": {
+          "in": 21252,
+          "out": 1993,
+          "calls": 3
+        },
+        "rewrite": {
+          "in": 22533,
+          "out": 8877,
+          "calls": 2
+        }
+      }
+    }
   }
 ]
