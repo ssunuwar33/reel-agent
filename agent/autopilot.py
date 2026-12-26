@@ -127,63 +127,84 @@ def run(slot_id: str, when: datetime, post: bool = True, demo: bool = False) -> 
     from . import llm
     llm.reset_usage()
 
-    meta, tried, reasons = None, [], []
-    attempt, waited = 0, False
-    while attempt < 4:  # if a topic is unsafe, weak, unshowable or too hard to explain simply, try up to 3 others
-        attempt += 1
-        try:
-            meta = make_reel(demo=demo, tag=tag, region=region, strict=True, exclude=tried, remember=False)
-            break
-        except SkipReel as e:
-            log(f"Attempt {attempt} skipped: {e}")
-            reasons.append(str(e))
-            if e.topic:
-                tried.append(e.topic)
-        except AIError as e:  # e.g. the Claude plan's 5-hour limit, or the free AI quota used up
-            reset = _limit_reset(str(e))
-            wait = (reset - datetime.now(timezone.utc)).total_seconds() + 120 if reset else None
-            # a reel takes ~3.5 h: wait only if it can still go out at most ~30 min after the slot time
-            if (not waited and wait and 0 < wait <= LIMIT_WAIT_MAX_MIN * 60
-                    and reset + timedelta(minutes=MAKE_MIN) <= when + timedelta(minutes=30)):
-                log(f"Claude usage limit reached; it resets at {reset:%H:%M} UTC → waiting {wait / 60:.0f} min, then trying again")
-                time.sleep(wait)
-                waited, attempt = True, attempt - 1
-                continue
-            log(f"AI unavailable: {e}")
-            reasons.append(f"AI unavailable: {str(e)[:200]}")
-            break
+    QC = CFG.get("quality_check", {}) or {}
+    remakes, remake_min = int(QC.get("remakes", 2)), int(QC.get("remake_min", 50))
+    base_tag, tried, failed = tag, [], []
+    for round_no in range(remakes + 1):
+        tag = base_tag if round_no == 0 else f"{base_tag}-r{round_no}"
+        meta, reasons = None, []
+        attempt, waited = 0, False
+        while attempt < 4:  # if a topic is unsafe, weak, unshowable or too hard to explain simply, try up to 3 others
+            attempt += 1
+            try:
+                meta = make_reel(demo=demo, tag=tag, region=region, strict=True, exclude=tried, remember=False)
+                break
+            except SkipReel as e:
+                log(f"Attempt {attempt} skipped: {e}")
+                reasons.append(str(e))
+                if e.topic:
+                    tried.append(e.topic)
+            except AIError as e:  # e.g. the Claude plan's 5-hour limit, or the free AI quota used up
+                reset = _limit_reset(str(e))
+                wait = (reset - datetime.now(timezone.utc)).total_seconds() + 120 if reset else None
+                # a reel takes ~3.5 h: wait only if it can still go out at most ~30 min after the slot time
+                if (not waited and wait and 0 < wait <= LIMIT_WAIT_MAX_MIN * 60
+                        and reset + timedelta(minutes=MAKE_MIN) <= when + timedelta(minutes=30)):
+                    log(f"Claude usage limit reached; it resets at {reset:%H:%M} UTC → waiting {wait / 60:.0f} min, then trying again")
+                    time.sleep(wait)
+                    waited, attempt = True, attempt - 1
+                    continue
+                log(f"AI unavailable: {e}")
+                reasons.append(f"AI unavailable: {str(e)[:200]}")
+                break
 
-    if not meta:
-        entry = {"slot": slot_id, "slot_key": key, "release_tag": tag, "status": "skipped",
-                 "reason": " | ".join(reasons), "date": datetime.now(timezone.utc).date().isoformat()}
-        usage = _usage_block(skipped_entry=entry)
-        memory.add(entry)
-        (OUT / "log.md").write_text(f"⏭️ **{region['name']}** slot skipped: no topic passed the quality & safety checks.\n"
-                                    f"> {' | '.join(reasons)[:600]}" + usage, encoding="utf-8")
-        return
+        if not meta:
+            entry = {"slot": slot_id, "slot_key": key, "release_tag": tag, "status": "skipped",
+                     "reason": " | ".join(reasons), "date": datetime.now(timezone.utc).date().isoformat()}
+            usage = _usage_block(skipped_entry=entry)
+            memory.add(entry)
+            (OUT / "log.md").write_text(f"⏭️ **{region['name']}** slot skipped: no topic passed the quality & safety checks.\n"
+                                        f"> {' | '.join(reasons)[:600]}" + usage, encoding="utf-8")
+            return
 
-    memory.add({"slot": slot_id, "slot_key": key, "release_tag": tag, "topic": meta["topic"],
-                "title": meta["title"], "format": meta.get("format"), "status": "made", "posted": {}})
-    chosen = next((r for r in meta.get("reviews") or [] if r.get("chosen")), None)
-    score_line = ""
-    if chosen:
-        sc = chosen.get("scores") or {}
-        score_line = (f"Review score: **{chosen.get('score')}/10** (hook {sc.get('hook')}, retention {sc.get('retention')}, "
-                      f"clarity {sc.get('clarity')}, accuracy {sc.get('accuracy')}, post text {sc.get('post_text')}) "
-                      f"after {len(meta['reviews'])} round(s)\n")
-    header = (f"### 🎬 {meta['title']}  ·  {region['name']}\n"
-              f"Slot: {when:%d %b %H:%M} UTC ({region.get('local_time_note', '')}) · Topic: {meta['topic']}\n"
-              + score_line)
+        memory.add({"slot": slot_id, "slot_key": key, "release_tag": tag, "topic": meta["topic"],
+                    "title": meta["title"], "format": meta.get("format"), "status": "made", "posted": {}})
+        chosen = next((r for r in meta.get("reviews") or [] if r.get("chosen")), None)
+        score_line = ""
+        if chosen:
+            sc = chosen.get("scores") or {}
+            score_line = (f"Review score: **{chosen.get('score')}/10** (hook {sc.get('hook')}, retention {sc.get('retention')}, "
+                          f"clarity {sc.get('clarity')}, accuracy {sc.get('accuracy')}, post text {sc.get('post_text')}) "
+                          f"after {len(meta['reviews'])} round(s)\n")
+        header = (f"### 🎬 {meta['title']}  ·  {region['name']}\n"
+                  f"Slot: {when:%d %b %H:%M} UTC ({region.get('local_time_note', '')}) · Topic: {meta['topic']}\n"
+                  + score_line)
 
-    qa_res, blocking = {}, bool(CFG.get("quality_check", {}).get("block", False))
-    if CFG.get("quality_check", {}).get("enabled", True) and not demo:
-        try:
-            from . import qa
-            qa_res = qa.check(meta)
-            memory.update(tag, quality_check={k: qa_res.get(k) for k in ("verdict", "score", "problems")})
-            header += qa.report(qa_res, blocking)
-        except Exception as e:
-            log(f"Final check skipped ({str(e)[:200]})")
+        qa_res, blocking = {}, bool(CFG.get("quality_check", {}).get("block", False))
+        if CFG.get("quality_check", {}).get("enabled", True) and not demo:
+            try:
+                from . import qa
+                qa_res = qa.check(meta)
+                memory.update(tag, quality_check={k: qa_res.get(k) for k in ("verdict", "score", "problems")})
+                header += qa.report(qa_res, blocking)
+            except Exception as e:
+                log(f"Final check skipped ({str(e)[:200]})")
+
+        if not meta:
+            return
+        # the final check failed it: make a NEW reel (a different topic) if there is still time before the slot
+        left = (when + timedelta(minutes=15) - datetime.now(timezone.utc)).total_seconds() / 60
+        if (post and not demo and blocking and qa_res.get("verdict") == "fail" and round_no < remakes
+                and left >= remake_min):
+            failed.append(f"{meta['topic']} ({qa_res.get('score')}/10)")
+            tried.append(meta["topic"])
+            memory.update(tag, status="held_by_check")
+            log(f"Final check failed '{meta['topic']}' ({qa_res.get('score')}/10) → {left:.0f} min left before the "
+                f"slot, making a new reel with another topic (remake {round_no + 1}/{remakes})")
+            continue
+        break
+    if failed:
+        header += "\n♻️ Remade after the final check failed: " + "; ".join(failed) + "\n"
     _credit(meta)
     usage = _usage_block(tag)
     if not post:
