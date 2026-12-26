@@ -4183,5 +4183,95 @@
         }
       }
     }
+  },
+  {
+    "date": "2026-12-26",
+    "slot": "usa",
+    "slot_key": "usa@2026-12-26T11:41Z",
+    "release_tag": "20261226-1141-usa",
+    "topic": "Why popcorn pops",
+    "title": "Why Popcorn Pops",
+    "format": "how_its_made",
+    "status": "held_by_check",
+    "posted": {},
+    "quality_check": {
+      "verdict": "fail",
+      "score": 4,
+      "problems": [
+        "#3 (8.4s): The kernel is drawn as a huge ball on a cone-shaped pedestal. It looks like a toy, not a kernel, and its size is wrong. It also floats in an empty orange scene, so it doesn't look like the ",
+        "#8 (25.2s): The stove hovers over a brown strip and has no floor to stand on. The pot on top is tiny compared with the stove. The pot is shown in a different scale and style from the earlier shots.",
+        "#9 (28.6s): The stove floats and the pot is tiny. The 'BUILDING' caption is partly hidden behind the oven handle.",
+        "#10 (32.0s): The kernel is a large ball with legs of steam, standing on a ledge. It looks odd and isn't recognisable as a kernel. The scene has no kitchen context.",
+        "#11 (35.4s): The cracked kernel sits on a pedestal above a flat red pot. It doesn't show starch puffing out as white foam. The pot is seen from a strange angle and is out of scale.",
+        "#12 (38.7s): The popcorn puff and a kernel hover above a red pot, not inside it. The scene doesn't clearly show it cooling into popcorn.",
+        "#5 (15.2s): The pot is small and the kernel is shown in an inset bubble. The steam is barely visible, so it doesn't clearly show the water turning to steam. A stray stick lies in the corner.",
+        "#1 (1.7s): The kernel is tiny and sits in the middle of an empty pot, apparently floating. The pot is seen from an odd angle."
+      ]
+    },
+    "ai_tokens": {
+      "in": 106404,
+      "out": 52047,
+      "cache_read": 26449,
+      "calls": 14,
+      "searches": 0,
+      "api_usd": 1.3116,
+      "steps": {
+        "research": {
+          "in": 8865,
+          "out": 3885,
+          "calls": 1
+        },
+        "topic-contest": {
+          "in": 2006,
+          "out": 412,
+          "calls": 1
+        },
+        "factcheck": {
+          "in": 2936,
+          "out": 130,
+          "calls": 1
+        },
+        "writing": {
+          "in": 6804,
+          "out": 4480,
+          "calls": 1
+        },
+        "review": {
+          "in": 7405,
+          "out": 1229,
+          "calls": 1
+        },
+        "references": {
+          "in": 2320,
+          "out": 1077,
+          "calls": 1
+        },
+        "models": {
+          "in": 25838,
+          "out": 2990,
+          "calls": 3
+        },
+        "director": {
+          "in": 14203,
+          "out": 28873,
+          "calls": 2
+        },
+        "director-verify": {
+          "in": 6601,
+          "out": 569,
+          "calls": 1
+        },
+        "director-fix": {
+          "in": 22357,
+          "out": 7663,
+          "calls": 1
+        },
+        "qa": {
+          "in": 7069,
+          "out": 739,
+          "calls": 1
+        }
+      }
+    }
   }
 ]
