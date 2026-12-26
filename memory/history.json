@@ -4517,5 +4517,99 @@
         }
       }
     }
+  },
+  {
+    "date": "2026-12-26",
+    "slot": "europe",
+    "slot_key": "europe@2026-12-26T21:01Z",
+    "release_tag": "20261226-2101-europe",
+    "topic": "Why leftovers cool faster in a shallow dish",
+    "title": "Cool Leftovers Faster",
+    "format": "everyday_mystery",
+    "status": "posted",
+    "posted": {
+      "youtube": "https://youtube.com/shorts/FNEhc51aZDs",
+      "facebook": "https://www.facebook.com/reel/2140555566580605",
+      "instagram": "https://www.instagram.com/reel/DhbUJHUB45d/"
+    },
+    "quality_check": {
+      "verdict": "pass",
+      "score": 7,
+      "problems": [
+        "#7 (19.7s): The pot is cropped at the top edge of the frame, and the caption bar sits over the pot. The pot also looks too big for the scene.",
+        "#9 (25.8s) and #10 (28.8s): The wide hall is just a row of four small exit doors. There is no crowd of people, so the 'spread the crowd' idea is shown only weakly.",
+        "#1 (1.5s): The pot sits on a wooden crate beside the fridge, which is an odd place for it. The pot is also small next to the fridge.",
+        "#2 (4.5s): The pot sits inside an open fridge with frost marks. The scene is a bit cluttered, but it does match the narration.",
+        "#8 (22.8s): The people in the lift are small and a little blurry, but you can still tell they are people."
+      ]
+    },
+    "ai_tokens": {
+      "in": 191693,
+      "out": 80174,
+      "cache_read": 85524,
+      "calls": 16,
+      "searches": 0,
+      "api_usd": 2.1307,
+      "steps": {
+        "research": {
+          "in": 10126,
+          "out": 2976,
+          "calls": 1
+        },
+        "topic-contest": {
+          "in": 2005,
+          "out": 406,
+          "calls": 1
+        },
+        "factcheck": {
+          "in": 3053,
+          "out": 126,
+          "calls": 1
+        },
+        "writing": {
+          "in": 6838,
+          "out": 6007,
+          "calls": 1
+        },
+        "review": {
+          "in": 7345,
+          "out": 1623,
+          "calls": 1
+        },
+        "references": {
+          "in": 2315,
+          "out": 1187,
+          "calls": 1
+        },
+        "models": {
+          "in": 13559,
+          "out": 835,
+          "calls": 1
+        },
+        "director": {
+          "in": 66511,
+          "out": 26668,
+          "calls": 4
+        },
+        "director-verify": {
+          "in": 11877,
+          "out": 1245,
+          "calls": 2
+        },
+        "director-fix": {
+          "in": 61007,
+          "out": 38627,
+          "calls": 2
+        },
+        "qa": {
+          "in": 7057,
+          "out": 474,
+          "calls": 1
+        }
+      }
+    },
+    "youtube_id": "FNEhc51aZDs",
+    "facebook_id": "2140555566580605",
+    "posted_utc": "2026-12-26T21:26Z"
   }
 ]
