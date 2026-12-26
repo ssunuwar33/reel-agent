@@ -176,6 +176,8 @@ quality_check:                     # Claude watches the finished reel before it'
                                    # false = watch-only (the verdict only goes in the run report)
   frames: 12                       # stills it looks at (spread over the whole reel)
   max_backup_scenes: 1             # more scenes than this that fell back to a still/backup → fail
+  remakes: 2                       # if it fails, make a NEW reel (another topic) up to this many times…
+  remake_min: 50                   # …while at least this many minutes are left before the slot (+15 min)
 
 fact_check:                        # each key fact from research is checked against its own source page
   enabled: true

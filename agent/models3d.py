@@ -852,10 +852,15 @@ def find(refs: list[dict], workdir: Path) -> dict:
     # Sculta builds from shapes, so only things the planner marked as simple shapes (a jar, a can, a box);
     # never people, hands, animals, vehicles or complex machines: those come from real models or stay off-frame
     complex_cats = {"people", "characters-creatures", "animals-pets", "cars-vehicles", "weapons-military"}
-    missing = [it for it in items if it["key"] not in ready and it.get("simple_shape") and not it.get("moves_body")
+    # in the 2.5D engine a main object with no model is otherwise drawn by hand, which looks far worse than a
+    # Sculta model rendered with real materials (glass, metal, wood) — so main objects are always tried too
+    two_d = str(CFG.get("video", {}).get("engine", "")) == "2d"
+    missing = [it for it in items if it["key"] not in ready
+               and (it.get("simple_shape") or (two_d and it.get("main"))) and not it.get("moves_body")
                and it.get("category", "") not in complex_cats
                and not re.search(r"hand|person|man|woman|people|child|animal|bike|bicycle|car|truck|van|engine",
-                                 f"{it['key']} {it.get('model_search', '')}", re.I)][: int(M.get("sculta_max", 3))]
+                                 f"{it['key']} {it.get('model_search', '')}", re.I)]
+    missing = sorted(missing, key=lambda it: not it.get("main"))[: int(M.get("sculta_max", 3))]   # main things first
     if missing and "sculta" in sources:
         for key, path in sculta_build(missing, sizes, workdir).items():
             ready[key] = {"path": path, "size_m": sizes.get(key), "parts": [], "source": "sculta",

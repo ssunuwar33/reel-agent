@@ -389,6 +389,14 @@ def _real_pictures(script: dict, scenes: list[dict], workdir: Path) -> None:
     if pics["objects"] or pics["backgrounds"]:
         PICS_JSON = json.dumps(sprites.manifest(pics))
         PICS_TEXT = sprites.for_director(pics)
+    drawn = [it for it in refs if it["key"] not in pics["objects"] and not it.get("pure_effect")
+             and it.get("use") in (None, "reference")]
+    if drawn:
+        PICS_TEXT += ("\n\nNO REAL PICTURE — YOU DRAW THESE, CAREFULLY (they must be instantly recognisable, at a "
+                      "real size next to the other things, standing on a surface, in the shaded 2.5D style with the "
+                      "right MATERIAL: glass → see-through with edge highlights, metal → bands, wood → grain…):\n"
+                      + "\n".join(f'- "{it["key"]}"{" (MAIN)" if it.get("main") else ""}: {it.get("looks_like") or it.get("search", "")}'
+                                   for it in drawn[:8]))
 
 
 def draw_pass(script: dict, scenes: list[dict], lengths: list[float], files: list[Path], workdir) -> list[bool]:
