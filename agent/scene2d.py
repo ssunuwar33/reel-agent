@@ -150,6 +150,7 @@ def _beats_text(sc: dict) -> str:
 
 
 PICS_TEXT = ""      # set by draw_pass: the director's list of ready real pictures
+PICS_SHEET = ""     # set by draw_pass: one image showing every real picture with its name
 
 
 def plan(script: dict, scenes: list[dict], lengths: list[float]) -> list[dict]:
@@ -157,7 +158,8 @@ def plan(script: dict, scenes: list[dict], lengths: list[float]) -> list[dict]:
     from .llm import ask_json, set_step
     out: list[dict] = [{} for _ in scenes]
     idx = list(range(len(scenes)))
-    batches = [idx[: (len(idx) + 1) // 2], idx[(len(idx) + 1) // 2:]] if len(idx) > 4 else [idx]
+    per = max(1, int(D2.get("batch", 2)))
+    batches = [idx[k:k + per] for k in range(0, len(idx), per)]
     story = "\n".join(f"{i + 1}. {s.get('text', '')}" for i, s in enumerate(scenes))
     for b in [b for b in batches if b]:
         rows = "\n".join(f"SCENE {i + 1} ({lengths[i]:.1f} s): \"{scenes[i].get('text', '')}\"\n  beats: {_beats_text(scenes[i])}"
@@ -176,7 +178,7 @@ DRAW AND ANIMATE THESE SCENES:
 OUTPUT JSON ONLY: {{"scenes": [{{"scene": n, "svg": "<rect .../> <g id=\\"s1_tray\\">…</g> …",
 "js": "K.drop('#s1_tray', 0.4); K.label(1.2, 'Cloudy', 540, 600); …"}}]}}"""
         set_step("director")
-        res = ask_json(SYSTEM, prompt, max_tokens=32000)
+        res = ask_json(SYSTEM, prompt, max_tokens=32000, images=[PICS_SHEET] if PICS_SHEET else None)
         for s in res.get("scenes") or []:
             try:
                 i = int(s["scene"]) - 1
@@ -327,7 +329,7 @@ The attached image shows the middle frame of each rejected scene (in order).
 {rows}
 
 OUTPUT JSON ONLY: {{"scenes": [{{"scene": n, "svg": "...", "js": "..."}}]}}""", max_tokens=24000,
-                   images=[frames[i] for i in bad if frames.get(i)][:6])
+                   images=([frames[i] for i in bad if frames.get(i)][:5] + ([PICS_SHEET] if PICS_SHEET else [])))
     out = {}
     for s in res.get("scenes") or []:
         try:
@@ -357,8 +359,8 @@ OUTPUT JSON ONLY: {{"places": ["kitchen counter close up"]}}""", max_tokens=400)
 
 def _real_pictures(script: dict, scenes: list[dict], workdir: Path) -> None:
     """Finds real models/photos for the story's objects and real place photos, renders them as pictures."""
-    global PICS_JSON, PICS_TEXT
-    PICS_JSON, PICS_TEXT = "{}", ""
+    global PICS_JSON, PICS_TEXT, PICS_SHEET
+    PICS_JSON, PICS_TEXT, PICS_SHEET = "{}", "", ""
     if not (D2.get("pictures", {}) or {}).get("enabled", True):
         return
     from . import sprites
@@ -389,6 +391,13 @@ def _real_pictures(script: dict, scenes: list[dict], workdir: Path) -> None:
     if pics["objects"] or pics["backgrounds"]:
         PICS_JSON = json.dumps(sprites.manifest(pics))
         PICS_TEXT = sprites.for_director(pics)
+        try:
+            PICS_SHEET = sprites.sheet(pics, Path(workdir) / "pictures_sheet.jpg")
+            PICS_TEXT += ("\n(pictures_sheet.jpg shows each real picture with its name: LOOK at it — see each "
+                          "object's real shape, where its base, top and handles are, and how tall vs wide it is — "
+                          "and place, size and stack them so they look right together)")
+        except Exception as e:
+            log(f"Picture sheet skipped ({str(e)[:120]})")
     drawn = [it for it in refs if it["key"] not in pics["objects"] and not it.get("pure_effect")
              and it.get("use") in (None, "reference")]
     if drawn:
@@ -425,10 +434,13 @@ def draw_pass(script: dict, scenes: list[dict], lengths: list[float], files: lis
     return done
 
 
-def _check_and_redraw(script, scenes, lengths, files, workdir, specs, done) -> None:
+def _check_and_redraw(script, scenes, lengths, files, workdir, specs, done, only=None, rounds=None) -> None:
     from .llm import ask_json, set_step
     from .scene3d import _scene_sheet
-    idx = [i for i, ok in enumerate(done) if ok]
+    rounds = int(D2.get("check_rounds", 2)) if rounds is None else rounds
+    idx = [i for i, ok in enumerate(done) if ok and (only is None or i in only)]
+    if not idx and only is not None:
+        return
     sheet = workdir / "scene_check.jpg"
     mids = _scene_sheet(files, lengths, idx, sheet)
     lines = "\n".join(f"SCENE {i + 1}: voice says \"{scenes[i].get('text', '')}\"" for i in idx)
@@ -468,3 +480,7 @@ OUTPUT JSON ONLY: {{"bad": [{{"scene": 3, "problem": "what is wrong, and what th
         else:
             tmp_files[i].unlink(missing_ok=True)
             log(f"Scene {i + 1}: redraw failed (kept the first version)")
+    redrawn = [i for i, ok in zip(list(new), res) if ok]
+    if redrawn and rounds > 1:
+        log(f"2D scene check: looking again at the {len(redrawn)} redrawn scene(s)")
+        _check_and_redraw(script, scenes, lengths, files, workdir, specs, done, only=set(redrawn), rounds=rounds - 1)

@@ -74,7 +74,9 @@ video:
                                    # blender = realistic Cycles 3D scenes; threejs = old look
   2d:
     workers: 2                     # scenes rendered at the same time
-    scene_check: true              # Claude checks every drawn scene and redraws the wrong ones once
+    scene_check: true              # Claude checks every drawn scene; the director fixes the wrong ones…
+    check_rounds: 2                #   …and its fixes are checked again (up to this many rounds)
+    batch: 2                       # scenes the director draws per answer (fewer = more care per scene)
     pictures:                      # REAL pictures inside the 2.5D scenes
       enabled: true
       angles: [-60, -30, 0, 30, 60, 90]   # each real 3D model is rendered from these angles (it can turn)
@@ -146,7 +148,7 @@ blender:                           # realistic 3D scenes (headless Blender / Cyc
 
 models3d:                          # ready-made 3D models, so real objects look real (not built from boxes)
   enabled: true
-  sources: [sketchfab, polyhaven, nasa, blenderkit, sculta]   # all searched for every object, the best one picked:
+  sources: [sketchfab, polyhaven, nasa, blenderkit]   # (Sculta removed: its built shapes looked like toys)   # all searched for every object, the best one picked:
                                    # Sketchfab (needs the SKETCHFAB_TOKEN secret), Poly Haven (CC0, photoreal
                                    # everyday objects), NASA 3D Resources (copyright-free: space, planets),
                                    # BlenderKit free models (CC0 / Royalty Free: no credit needed), then
