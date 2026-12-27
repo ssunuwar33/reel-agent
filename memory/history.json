@@ -4611,5 +4611,124 @@
     "youtube_id": "FNEhc51aZDs",
     "facebook_id": "2140555566580605",
     "posted_utc": "2026-12-26T21:26Z"
+  },
+  {
+    "date": "2026-12-26",
+    "slot": "usa",
+    "slot_key": "usa@2026-12-27T00:00Z",
+    "release_tag": "20261227-0000-usa",
+    "topic": "Why leftover fries and pizza go soggy in the microwave",
+    "title": "Stop Soggy Reheated Pizza",
+    "format": "doing_it_wrong",
+    "status": "held_by_check",
+    "posted": {},
+    "quality_check": {
+      "verdict": "fail",
+      "score": 4,
+      "problems": [
+        "#1 (1.4s): The microwave floats above the counter and is tiny next to the pizza. The slice is also not in the microwave, so the picture doesn't show heating a slice.",
+        "#2 (4.3s): The microwave and slice float in the air. The pizza is half outside the oven, and no floppy, wet slice is shown.",
+        "#3 (7.2s): The pizza floats above the counter. The magnifier shows a blob that doesn't read as water inside food.",
+        "#6 (15.8s): The crust is a distorted long loaf-like shape, not a recognisable pizza slice. It doesn't clearly show steam trapped by the crust.",
+        "#7 (18.6s): The pizza is again a weird loaf shape. The sponge sits under the plate and looks unrelated, so the 'soaking up water' idea is muddled.",
+        "#8 (21.5s): The 'Soggy' label is hidden behind the title text. The slice also hovers over the plate.",
+        "#9 (24.4s): It shows only an empty plate and a lightbulb. The pizza and the steam escaping are missing.",
+        "#10 (27.2s): The microwave floats in the background. The slice on the paper towel is at an odd angle and no burst timing is shown."
+      ]
+    }
+  },
+  {
+    "date": "2026-12-26",
+    "slot": "usa",
+    "slot_key": "usa@2026-12-27T00:00Z",
+    "release_tag": "20261227-0000-usa-r1",
+    "topic": "Why a tongue sticks to frozen metal",
+    "title": "Why Tongues Stick To Metal",
+    "format": "what_if",
+    "status": "posted",
+    "posted": {
+      "youtube": "https://youtube.com/shorts/cA_qIfUdn5Q",
+      "facebook": "https://www.facebook.com/reel/1037952242110635",
+      "instagram": "https://www.instagram.com/reel/Dhblz58M9AP/"
+    },
+    "quality_check": {
+      "verdict": "pass",
+      "score": 7,
+      "problems": [
+        "#4 (11.8s): The spoons lie on a large brown box that fills the frame. They are oversized and sit at an odd angle. The box looks like a table, and the scene is hard to read.",
+        "#5 (15.2s): The metal spoon and wooden spoon sit on the box, but nothing shows that the metal one feels colder. The 'Cold' label is small and tucked under the title.",
+        "#10 (32.0s): The tongue is in a hazy frosted overlay, and the ice is hard to see.",
+        "#11 (35.4s): The tongue bumps are shown as an abstract pink wavy band with no context. It doesn't clearly show ice growing into the bumps.",
+        "#3 (8.4s): The tongue is huge compared with the pole, and the 'Wet' label is tiny. This is acceptable as a close-up."
+      ]
+    },
+    "ai_tokens": {
+      "in": 252452,
+      "out": 162333,
+      "cache_read": 76578,
+      "calls": 28,
+      "searches": 0,
+      "api_usd": 3.9481,
+      "steps": {
+        "research": {
+          "in": 17636,
+          "out": 6638,
+          "calls": 2
+        },
+        "topic-contest": {
+          "in": 4023,
+          "out": 831,
+          "calls": 2
+        },
+        "factcheck": {
+          "in": 7067,
+          "out": 304,
+          "calls": 2
+        },
+        "writing": {
+          "in": 13484,
+          "out": 8443,
+          "calls": 2
+        },
+        "review": {
+          "in": 14639,
+          "out": 2819,
+          "calls": 2
+        },
+        "references": {
+          "in": 4633,
+          "out": 2207,
+          "calls": 2
+        },
+        "models": {
+          "in": 51191,
+          "out": 5326,
+          "calls": 6
+        },
+        "director": {
+          "in": 28274,
+          "out": 59320,
+          "calls": 4
+        },
+        "director-verify": {
+          "in": 13159,
+          "out": 1807,
+          "calls": 2
+        },
+        "director-fix": {
+          "in": 84230,
+          "out": 73540,
+          "calls": 2
+        },
+        "qa": {
+          "in": 14116,
+          "out": 1098,
+          "calls": 2
+        }
+      }
+    },
+    "youtube_id": "cA_qIfUdn5Q",
+    "facebook_id": "1037952242110635",
+    "posted_utc": "2026-12-27T00:01Z"
   }
 ]
