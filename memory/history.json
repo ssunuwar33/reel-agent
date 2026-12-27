@@ -4730,5 +4730,106 @@
     "youtube_id": "cA_qIfUdn5Q",
     "facebook_id": "1037952242110635",
     "posted_utc": "2026-12-27T00:01Z"
+  },
+  {
+    "date": "2026-12-27",
+    "slot": "europe",
+    "slot_key": "europe@2026-12-27T18:00Z",
+    "release_tag": "20261227-1800-europe",
+    "topic": "Why the fridge makes bread go stale faster",
+    "title": "Stop Putting Bread In The Fridge",
+    "format": "doing_it_wrong",
+    "status": "posted",
+    "posted": {
+      "youtube": "https://youtube.com/shorts/S6ai8TWzJuc",
+      "facebook": "https://www.facebook.com/reel/1713328460141312",
+      "instagram": "https://www.instagram.com/reel/Dhdhw3Tx7da/"
+    },
+    "quality_check": {
+      "verdict": "pass",
+      "score": 6,
+      "problems": [
+        "#1 (1.5s): The bread is already inside the open fridge, and the bread bin is a plain wooden block. It is hard to tell what the block is.",
+        "#2 (4.6s): The toast on the block looks tiny and cracked, and it floats beside the frost effects. The scene is cluttered.",
+        "#5 (13.7s): The jelly bowl is a tiny red blob on top of the fridge, not in it. This doesn't match 'put jelly in the fridge'. No jelly firming up is shown.",
+        "#6 (16.7s): The 'THE SAME' caption is faint and almost unreadable. The fridge and bread bin look oddly scaled, and the bread bin is just a block.",
+        "#9 (25.9s): The two slices are hard to tell apart. It is unclear which one is the fridge slice and which is the one left out.",
+        "#11 (31.9s): The loaf sits at the freezer door. The grainy overlay on the left looks like noise, which makes the frame messy.",
+        "#12 (35.0s): The slices sit on a plate that floats in front of the fridge, and a mysterious tube-like object hangs at the top. Nothing shows the bread being soft."
+      ]
+    },
+    "ai_tokens": {
+      "in": 363835,
+      "out": 184540,
+      "cache_read": 102721,
+      "calls": 34,
+      "searches": 0,
+      "api_usd": 4.5183,
+      "steps": {
+        "research": {
+          "in": 30311,
+          "out": 9198,
+          "calls": 3
+        },
+        "topic-contest": {
+          "in": 6011,
+          "out": 1256,
+          "calls": 3
+        },
+        "factcheck": {
+          "in": 6682,
+          "out": 607,
+          "calls": 3
+        },
+        "writing": {
+          "in": 20471,
+          "out": 13253,
+          "calls": 3
+        },
+        "review": {
+          "in": 51263,
+          "out": 6341,
+          "calls": 7
+        },
+        "rewrite": {
+          "in": 47466,
+          "out": 19091,
+          "calls": 4
+        },
+        "references": {
+          "in": 2318,
+          "out": 1109,
+          "calls": 1
+        },
+        "models": {
+          "in": 17380,
+          "out": 1264,
+          "calls": 1
+        },
+        "director": {
+          "in": 66152,
+          "out": 38984,
+          "calls": 4
+        },
+        "director-verify": {
+          "in": 13161,
+          "out": 1718,
+          "calls": 2
+        },
+        "director-fix": {
+          "in": 95551,
+          "out": 91106,
+          "calls": 2
+        },
+        "qa": {
+          "in": 7069,
+          "out": 613,
+          "calls": 1
+        }
+      }
+    },
+    "youtube_id": "S6ai8TWzJuc",
+    "facebook_id": "1713328460141312",
+    "posted_utc": "2026-12-27T18:04Z"
   }
 ]
