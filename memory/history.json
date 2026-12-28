@@ -4831,5 +4831,104 @@
     "youtube_id": "S6ai8TWzJuc",
     "facebook_id": "1713328460141312",
     "posted_utc": "2026-12-27T18:04Z"
+  },
+  {
+    "date": "2026-12-27",
+    "slot": "usa",
+    "slot_key": "usa@2026-12-28T00:00Z",
+    "release_tag": "20261228-0000-usa",
+    "topic": "Defrost a windshield faster with the AC",
+    "title": "Clear Foggy Windshields Fast",
+    "format": "trick",
+    "status": "posted",
+    "posted": {
+      "youtube": "https://youtube.com/shorts/HLe7zELmUOk",
+      "facebook": "https://www.facebook.com/reel/1450106136899533",
+      "instagram": "https://www.instagram.com/reel/DheKyJ7R_mW/"
+    },
+    "quality_check": {
+      "verdict": "pass",
+      "score": 7,
+      "problems": [
+        "#2 (4.3s): The hand is small and floats below the smear. It doesn't clearly touch the glass, and the snowflake marks make the fog look like frost.",
+        "#1 (1.4s): The windshield looks icy or snowy instead of fogged, and the dashboard takes up a lot of the frame.",
+        "#6 (15.9s): The fog is a single round blob in the corner. It doesn't look like breath fogging the glass, and no person or breath is shown.",
+        "#10 (27.5s): The vent and dial are small and abstract. The 'Warm' label is tiny, and the dial doesn't look like a real heater control.",
+        "#3-#5 (7.2-13.0s): The glass is shown on a table and the drops on it are faint. The ice cubes and floating ring on top look odd, but the cold-glass analogy still comes across."
+      ]
+    },
+    "ai_tokens": {
+      "in": 232416,
+      "out": 92147,
+      "cache_read": 81992,
+      "calls": 20,
+      "searches": 0,
+      "api_usd": 2.449,
+      "steps": {
+        "research": {
+          "in": 8707,
+          "out": 3343,
+          "calls": 1
+        },
+        "topic-contest": {
+          "in": 2068,
+          "out": 413,
+          "calls": 1
+        },
+        "factcheck": {
+          "in": 3543,
+          "out": 127,
+          "calls": 1
+        },
+        "writing": {
+          "in": 6748,
+          "out": 4666,
+          "calls": 1
+        },
+        "review": {
+          "in": 21779,
+          "out": 3075,
+          "calls": 3
+        },
+        "rewrite": {
+          "in": 25913,
+          "out": 10219,
+          "calls": 2
+        },
+        "references": {
+          "in": 2289,
+          "out": 1285,
+          "calls": 1
+        },
+        "models": {
+          "in": 13965,
+          "out": 863,
+          "calls": 1
+        },
+        "director": {
+          "in": 67002,
+          "out": 34995,
+          "calls": 4
+        },
+        "director-verify": {
+          "in": 11767,
+          "out": 900,
+          "calls": 2
+        },
+        "director-fix": {
+          "in": 61632,
+          "out": 31806,
+          "calls": 2
+        },
+        "qa": {
+          "in": 7003,
+          "out": 455,
+          "calls": 1
+        }
+      }
+    },
+    "youtube_id": "HLe7zELmUOk",
+    "facebook_id": "1450106136899533",
+    "posted_utc": "2026-12-28T00:02Z"
   }
 ]
