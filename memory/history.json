@@ -4930,5 +4930,94 @@
     "youtube_id": "HLe7zELmUOk",
     "facebook_id": "1450106136899533",
     "posted_utc": "2026-12-28T00:02Z"
+  },
+  {
+    "date": "2026-12-28",
+    "slot": "europe",
+    "slot_key": "europe@2026-12-28T18:00Z",
+    "release_tag": "20261228-1800-europe",
+    "topic": "Why your fingers go wrinkly in water",
+    "title": "Why Fingers Go Wrinkly",
+    "format": "everyday_mystery",
+    "status": "posted",
+    "posted": {
+      "youtube": "https://youtube.com/shorts/llzFwHTCoWk",
+      "facebook": "https://www.facebook.com/reel/3093542360988548",
+      "instagram": "https://www.instagram.com/reel/DhgGODwRCn-/"
+    },
+    "quality_check": {
+      "verdict": "pass",
+      "score": 7,
+      "problems": [
+        "#1 (1.6s): The hand floats in mid-air above the counter. The soap is only loosely shown slipping, with no clear fall.",
+        "#5 (13.9s): The 'Tiny vessel' label is cut off at the right edge.",
+        "#6 (17.1s): The tyre sits upright on a dark slab with a puddle. It looks a bit odd, but it is readable.",
+        "#8-#10 (23-29s): The giant finger floats over the soap and is cropped at the frame edge. The scale is odd, and the water-in-grooves idea is only loosely shown.",
+        "#11-#12 (32-36s): The hand and soap are a muddled blob. The hand's fingers and thumb are hard to read, and the soap on top of the hand is unclear."
+      ]
+    },
+    "ai_tokens": {
+      "in": 202291,
+      "out": 126139,
+      "cache_read": 88305,
+      "calls": 15,
+      "searches": 0,
+      "api_usd": 3.1383,
+      "steps": {
+        "research": {
+          "in": 10332,
+          "out": 3223,
+          "calls": 1
+        },
+        "topic-contest": {
+          "in": 1997,
+          "out": 416,
+          "calls": 1
+        },
+        "writing": {
+          "in": 6829,
+          "out": 3869,
+          "calls": 1
+        },
+        "review": {
+          "in": 7431,
+          "out": 1570,
+          "calls": 1
+        },
+        "references": {
+          "in": 2309,
+          "out": 1053,
+          "calls": 1
+        },
+        "models": {
+          "in": 12500,
+          "out": 659,
+          "calls": 1
+        },
+        "director": {
+          "in": 65401,
+          "out": 47129,
+          "calls": 4
+        },
+        "director-verify": {
+          "in": 11856,
+          "out": 1314,
+          "calls": 2
+        },
+        "director-fix": {
+          "in": 76584,
+          "out": 66459,
+          "calls": 2
+        },
+        "qa": {
+          "in": 7052,
+          "out": 447,
+          "calls": 1
+        }
+      }
+    },
+    "youtube_id": "llzFwHTCoWk",
+    "facebook_id": "3093542360988548",
+    "posted_utc": "2026-12-28T18:01Z"
   }
 ]
