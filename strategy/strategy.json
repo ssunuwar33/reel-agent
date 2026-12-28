@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-21",
+  "updated": "2026-12-28",
   "updated_by": "weekly strategy review",
   "reels_per_day": 3,
   "allowed_hours_utc": [
@@ -113,15 +113,14 @@
       "time_utc": "19:00",
       "days": "daily",
       "priority": 1,
-      "audience": "English-speaking viewers in the UK (and Ireland), 18-44. The UK is our top country (1,297 views, 49% average viewed over 4 weeks). One reel a day at 19:00 UTC, which is evening in the UK. Keep the hooks short and practical.",
+      "audience": "English-speaking viewers aged 18-44, UK first. In practice the US watches this slot too: the turkey reel got 1,091 of its 1,993 views from the US and roast potatoes got 492 of 1,024. The UK is our second-largest country (1,452 views in 4 weeks, 50% average viewed). Keep the hooks short and practical, and avoid UK-only jargon so the US can enjoy them too.",
       "themes": [
-        "solstice and sky events",
-        "space & meteor showers",
-        "everyday physics and kitchen tricks",
-        "Christmas and winter science",
-        "psychology",
-        "history of inventions",
-        "nature"
+        "kitchen and food science (roasting, cooling, bread, leftovers)",
+        "everyday physics you can try in 30 seconds",
+        "New Year's Eve and winter science (fireworks colours, frost, fog)",
+        "sky events you can see by eye (Quadrantids, Earth at perihelion)",
+        "short psychology and habit tricks (New Year resolutions)",
+        "history of everyday inventions"
       ],
       "timezones": [
         [
@@ -143,15 +142,14 @@
       "time_utc": "01:00",
       "days": "daily",
       "priority": 1,
-      "audience": "US viewers 18-44, with Canada and Australia as a bonus. The US is our second-largest country (1,213 views, 49% average viewed). Canada (60%) and Australia (59%) watch through best on small numbers. 01:00 UTC is evening in the US. One reel a day.",
+      "audience": "US viewers aged 18-44, with Canada and Australia as a bonus. The US is our biggest country (2,880 views in 4 weeks, 57% average viewed). Canada (60%) and Australia (62%) watch the longest on small numbers. 01:00 UTC is evening in the US. One reel a day.",
       "themes": [
-        "NASA & SpaceX",
-        "space you can see by eye",
-        "try-it-yourself kitchen and exam tricks",
-        "food science",
-        "weird nature",
-        "engineering",
-        "winter holiday science"
+        "try-it-yourself winter and car tricks (windshield, ice, frost)",
+        "kitchen and food science",
+        "body and everyday mysteries (tongue on frozen metal style)",
+        "weather you can feel (bomb cyclone, snow, black ice)",
+        "sky events you can see by eye",
+        "NASA and SpaceX only with a visual or measurable hook"
       ],
       "timezones": [
         [
@@ -176,76 +174,59 @@
   ],
   "upcoming_events": [
     {
-      "date": "2026-12-21",
-      "event": "December solstice, the shortest day in the north (date from astronomy knowledge)",
-      "regions": [
-        "europe",
-        "usa"
-      ],
-      "angle": "Earth's tilt in 30 seconds. Why the shortest day isn't the earliest sunset."
-    },
-    {
-      "date": "2026-12-22",
-      "event": "Ursid meteor shower peak, a minor shower (not verified by search)",
-      "regions": [
-        "europe",
-        "usa"
-      ],
-      "angle": "Ursids are leftovers from comet 8P/Tuttle. Why a minor shower is still worth a glance on a dark night."
-    },
-    {
-      "date": "2026-12-24",
-      "event": "Christmas Eve, with a full moon around this date (not verified by search)",
-      "regions": [
-        "europe",
-        "usa"
-      ],
-      "angle": "Why the Moon looks huge near the horizon (the Moon illusion). Or Santa-tracker maths: how fast would he need to go?"
-    },
-    {
-      "date": "2026-12-25",
-      "event": "Christmas Day",
-      "regions": [
-        "europe",
-        "usa"
-      ],
-      "angle": "Fairy-light circuits, why candy canes bend, why snow squeaks, the science of pine scent. Keep it light and friendly."
-    },
-    {
-      "date": "2026-12-26",
-      "event": "Boxing Day in the UK, with leftover food and sales",
-      "regions": [
-        "europe"
-      ],
-      "angle": "Why leftovers cool faster in a shallow dish, or the physics of a cracker snap."
-    },
-    {
       "date": "2026-12-31",
-      "event": "New Year's Eve fireworks (a day before the ten-day mark)",
+      "event": "New Year's Eve fireworks",
       "regions": [
         "europe",
         "usa"
       ],
-      "angle": "The chemistry of firework colours: which metal salt makes which colour."
+      "angle": "The chemistry of firework colours: which metal salt makes which colour. Strontium is red, copper is blue, sodium is yellow."
+    },
+    {
+      "date": "2027-01-01",
+      "event": "New Year's Day and resolution season",
+      "regions": [
+        "europe",
+        "usa"
+      ],
+      "angle": "Why habits are hard to start: a quick, non-medical psychology trick such as the two-minute rule. Or why champagne corks pop (pressure)."
     },
     {
       "date": "2027-01-03",
-      "event": "Quadrantid meteor shower peak and Earth's closest approach to the Sun (dates from astronomy knowledge, not verified)",
+      "event": "Quadrantid meteor shower peak (Jan 3-4) and Earth's closest approach to the Sun (dates from astronomy knowledge, not verified by search)",
       "regions": [
         "europe",
         "usa"
       ],
-      "angle": "Earth is closest to the Sun in January, yet it's winter in the north. The tilt, not the distance, makes the seasons."
+      "angle": "Earth is closest to the Sun in January, yet it's winter in the north. The tilt, not the distance, makes the seasons. Quadrantids are a short, sharp shower, best after midnight."
+    },
+    {
+      "date": "2027-01-04",
+      "event": "Isaac Newton's birthday on the modern calendar (from general knowledge, not verified)",
+      "regions": [
+        "europe",
+        "usa"
+      ],
+      "angle": "Try-it-yourself gravity and inertia trick: the tablecloth pull or the coin-drop."
+    },
+    {
+      "date": "2027-01-02",
+      "event": "Winter storm and cold-snap season in the US and UK (general seasonal pattern, no specific forecast checked)",
+      "regions": [
+        "europe",
+        "usa"
+      ],
+      "angle": "Frozen pipes, frost on windows, why cold drains phone batteries, and why a cold car won't start. Practical and visual."
     }
   ],
   "learnings": [
-    "Data is thin and views are lumpy. Most reels get under 60 views, and a few outliers (salt-ice 687, testing effect 371) drive the totals. Treat all rankings as early signals.",
-    "The UK (1,297 views) and the US (1,213) are our two biggest audiences by a wide margin. Both watch about 49% on average. The owner has now fixed the audience to the UK and US, which matches the data.",
-    "The best reels were short, practical 'try it yourself' tricks (salt-ice, testing effect). Their biggest audiences were the US and the Philippines, so the style travels well to the US. Make more of it for the US slot.",
-    "Space and sky reels do modestly well with the US (Andromeda 77, Mercury 27) and the UK (exomoon 60). Abstract science with no hook (heliosphere 2, Starship 3) did poorly. Prefer something the viewer can see, try or measure.",
-    "Retention in the first 4 seconds is healthy on every reel with data (about 100% at 4 seconds). The openings are not the problem. The problem is reach, so the topic and title matter more.",
-    "Format tags are empty in the data, so I can't rank formats by data. By topic style, 'trick' and 'everyday_mystery' reels beat 'how_it_works' reels on views. This is a weak signal.",
-    "Operations: there were many 'made but not posted' duplicates in the Europe slot (the bicycle reel was made about six times, and the fridge and jar reels more than once). Make one reel per slot per day. Don't regenerate.",
-    "Facebook and Instagram are now connected but get only 1-25 plays per reel. Keep cross-posting for the second chance at reach. Don't judge them for another 2-3 weeks."
+    "Data is still lumpy. A few outliers drive the totals: turkey 1,993 views, roast potatoes 1,024, leftovers 585. Treat rankings as early signals.",
+    "The US is the biggest audience (2,880 views, 57% average viewed) even on Europe-slot reels. The UK is second (1,452, 50%). With the owner's UK and US focus, write for both.",
+    "Kitchen and food science wins. The three best reels this week were turkey resting, roast potatoes and shallow-dish cooling. Make 1 of the 2 daily reels a food or kitchen topic.",
+    "Format signal: how_it_works (turkey, 1 reel, 1,993) and doing_it_wrong (potatoes 1,024, bread 101, microwave 60) lead. Of the 3 everyday_mystery reels, leftovers got 585 and the other two about 100 or fewer. what_if is mixed (tongue 238, black ice 12). Each format has only 1-3 reels, so this is a weak signal.",
+    "Make more of food/winter 'why does this happen' and 'you're doing it wrong' reels. Drop abstract space, cyber-security and sci-fi crossovers (heliosphere 2 views, Dune worms 7, harvest-now-decrypt-later 5).",
+    "Openings are healthy: about 100% retention at 4 seconds on every reel with data. The best reels, like turkey (about 19% watched to the end), keep viewers longer. Topic and title drive reach, so lead the title with the familiar object (turkey, fridge, microwave).",
+    "Facebook and Instagram jumped from 1-25 plays per reel to about 260-380 on reels from Dec 23 onward (about 300 plays for each of the last 5 reels). That is a strong early sign, but check whether it holds before changing anything. Keep cross-posting.",
+    "Operations: ten or more reels were 'held_by_check' or 'made_not_posted' in the last week, and two US slots were skipped. Make one reel per slot per day, and fix the check that holds good topics. Duplicates waste effort."
   ]
 }
