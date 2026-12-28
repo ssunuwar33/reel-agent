@@ -5019,5 +5019,149 @@
     "youtube_id": "llzFwHTCoWk",
     "facebook_id": "3093542360988548",
     "posted_utc": "2026-12-28T18:01Z"
+  },
+  {
+    "date": "2026-12-28",
+    "slot": "usa",
+    "slot_key": "usa@2026-12-29T00:00Z",
+    "release_tag": "20261229-0000-usa",
+    "topic": "Tablecloth pull",
+    "title": "Pull A Tablecloth Without Breaking Anything",
+    "format": "trick",
+    "status": "held_by_check",
+    "posted": {},
+    "quality_check": {
+      "verdict": "fail",
+      "score": 4,
+      "problems": [
+        "#2 (4.7s): The voice says the plate crashes. The frame shows the plate and cloth still on the table, with only a few small white specks on the floor. No plate is visibly breaking.",
+        "#3 (7.8s): The \"Fast!\" bubble is hidden behind the title banner and the caption text. The table shows no clear fast pull.",
+        "#5 (13.9s): The voice talks about a coin on a card. The coin and card are shown, but the table is huge, and they sit on it at a strange scale and in a different scene from the earlier ones. The coin i",
+        "#6 (17.1s): The card has been flicked away and the coin stays, which is correct. The coin and card are mismatched in scale, and the scene looks completely different from the table scene.",
+        "#7 (20.1s): The voice says things that sit still keep sitting still. The frame shows only a table with a plate, so it doesn't show the idea of inertia.",
+        "#9 (26.4s): The voice says to use a smooth cloth with no thick edge. A magnifier icon is placed over the table leg, so it is unclear what it points at.",
+        "#12 (35.6s): The tablecloth is gone and the plate is on the bare table, but the woman is posed oddly. The check mark overlaps the title banner. The caption shows \"A SLOW\" while the visual shows the su",
+        "#4 (10.8s): The slow pull and the friction label are shown, but the plate is barely visible. The cloth and table look flat."
+      ]
+    }
+  },
+  {
+    "date": "2026-12-28",
+    "slot": "usa",
+    "slot_key": "usa@2026-12-29T00:00Z",
+    "release_tag": "20261229-0000-usa-r1",
+    "topic": "Why salt melts ice on roads",
+    "title": "Why Salt Melts Ice",
+    "format": "doing_it_wrong",
+    "status": "held_by_check",
+    "posted": {},
+    "quality_check": {
+      "verdict": "fail",
+      "score": 4,
+      "problems": [
+        "#3 (8.2s): The voice says to throw salt on the ice, but the picture shows only a plain zigzag line on a panel. There is no salt and no one throwing it. The caption \"ON IT\" is dim and hard to read.",
+        "#4 (11.5s): The voice compares ice to people holding hands in a chain. The picture shows an abstract zigzag line with dots, with no water molecules and no people.",
+        "#6 (18.0s): The voice says salt squeezes between the water pieces. The picture shows the same plain line and dots, with no salt grains and no squeezing.",
+        "#7 (21.3s): The voice describes a crowd blocking people from joining hands. The picture shows the same line and dots, with no crowd.",
+        "#1 (1.6s): The car floats above the driveway and looks like it is in the air. The woman and the car look pasted onto the scene. The ground is a gray slab on a black pillar, which doesn't look like a r",
+        "#2 (4.9s): The scraper does not bounce off the ice. A big red X covers the car, which shows no sliding. The scene stands on a black column.",
+        "#10 (31.1s): The voice says the ice beside the salt water melts. The picture shows a thermometer at 23°F with snowflakes forming, which suggests freezing. The \"Thirty-two Fahrenheit\" caption doesn't m",
+        "#12 (37.7s): The car seems to float over the road and is oversized next to the woman."
+      ]
+    }
+  },
+  {
+    "date": "2026-12-28",
+    "slot": "usa",
+    "slot_key": "usa@2026-12-29T00:00Z",
+    "release_tag": "20261229-0000-usa-r2",
+    "topic": "Why leftover ice cream turns crunchy",
+    "title": "Why Ice Cream Turns Crunchy",
+    "format": "doing_it_wrong",
+    "status": "held_by_check",
+    "posted": {},
+    "quality_check": {
+      "verdict": "fail",
+      "score": 4,
+      "problems": [
+        "#5 (14.6s): The frame is nearly empty. The ice cream scoops float over a dark gray lower half, and the caption fragment \"UP\" is dim and unreadable. It doesn't clearly show the crystals melting.",
+        "#7 (21.1s): The narration says the water refreezes onto the crystals. The picture shows a tiny fridge with a magnified bubble of dark spiky blobs. The blobs don't look like ice crystals, and no freezi",
+        "#8 (24.3s): The narration describes crumbs sticking into pebbles. The picture shows scattered orange blobs labeled \"12 pieces\", with no clear clumping. The \"12 pieces\" label is unexplained. The shelf ",
+        "#9 (27.6s): This is nearly the same as #8, with scattered dots and no sign of fewer, bigger pieces. The \"12 pieces\" label doesn't fit the line \"Fewer pieces, but each one is bigger\". It doesn't show t",
+        "#10 (30.8s): A woman holds a magnifier up to her eye while the tub sits on a small table. The scale is odd, and a big crystal is not clearly shown. The tongue and the crunch are missing.",
+        "#12 (37.3s): The scoop floats in a bowl on a wooden block in front of a fridge covered in snowflakes. It reads as confusing and doesn't show smooth ice cream staying smooth. The scale is off and the s",
+        "#6 (17.8s): The heat squiggles overlap the title bar. The magnified view uses dark blobs that don't read as ice crystals."
+      ]
+    },
+    "ai_tokens": {
+      "in": 795218,
+      "out": 438658,
+      "cache_read": 305443,
+      "calls": 62,
+      "searches": 0,
+      "api_usd": 10.9206,
+      "steps": {
+        "research": {
+          "in": 27070,
+          "out": 9324,
+          "calls": 3
+        },
+        "topic-contest": {
+          "in": 5987,
+          "out": 1711,
+          "calls": 3
+        },
+        "factcheck": {
+          "in": 8572,
+          "out": 373,
+          "calls": 3
+        },
+        "writing": {
+          "in": 20293,
+          "out": 12683,
+          "calls": 3
+        },
+        "review": {
+          "in": 65509,
+          "out": 12734,
+          "calls": 9
+        },
+        "rewrite": {
+          "in": 70971,
+          "out": 29748,
+          "calls": 6
+        },
+        "references": {
+          "in": 6968,
+          "out": 3635,
+          "calls": 3
+        },
+        "models": {
+          "in": 42950,
+          "out": 2675,
+          "calls": 3
+        },
+        "director": {
+          "in": 204847,
+          "out": 116794,
+          "calls": 13
+        },
+        "director-verify": {
+          "in": 39445,
+          "out": 4575,
+          "calls": 7
+        },
+        "director-fix": {
+          "in": 281388,
+          "out": 242283,
+          "calls": 6
+        },
+        "qa": {
+          "in": 21218,
+          "out": 2123,
+          "calls": 3
+        }
+      }
+    }
   }
 ]
