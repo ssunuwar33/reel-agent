@@ -5163,5 +5163,104 @@
         }
       }
     }
+  },
+  {
+    "date": "2026-12-29",
+    "slot": "europe",
+    "slot_key": "europe@2026-12-29T18:00Z",
+    "release_tag": "20261229-1800-europe",
+    "topic": "Why pan water droplets dance: the Leidenfrost test",
+    "title": "Is Your Pan Hot Enough?",
+    "format": "trick",
+    "status": "posted",
+    "posted": {
+      "youtube": "https://youtube.com/shorts/fWDu6tkpkcc",
+      "facebook": "https://www.facebook.com/reel/2253643379371537",
+      "instagram": "https://www.instagram.com/reel/DhirKuXTB7x/"
+    },
+    "quality_check": {
+      "verdict": "pass",
+      "score": 7,
+      "problems": [
+        "#1 (1.4s): The hand is small and floats in the air with no arm or body. The pan sits on a small grey disc, which looks odd.",
+        "#5 (12.3s): The pan is shown from above in a different view and style from the earlier stills. The caption 'GLIDE ACROSS' is low-contrast and hard to read.",
+        "#9 (23.2s): The air hockey table is small and the pan hovers above it, so the scale looks odd. The pan and drop are cut off at the top.",
+        "#10 (25.9s): The pan floats above the air hockey table. The 'Steam cushion' label is cut off at the left edge and sits near the title bar.",
+        "#11 (28.6s): The pan is tilted and the drops are tiny, so it isn't clear that they slide."
+      ]
+    },
+    "ai_tokens": {
+      "in": 211767,
+      "out": 88379,
+      "cache_read": 73796,
+      "calls": 19,
+      "searches": 0,
+      "api_usd": 2.3183,
+      "steps": {
+        "research": {
+          "in": 10401,
+          "out": 3416,
+          "calls": 1
+        },
+        "topic-contest": {
+          "in": 2059,
+          "out": 405,
+          "calls": 1
+        },
+        "factcheck": {
+          "in": 1993,
+          "out": 84,
+          "calls": 1
+        },
+        "writing": {
+          "in": 6757,
+          "out": 3808,
+          "calls": 1
+        },
+        "review": {
+          "in": 22004,
+          "out": 3499,
+          "calls": 3
+        },
+        "rewrite": {
+          "in": 22034,
+          "out": 8096,
+          "calls": 2
+        },
+        "references": {
+          "in": 2272,
+          "out": 1010,
+          "calls": 1
+        },
+        "models": {
+          "in": 12869,
+          "out": 1073,
+          "calls": 1
+        },
+        "director": {
+          "in": 48599,
+          "out": 29656,
+          "calls": 3
+        },
+        "director-verify": {
+          "in": 11272,
+          "out": 856,
+          "calls": 2
+        },
+        "director-fix": {
+          "in": 64526,
+          "out": 36031,
+          "calls": 2
+        },
+        "qa": {
+          "in": 6981,
+          "out": 445,
+          "calls": 1
+        }
+      }
+    },
+    "youtube_id": "fWDu6tkpkcc",
+    "facebook_id": "2253643379371537",
+    "posted_utc": "2026-12-29T18:02Z"
   }
 ]
