@@ -61,8 +61,12 @@
   };
   // ── camera: zoom the whole picture (#cam group) to a point, for a close-up on the beat ──
   // the point (cx, cy) ends up in the middle of the safe zone (540, 880), k times bigger
-  K.zoom = (t, k, cx = 540, cy = 880, d = 0.7) => K.tl.to("#cam", { scale: k, x: (540 - cx * k), y: (880 - cy * k),
-    svgOrigin: "0 0", duration: d, ease: "power2.inOut" }, K.at(t));
+  K.zoom = (t, k, cx = 540, cy = 880, d = 0.7) => {
+    k = Math.min(1.4, Math.max(0.7, k));
+    cx = Math.min(780, Math.max(300, cx)); cy = Math.min(1120, Math.max(640, cy));   // aim at the scene's content
+    return K.tl.to("#cam", { scale: k, x: (540 - cx * k), y: (880 - cy * k), svgOrigin: "0 0", duration: d,
+      ease: "power2.inOut" }, K.at(t));
+  };
 
   // ── effects for invisible things ──────────────────────────
   // dots flowing along a path (air, water, heat, electricity, cars, blood…)
@@ -133,8 +137,14 @@
   };
   // a big label in a pill (2-3 words), popping in on its word
   K.label = (t, text, x, y, { bg = "#23303b", fg = "#ffffff", size = 54, until = null } = {}) => {
-    const g = el("g", { opacity: 0 });
-    const w = Math.max(160, text.length * size * 0.58 + 70), h = size * 1.7;
+    if (x == null) x = 540;
+    if (y == null) y = 600;
+    const g = el("g", { opacity: 0 }, $("#hud") || undefined);       // on top, not moved by zooms
+    let w = Math.max(160, text.length * size * 0.58 + 70);
+    if (w > 880) { size = Math.max(30, size * 880 / w); w = 880; }
+    const h = size * 1.7;
+    x = Math.min(990 - w / 2, Math.max(90 + w / 2, x));          // never under the title or captions or off-screen
+    y = Math.min(1240 - h / 2, Math.max(520 + h / 2, y));
     el("rect", { x: x - w / 2, y: y - h / 2, width: w, height: h, rx: h / 2, fill: bg }, g);
     const tx = el("text", { x, y: y + size * 0.36, "text-anchor": "middle", "font-size": size, "font-weight": 800,
       "font-family": "Inter, 'Helvetica Neue', Arial, sans-serif", fill: fg }, g);
@@ -340,7 +350,15 @@
   };
   // a box: centre-bottom at (x, y) on screen; w wide, h tall, d deep; yaw in degrees (turns it)
   // material: ice | ice_cloudy | glass | water | metal | wood | cardboard | plastic | rubber | matte
+  // drawn objects stand on surfaces too (on: "table"; or snapped when just above/below one; air: true to fly)
+  K._ground = (o) => {
+    if (o.air || o.stack) return o;
+    const w = o.w || (o.r ? o.r * 2 : 200), h = o.h || 200;
+    const p = K.place(o, w, h);
+    return Object.assign({}, o, { x: p.x, y: p.y });
+  };
   K.box3d = (o) => {
+    o = K._ground(o);
     const m = MAT[o.material] || null;
     const { x = 540, y = 1000, w = 300, h = 200, d = 200, yaw = 32, stroke = null,
       opacity = 1, id = null, shadow = true, round = 0 } = o;
@@ -405,6 +423,7 @@
   };
   // a cylinder (cup, can, jar, bottle body, plate when short): centre-bottom (x, y), radius r, height h
   K.cyl3d = (o) => {
+    o = K._ground(o);
     const m = MAT[o.material] || null;
     const { x = 540, y = 1000, r = 90, h = 200, id = null, opacity = 1, shadow = true,
       open = false, inner = null, fill = 0 } = o;
@@ -481,6 +500,56 @@
     K.tl.fromTo(o, { v: 0 }, { v: 1, duration: Math.max(0.1, t1 - t0), ease, immediateRender: false,
       onUpdate: () => { st.yaw = start + deg * o.v; g._k.draw(); } }, K.at(t0));
   };
+  // ── LAYOUT: surfaces things stand on, real sizes, and keeping everything on screen ──
+  const SAFE = { x0: 90, x1: 990, y0: 500, y1: 1240 };
+  const clamp = (v, a, b) => (a > b ? (a + b) / 2 : Math.min(b, Math.max(a, v)));
+  K.SAFE = SAFE;
+  K._surf = { floor: { y: 1240, x0: SAFE.x0, x1: SAFE.x1 } };
+  K.ppm = 1200;                                        // pixels per metre in this scene
+  K.view = (ppm) => { K.ppm = Math.max(120, Math.min(6000, ppm)); return K.ppm; };
+  K.px = (m) => m * K.ppm;                             // a real size in metres → pixels at this scene's scale
+  K.surface = (name, y, x0 = SAFE.x0, x1 = SAFE.x1) => { K._surf[name] = { y, x0, x1 }; return K._surf[name]; };
+  // a floor across the scene (registers "floor")
+  K.floor = (o = {}) => {
+    const { y = 1240, color = "#b9a38a", id = null } = o;
+    K.surface("floor", y);
+    return K.slab({ x: 540, y, w: 1500, d: 520, t: 700, color, id, parent: o.parent });
+  };
+  // a table / counter top with a front (registers it as a surface, default name "table")
+  K.table = (o = {}) => {
+    const { name = "table", y = 1060, x0 = 150, x1 = 930, depth = 260, color = null, material = "wood", id = null,
+      front = 180 } = o;
+    const c = color || (MAT[material] && MAT[material].color) || "#a87a52";
+    const g = el("g", id ? { id } : {}, parentOf(o));
+    K.slab({ x: (x0 + x1) / 2, y, w: x1 - x0, d: depth, t: front, color: c, back: 0.86, parent: g });
+    K.surface(name, y, x0 + 20, x1 - 20);
+    return g;
+  };
+  // where an object of size w×h goes: bottom-centre on a surface (or the nearest one if it is just above/below
+  // one), always fully inside the safe area. air:true keeps the given y (things that fly, fall or float).
+  const SNAP = 70;
+  K.place = (o, w, h) => {
+    let x = o.x != null ? o.x : 540, y = o.y;
+    let s = o.on ? K._surf[o.on] : null;
+    if (!s && !o.air) {
+      if (y == null) s = K._surf.floor;
+      else {                                           // just above or below a surface → it stands on it
+        let best = null;
+        for (const k in K._surf) { const c = K._surf[k], dd = y - c.y;
+          if (dd > -SNAP && dd < SNAP && x >= c.x0 - 40 && x <= c.x1 + 40 && (!best || Math.abs(dd) < Math.abs(y - best.y))) best = c; }
+        s = best;
+      }
+    }
+    if (s) { y = s.y; x = clamp(x, s.x0 + w * 0.5, s.x1 - w * 0.5); }
+    if (y == null) y = SAFE.y1;
+    let k = 1;                                         // too big for the space above it → shrink to fit
+    if (h > y - SAFE.y0) k = Math.min(k, (y - SAFE.y0) / h);
+    if (w > SAFE.x1 - SAFE.x0) k = Math.min(k, (SAFE.x1 - SAFE.x0) / w);
+    w *= k; h *= k;
+    x = clamp(x, SAFE.x0 + w / 2, SAFE.x1 - w / 2);
+    y = Math.min(y, SAFE.y1);
+    return { x, y, w, h, shrunk: k < 0.999 };
+  };
   // ── REAL PICTURES: rendered 3D objects, photo cut-outs, people, photo backgrounds (window.PICS) ──
   const P = () => window.PICS || { objects: {}, backgrounds: {} };
   const nearest = (angles, yaw) => angles.reduce((b, a) => (Math.abs(a - yaw) < Math.abs(b - yaw) ? a : b), angles[0]);
@@ -488,10 +557,13 @@
   // a real object picture standing with its bottom-centre at (x, y), h pixels tall, seen from `yaw` degrees
   K.sprite = (key, o = {}) => {
     const v = P().objects[key]; if (!v) return null;
-    const { x = 540, y = 1150, h = 400, yaw = v.angles ? nearest(v.angles, -20) : 0, id = null, shadow = true } = o;
+    const { yaw = v.angles ? nearest(v.angles, -20) : 0, id = null, shadow = true } = o;
     const g = el("g", id ? { id } : {}, parentOf(o));
     const a = v.angles ? nearest(v.angles, yaw) : 0;
-    const asp = (v.aspect && v.aspect[key3(a)]) || 1, w = h * asp;
+    const asp = (v.aspect && v.aspect[key3(a)]) || 1;
+    let h0 = o.h;                                      // no h → its REAL size at this scene's scale
+    if (h0 == null) { const big = (v.real_m || 0.3) * K.ppm; h0 = asp >= 1 ? big / asp : big; }
+    const pl = K.place(o, h0 * asp, h0), x = pl.x, y = pl.y, h = pl.h, w = pl.w;
     if (shadow) K.contact(x, y - h * 0.02, w * 0.95, g);
     const im = el("image", { href: v.files[key3(a)], x: x - w / 2, y: y - h, width: w, height: h,
       preserveAspectRatio: "xMidYMax meet", filter: o.filter || "" }, g);
@@ -510,10 +582,19 @@
   // a real-looking person (MakeHuman) in a pose, bottom-centre at (x, y), h pixels tall
   K.person = (key, o = {}) => {
     const v = P().objects[key]; if (!v || !v.poses) return null;
-    const { x = 540, y = 1180, h = 640, pose = Object.keys(v.poses)[0], id = null, crop = "full" } = o;
+    const { pose = Object.keys(v.poses)[0], id = null } = o;
     const g = el("g", id ? { id } : {}, parentOf(o));
-    const frac = crop === "chest" ? 0.32 : crop === "waist" ? 0.48 : 1, H = h / frac;   // H = whole-body height
-    const asp = v.aspect[pose] || 0.4, w = H * asp;
+    const asp = v.aspect[pose] || 0.4;
+    let frac = o.crop === "chest" ? 0.32 : o.crop === "waist" ? 0.48 : 1;
+    let H = o.h != null ? o.h / frac : (v.real_m || 1.72) * K.ppm;          // H = whole-body height
+    const yb = o.on ? (K._surf[o.on] || K._surf.floor).y : (o.y != null ? Math.min(o.y, SAFE.y1) : K._surf.floor.y);
+    const room = yb - SAFE.y0;
+    if (H * frac > room) {                             // taller than the space: a closer crop, then shrink
+      frac = Math.max(0.32, room / H);
+      if (H * frac > room) H = room / frac;
+    }
+    const h = H * frac, w = H * asp;
+    const x = clamp(o.x != null ? o.x : 540, SAFE.x0 + w * 0.3, SAFE.x1 - w * 0.3), y = yb;
     let host = g;
     if (frac < 1) {                                    // show only the top part, bottom edge at y
       const root = $("#stage"); let defs = root.querySelector("defs"); if (!defs) defs = el("defs", {}, root);

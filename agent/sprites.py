@@ -379,11 +379,12 @@ def manifest(pics: dict) -> dict:
     for k, v in pics.get("objects", {}).items():
         if v["kind"] == "person":
             out["objects"][k] = {"kind": "person", "poses": {p: f"assets/pics/{k}/{p}/{Path(f).name}" for p, f in
-                                                             v["poses"].items()}, "aspect": v["aspect"]}
+                                                             v["poses"].items()}, "aspect": v["aspect"],
+                                 "real_m": v.get("real_m", 1.72)}
         else:
             out["objects"][k] = {"kind": v["kind"], "angles": v["angles"],
                                  "files": {a: f"assets/pics/{k}/{Path(f).name}" for a, f in v["files"].items()},
-                                 "aspect": v["aspect"]}
+                                 "aspect": v["aspect"], "real_m": v.get("real_m", 0.3)}
     for k, v in pics.get("backgrounds", {}).items():
         out["backgrounds"][k] = {"photo": f"assets/pics/bg_{k}/photo.jpg", "pan": f"assets/pics/bg_{k}/pan.png",
                                  "push": f"assets/pics/bg_{k}/push.png", "size": v["layers"]["size"]}
