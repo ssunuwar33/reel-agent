@@ -5262,5 +5262,91 @@
     "youtube_id": "fWDu6tkpkcc",
     "facebook_id": "2253643379371537",
     "posted_utc": "2026-12-29T18:02Z"
+  },
+  {
+    "date": "2026-12-29",
+    "slot": "usa",
+    "slot_key": "usa@2026-12-29T17:42Z",
+    "release_tag": "20261229-1742-usa",
+    "topic": "Wooden spoon stops a pot boiling over",
+    "title": "Stop Pot Boil-Overs",
+    "format": "trick",
+    "status": "made_not_posted",
+    "posted": {},
+    "quality_check": {
+      "verdict": "fail",
+      "score": 4,
+      "problems": [
+        "#6 (16.2s): The voice describes a balloon touching a pin, but the frame shows a lone pin floating in mid-air with a starburst. There is no balloon, no pot and no wood. The pin doesn't rest on anything",
+        "#11 (30.9s): The wooden spoon is gone from across the pot. In its place is a grey, spatula-like blob sticking up out of the water, which is hard to recognise as a spoon. The foam sits in a heap above ",
+        "#12 (33.8s): The narration says the water boils calmly under the spoon, but the spoon isn't across the pot. A grey ladle-like shape stands in the water, which is the wrong object and the wrong positio",
+        "#1 (1.5s) and #2 (4.4s): The pot looks small and sits on a thin stove sliver on the counter, and the pasta is not visible. The foam-over is shown, but it is weak."
+      ]
+    },
+    "ai_tokens": {
+      "in": 241709,
+      "out": 128189,
+      "cache_read": 104883,
+      "calls": 16,
+      "searches": 0,
+      "api_usd": 3.3189,
+      "steps": {
+        "research": {
+          "in": 9385,
+          "out": 3152,
+          "calls": 1
+        },
+        "topic-contest": {
+          "in": 2168,
+          "out": 832,
+          "calls": 1
+        },
+        "factcheck": {
+          "in": 3483,
+          "out": 156,
+          "calls": 1
+        },
+        "writing": {
+          "in": 6836,
+          "out": 4343,
+          "calls": 1
+        },
+        "review": {
+          "in": 7432,
+          "out": 1511,
+          "calls": 1
+        },
+        "references": {
+          "in": 2301,
+          "out": 1373,
+          "calls": 1
+        },
+        "models": {
+          "in": 17450,
+          "out": 1201,
+          "calls": 1
+        },
+        "director": {
+          "in": 71109,
+          "out": 37311,
+          "calls": 4
+        },
+        "director-verify": {
+          "in": 12474,
+          "out": 1206,
+          "calls": 2
+        },
+        "director-fix": {
+          "in": 102037,
+          "out": 76326,
+          "calls": 2
+        },
+        "qa": {
+          "in": 7034,
+          "out": 778,
+          "calls": 1
+        }
+      }
+    }
   }
 ]
