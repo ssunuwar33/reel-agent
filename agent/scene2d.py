@@ -96,18 +96,31 @@ ANIMATION (JavaScript; `tl` is the scene's GSAP timeline, `K` the kit; times in 
         K.slab({id, parent, x, y, w, d, color})  a surface in perspective, front edge at y (counter, table, road)
         K.spinY(sel, t0, t1, deg)  turns a box3d in 3D;  K.contact(x, y, w)  a soft contact shadow
         Draw order = depth: back layer first, then the slab, then objects (back ones first), then effects.
+  LAYOUT — DO THIS FIRST IN EVERY SCENE (the kit then places things correctly for you):
+        K.view(ppm)  the scene's scale in pixels per metre: pick it from the MAIN thing so it fills about a third
+            of the frame or more: a 0.1 m kernel → K.view(3500); a 0.3 m pot → K.view(1400); a 0.9 m oven →
+            K.view(600); a 1.7 m person → K.view(380); a room → K.view(250). Things too big for that scale are
+            shrunk or (people) shown waist/chest-up automatically.
+        K.floor({y, color})  the floor (default y 1240);  K.table({name: "table", y: 1060, x0: 150, x1: 930,
+            material: "wood"})  a table or counter top (name it "counter" for a kitchen counter) — these draw
+            the surface AND register it.  K.surface(name, y, x0, x1)  registers a surface you drew yourself.
+        K.sprite("key", {on: "table", x})  and  K.person("key", {on: "floor", x, pose})  — give NO h and NO y:
+            the real picture gets its REAL size at this scene's scale and stands exactly on that surface.
+        K.px(metres)  sizes for what you draw: K.box3d({on: "table", x, w: K.px(0.3), h: K.px(0.07), d:
+            K.px(0.2), material: "glass"}) — box3d/cyl3d with `on` stand on that surface too (and anything given
+            a y just above/below a surface snaps onto it). air: true = it really flies, falls or floats (keeps
+            your y); stack: true = it rests on another object (keeps your y).
+        Labels, objects and K.zoom are kept inside the safe area automatically — still aim for it yourself.
   REAL PICTURES (when a "REAL PICTURES READY" list is given below — these look far more real than drawing):
-        K.sprite("key", {id, parent, x, y, h, yaw})  a REAL photo-like picture of the object (rendered from a
-            real 3D model or a cut-out photo), standing with its bottom-centre at (x, y), h px tall (keep the
-            real sizes in proportion: a 0.3 m bottle next to a 1.7 m person is ~1/6 as tall), yaw = which angle
-            (the listed angles; -20 = a nice three-quarter view); a contact shadow is added
+        K.sprite("key", {id, parent, on, x, yaw})  a REAL photo-like picture of the object (rendered from a
+            real 3D model), real size, standing on the surface `on`; yaw = which angle (the listed angles;
+            -20 = a nice three-quarter view); a contact shadow is added. (h / y only to break the rules on
+            purpose, e.g. a giant close-up insert.)
         K.turnSprite(sel, t0, t1, toYaw)  the real object turns to another angle (looks like a 3D spin)
-        K.person("key", {id, parent, x, y, h, pose, crop})  a REAL-LOOKING person; K.pose(sel, t, "point")
-            changes pose. crop "full" (default, whole body), "waist" (waist up) or "chest" (chest up): h is the
-            VISIBLE height and y the bottom edge of what shows. People stand on the FLOOR (y 1150-1240), never on
-            a table or counter. With a small object (a cracker, a phone, a cup) use crop "waist" or "chest" and a
-            big h (700-900) so the hands and the object read clearly — never a whole tiny person next to a tiny
-            object.
+        K.person("key", {id, parent, on: "floor", x, pose, crop})  a REAL-LOOKING person, real size at this
+            scene's scale, feet on the floor; at a close scale (a small object) the kit shows them waist- or
+            chest-up by itself so the hands and the object read clearly; crop "waist"/"chest" forces it.
+            K.pose(sel, t, "point") changes pose. People stand on the FLOOR, never on a table or counter.
         K.photoBg("key", {id, parent, auto, push})  a REAL photo of the place as the WHOLE background, with
             depth: it gently pushes in by itself (auto: false to stop that). Put it FIRST: a <g id="s1_set"></g>
             placeholder in the svg, then K.photoBg("p1", {id: "s1_bg", parent: "#s1_set"}) in the js.
@@ -266,7 +279,7 @@ def _html(sc: dict, dur: float, cid: str) -> str:
 <div id="root" data-composition-id="{cid}" data-start="0" data-duration="{dur:.3f}" data-width="{W}" data-height="{H}">
 <svg id="stage" viewBox="0 0 1080 1920" width="{W}" height="{H}" xmlns="http://www.w3.org/2000/svg">
 {DEFS}
-<g id="drift"><g id="cam">{svg}<g id="fx"></g></g></g>
+<g id="drift"><g id="cam">{svg}<g id="fx"></g></g></g><g id="hud"></g>
 <rect width="1080" height="1920" fill="url(#g_light)" pointer-events="none"/>
 <rect width="1080" height="1920" fill="url(#g_vignette)" pointer-events="none"/>
 <rect width="1080" height="1920" filter="url(#grain)" opacity="0.07" pointer-events="none"/>
