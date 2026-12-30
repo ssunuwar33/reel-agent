@@ -5348,5 +5348,104 @@
         }
       }
     }
+  },
+  {
+    "date": "2026-12-29",
+    "slot": "usa",
+    "slot_key": "usa@2026-12-30T00:00Z",
+    "release_tag": "20261230-0000-usa",
+    "topic": "Pour sparkling drinks down the side of a tilted glass",
+    "title": "Pour Champagne The Right Way",
+    "format": "doing_it_wrong",
+    "status": "posted",
+    "posted": {
+      "youtube": "https://youtube.com/shorts/xmN9fjTF5dQ",
+      "facebook": "https://www.facebook.com/reel/1943642143325428",
+      "instagram": "https://www.instagram.com/reel/DhjUL9IM1xC/"
+    },
+    "quality_check": {
+      "verdict": "pass",
+      "score": 7,
+      "problems": [
+        "#3 (8.0s): The glass is still upright and the hand is tiny and sits oddly behind the bottle. The \"tilt\" isn't shown yet, and the bottle looks oversized next to the glass.",
+        "#7-#9 (20.7-27.1s): A red can stands in for the soda can. It looks like a plain red cylinder with no real can details, so it isn't clearly a soda can. The arm is a flat blue bar that looks odd.",
+        "#5 (14.3s): The red X over the tilted glass is confusing. It's meant to mean \"not on the bottom\", but it can read as \"tilting is wrong\".",
+        "#4-#5 (11.1-14.3s): The arm is a flat blue sleeve with no visible hand holding the bottle. The glass in #5 is blurry and cluttered.",
+        "#10 (30.2s): The glass is held by a hand coming from the table edge, and the arm looks like it's lying on the table."
+      ]
+    },
+    "ai_tokens": {
+      "in": 266676,
+      "out": 148793,
+      "cache_read": 89229,
+      "calls": 25,
+      "searches": 0,
+      "api_usd": 3.6111,
+      "steps": {
+        "research": {
+          "in": 18431,
+          "out": 6494,
+          "calls": 2
+        },
+        "topic-contest": {
+          "in": 4022,
+          "out": 824,
+          "calls": 2
+        },
+        "factcheck": {
+          "in": 6268,
+          "out": 319,
+          "calls": 2
+        },
+        "writing": {
+          "in": 13519,
+          "out": 8591,
+          "calls": 2
+        },
+        "review": {
+          "in": 29231,
+          "out": 5370,
+          "calls": 4
+        },
+        "rewrite": {
+          "in": 23224,
+          "out": 9144,
+          "calls": 2
+        },
+        "references": {
+          "in": 2309,
+          "out": 1287,
+          "calls": 1
+        },
+        "models": {
+          "in": 11935,
+          "out": 967,
+          "calls": 1
+        },
+        "director": {
+          "in": 63559,
+          "out": 66623,
+          "calls": 4
+        },
+        "director-verify": {
+          "in": 11939,
+          "out": 1409,
+          "calls": 2
+        },
+        "director-fix": {
+          "in": 75183,
+          "out": 47260,
+          "calls": 2
+        },
+        "qa": {
+          "in": 7056,
+          "out": 505,
+          "calls": 1
+        }
+      }
+    },
+    "youtube_id": "xmN9fjTF5dQ",
+    "facebook_id": "1943642143325428",
+    "posted_utc": "2026-12-30T00:01Z"
   }
 ]
