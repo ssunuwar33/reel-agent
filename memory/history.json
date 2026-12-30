@@ -5447,5 +5447,152 @@
     "youtube_id": "xmN9fjTF5dQ",
     "facebook_id": "1943642143325428",
     "posted_utc": "2026-12-30T00:01Z"
+  },
+  {
+    "date": "2026-12-30",
+    "slot": "europe",
+    "slot_key": "europe@2026-12-30T18:00Z",
+    "release_tag": "20261230-1800-europe",
+    "topic": "Why you hear fireworks after you see them",
+    "title": "Why Fireworks Bang Late",
+    "format": "everyday_mystery",
+    "status": "held_by_check",
+    "posted": {},
+    "quality_check": {
+      "verdict": "fail",
+      "score": 4,
+      "problems": [
+        "#9 (23.1s): The fence is a flat panel that floats above the path, with a broken-image icon and a tiny hammer beside it. No person is hammering, so it doesn't read as someone hammering a far-off fence.",
+        "#10 (25.8s): The fence still floats, and the broken-image placeholder icon is visible. The 'hit' is only a faint drawn arc, so the hammer-hit-then-late-knock idea isn't shown.",
+        "#5 (12.2s): The firework is cropped at the top and overlaps the title bar. The background is a mushy set of grey pillars over water, and the woman is missing, so it doesn't clearly show flash and bang",
+        "#7 (17.7s): The frame is split and the left firework is cut off, with the caption text clipped ('stant!'). The sound-travelling-through-air idea isn't clear.",
+        "#3 (6.8s): The frame is nearly empty. There is only a tiny spark and no sign of a bang on its way.",
+        "#6 (14.9s): The caption 'REACHES YOUR' is dim and low-contrast. The light beam toward the woman's eyes is only a thin line.",
+        "#12 (31.2s): The woman is shrunk to a tiny figure, and she stands on a flat brown ground rather than a believable scene. The scene looks inconsistent with the earlier shots.",
+        "#1-#4, #8: The woman floats or stands awkwardly on the brown ground, and her feet look slightly off the surface in #4."
+      ]
+    }
+  },
+  {
+    "date": "2026-12-30",
+    "slot": "europe",
+    "slot_key": "europe@2026-12-30T18:00Z",
+    "release_tag": "20261230-1800-europe-r1",
+    "topic": "Why windows frost on the inside",
+    "title": "Why Windows Frost Inside",
+    "format": "doing_it_wrong",
+    "status": "held_by_check",
+    "posted": {},
+    "quality_check": {
+      "verdict": "fail",
+      "score": 4,
+      "problems": [
+        "#2 (5.2s): The window floats above a wooden plank. The kettle sits on a block next to it, so the scene is incoherent. It also doesn't show the idea of blaming the outside cold.",
+        "#3 (8.6s): The red X over the frosted window is confusing. The window and kettle float on planks and blocks, and the 'room is the source' point isn't clear.",
+        "#4 (12.1s): The shower is a bare pole standing on a plank. The kettle sits on a crate and the person is cut off at the shoulders. The 'invisible water in warm air' idea isn't shown.",
+        "#5 (15.5s): The shower, kettle and person are placed in an odd way and don't look like one scene. The person's breath is barely visible.",
+        "#6 (19.0s): The radiator and window float on a shelf. Warm air drifting to the window is only weakly shown.",
+        "#7 (22.4s): The window floats and the scale is off. The radiator is an odd choice for the idea of warm room air.",
+        "#8 (25.9s): The glass on the table is fine, but a bright sunny outdoor window doesn't fit a freezing-window story. No drops are shown on the glass yet.",
+        "#10 (32.8s): The window floats at an angle above the table and is much smaller than the glass, so the scale is off. The link between window and glass is unclear."
+      ]
+    }
+  },
+  {
+    "date": "2026-12-30",
+    "slot": "europe",
+    "slot_key": "europe@2026-12-30T18:00Z",
+    "release_tag": "20261230-1800-europe-r2",
+    "topic": "Hot water on a frosty windscreen",
+    "title": "Don't Pour Hot Water On Glass",
+    "format": "doing_it_wrong",
+    "status": "partly_posted",
+    "posted": {
+      "youtube": "https://youtube.com/shorts/q4HPKzU7KhI",
+      "facebook": "https://www.facebook.com/reel/1190995033663848"
+    },
+    "quality_check": {
+      "verdict": "pass",
+      "score": 7,
+      "problems": [
+        "#2 (5.4s): The \"crack\" is a white starburst beside the car, not a clear crack across the windscreen. The man holds the kettle up near the roof, which looks awkward.",
+        "#4 (12.7s): The frame is a washed-out yellow-brown windscreen with almost nothing on it. It doesn't clearly show hot water hitting one small patch, and the tint looks like a different scene.",
+        "#9 (30.7s): A blank glass pane stands on the table with no heat patch and no crack. It doesn't show the summary line (one part much hotter than the next).",
+        "#8 (27.1s): The orange blob in the dish is ambiguous. It isn't clear that it shows one part swelling while the rest stays the same."
+      ]
+    },
+    "ai_tokens": {
+      "in": 564651,
+      "out": 226555,
+      "cache_read": 241618,
+      "calls": 51,
+      "searches": 0,
+      "api_usd": 6.0925,
+      "steps": {
+        "research": {
+          "in": 30935,
+          "out": 9223,
+          "calls": 3
+        },
+        "topic-contest": {
+          "in": 5996,
+          "out": 1649,
+          "calls": 3
+        },
+        "factcheck": {
+          "in": 9402,
+          "out": 591,
+          "calls": 4
+        },
+        "writing": {
+          "in": 20334,
+          "out": 12255,
+          "calls": 3
+        },
+        "review": {
+          "in": 29127,
+          "out": 4061,
+          "calls": 4
+        },
+        "rewrite": {
+          "in": 10916,
+          "out": 4385,
+          "calls": 1
+        },
+        "references": {
+          "in": 6911,
+          "out": 3720,
+          "calls": 3
+        },
+        "models": {
+          "in": 34652,
+          "out": 1941,
+          "calls": 3
+        },
+        "director": {
+          "in": 194947,
+          "out": 94795,
+          "calls": 12
+        },
+        "director-verify": {
+          "in": 36071,
+          "out": 3511,
+          "calls": 6
+        },
+        "director-fix": {
+          "in": 164249,
+          "out": 88433,
+          "calls": 6
+        },
+        "qa": {
+          "in": 21111,
+          "out": 1991,
+          "calls": 3
+        }
+      }
+    },
+    "youtube_id": "q4HPKzU7KhI",
+    "facebook_id": "1190995033663848",
+    "posted_utc": "2026-12-30T18:05Z"
   }
 ]
