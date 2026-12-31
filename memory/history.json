@@ -5743,5 +5743,98 @@
     "youtube_id": "4xK70cEE__s",
     "facebook_id": "1132720776472139",
     "posted_utc": "2026-12-31T00:01Z"
+  },
+  {
+    "date": "2026-12-31",
+    "slot": "europe",
+    "slot_key": "europe@2026-12-31T18:00Z",
+    "release_tag": "20261231-1800-europe",
+    "topic": "Why you can see your breath in the cold",
+    "title": "Why You See Your Breath",
+    "format": "everyday_mystery",
+    "status": "partly_posted",
+    "posted": {
+      "youtube": "https://youtube.com/shorts/R6vr9zcXXm0",
+      "facebook": "https://www.facebook.com/reel/1502168348012880"
+    },
+    "quality_check": {
+      "verdict": "pass",
+      "score": 7,
+      "problems": [
+        "#5 (15.0s): The character is cropped and floats in the snow. He is also drawn differently from the earlier boy, with a green hat and a blue coat. The cold air isn't clearly shown meeting the breath.",
+        "#8 (25.0s): The mirror is dark and has no fog yet. Steam is only vaguely suggested, and the mirror stands on a small shelf, so the fogging idea is weak.",
+        "#10 (31.7s): The warm-versus-cold air boxes are abstract. They don't clearly show that cold air holds less vapour. The boxes also float.",
+        "#7 (21.7s): The character is cropped at the edge. The magnified drops icon, which looks like a snowflake, is somewhat confusing.",
+        "#1 (1.7s): The warm-day scene is a green gradient with a floating sun. It looks a bit different from the other scenes."
+      ]
+    },
+    "ai_tokens": {
+      "in": 193538,
+      "out": 109898,
+      "cache_read": 85542,
+      "calls": 16,
+      "searches": 0,
+      "api_usd": 2.7893,
+      "steps": {
+        "research": {
+          "in": 9934,
+          "out": 2969,
+          "calls": 1
+        },
+        "topic-contest": {
+          "in": 1970,
+          "out": 433,
+          "calls": 1
+        },
+        "factcheck": {
+          "in": 2919,
+          "out": 132,
+          "calls": 1
+        },
+        "writing": {
+          "in": 6753,
+          "out": 3807,
+          "calls": 1
+        },
+        "review": {
+          "in": 7278,
+          "out": 509,
+          "calls": 1
+        },
+        "references": {
+          "in": 2327,
+          "out": 961,
+          "calls": 1
+        },
+        "models": {
+          "in": 6795,
+          "out": 436,
+          "calls": 1
+        },
+        "director": {
+          "in": 63002,
+          "out": 48013,
+          "calls": 4
+        },
+        "director-verify": {
+          "in": 12620,
+          "out": 1198,
+          "calls": 2
+        },
+        "director-fix": {
+          "in": 72854,
+          "out": 50990,
+          "calls": 2
+        },
+        "qa": {
+          "in": 7086,
+          "out": 450,
+          "calls": 1
+        }
+      }
+    },
+    "youtube_id": "R6vr9zcXXm0",
+    "facebook_id": "1502168348012880",
+    "posted_utc": "2026-12-31T18:04Z"
   }
 ]
