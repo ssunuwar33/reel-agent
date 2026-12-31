@@ -5594,5 +5594,154 @@
     "youtube_id": "q4HPKzU7KhI",
     "facebook_id": "1190995033663848",
     "posted_utc": "2026-12-30T18:05Z"
+  },
+  {
+    "date": "2026-12-30",
+    "slot": "usa",
+    "slot_key": "usa@2026-12-31T00:00Z",
+    "release_tag": "20261231-0000-usa",
+    "topic": "Ice cracking in a drink",
+    "title": "Why Ice Cracks In Drinks",
+    "format": "what_if",
+    "status": "held_by_check",
+    "posted": {},
+    "quality_check": {
+      "verdict": "fail",
+      "score": 4,
+      "problems": [
+        "#2 (4.7s): The frame is almost empty. It shows a pale background with a faint, unreadable 'SO WHAT'S' caption and no visual.",
+        "#1 (1.6s): The cubes should be snapping in the glass, but the picture shows only a pour. The caption 'AND THE' is a meaningless fragment. The pitcher floats in mid-air and the glass is small next to t",
+        "#3 (7.9s): The glass is empty and the pitcher is only a faint ghost. The drink should be touching the cubes, but it isn't shown doing that.",
+        "#8 (23.7s): The scene is a hot-water-into-glass analogy, but the glass looks like it holds ice, and the pitcher floats. The glass doesn't visibly crack, so the analogy is unclear.",
+        "#9 (26.9s): The glass is ghosted over a steamy background and the arrows aren't clear. The caption 'AND THE' is a fragment, and the picture doesn't show a glass cracking.",
+        "#10 (30.0s): The cube is washed out and faded. 'Pull' is only weakly shown, with no clear arrows.",
+        "#12 (36.3s): The crack is shown, but the caption 'WHY THE' is a fragment. The cube is also faded and floats with no surface under it.",
+        "#5, #6, #7, #10, #11, #12: The large cube floats in the air with nothing under it."
+      ]
+    }
+  },
+  {
+    "date": "2026-12-30",
+    "slot": "usa",
+    "slot_key": "usa@2026-12-31T00:00Z",
+    "release_tag": "20261231-0000-usa-r1",
+    "topic": "Opening champagne the right way",
+    "title": "Open Champagne With Less Foam",
+    "format": "doing_it_wrong",
+    "status": "held_by_check",
+    "posted": {},
+    "quality_check": {
+      "verdict": "fail",
+      "score": 4,
+      "problems": [
+        "#7 (18.1s): The voice talks about a shaken soda, but the frame shows only a floating hand and a tiny object on an empty background. There is no soda can.",
+        "#8 (20.9s): The voice says the soda sprays when opened fast. The frame shows two floating hands and no soda or spray, and it is nearly empty.",
+        "#9 (23.7s): The voice talks about gas creeping out slowly. The frame shows a floating arm, a tiny red object and a faded caption, with no bottle or gas. The frame is nearly empty.",
+        "#3 (7.0s): A large red arm, cut off at the frame edge, cuts across the scene. The bottle stands upright, not tilted away from anyone. The two people are tiny and float in the air.",
+        "#4 (9.8s) and #5 (12.6s): The bottle is held at an odd angle, and the arm and hand look disconnected. The hand does not clearly show a thumb on the cork.",
+        "#6 (15.3s): The bottle is tilted so far that it looks like it is falling through the table. The hand holding the cork is detached from the scene. The picture does not clearly show turning the bottle.",
+        "#2 (4.2s): The foam is drawn as a tall white stream at the edge of the frame, which looks odd. The picture roughly matches the narration."
+      ]
+    }
+  },
+  {
+    "date": "2026-12-30",
+    "slot": "usa",
+    "slot_key": "usa@2026-12-31T00:00Z",
+    "release_tag": "20261231-0000-usa-r2",
+    "topic": "Pat your steak dry",
+    "title": "Pat Your Steak Dry",
+    "format": "doing_it_wrong",
+    "status": "posted",
+    "posted": {
+      "youtube": "https://youtube.com/shorts/4xK70cEE__s",
+      "facebook": "https://www.facebook.com/reel/1132720776472139",
+      "instagram": "https://www.instagram.com/reel/Dhl5Ao3ocVO/"
+    },
+    "quality_check": {
+      "verdict": "pass",
+      "score": 6,
+      "problems": [
+        "#2 (5.0s): The steak seems to hover above the pan instead of sitting in it. The steam and X are fine.",
+        "#3 (8.3s): The paper towel floats in mid-air with nothing under it. The white cylinder is unclear and doesn't look like anything recognisable.",
+        "#4 (11.7s): The towel hovers over the steak. The small 'Dry' label sits on top of the 'SHINY' caption, so the text overlaps.",
+        "#8 (25.1s): The thermometer and big text show 100°C while the voice is saying about 140°C. The steak is small and hard to see.",
+        "#11 (35.1s): The thermometer reads 150°C, but the voice says about 140°C.",
+        "#12 (38.4s): The steak is hard to see in the pan and doesn't look deep brown, so the payoff isn't clear."
+      ]
+    },
+    "ai_tokens": {
+      "in": 630896,
+      "out": 291781,
+      "cache_read": 254653,
+      "calls": 55,
+      "searches": 0,
+      "api_usd": 7.4885,
+      "steps": {
+        "research": {
+          "in": 27997,
+          "out": 9053,
+          "calls": 3
+        },
+        "topic-contest": {
+          "in": 5964,
+          "out": 1283,
+          "calls": 3
+        },
+        "factcheck": {
+          "in": 8681,
+          "out": 379,
+          "calls": 3
+        },
+        "writing": {
+          "in": 20287,
+          "out": 14704,
+          "calls": 3
+        },
+        "review": {
+          "in": 43718,
+          "out": 5993,
+          "calls": 6
+        },
+        "rewrite": {
+          "in": 36319,
+          "out": 15352,
+          "calls": 3
+        },
+        "references": {
+          "in": 6950,
+          "out": 3433,
+          "calls": 3
+        },
+        "models": {
+          "in": 43225,
+          "out": 3382,
+          "calls": 3
+        },
+        "director": {
+          "in": 196473,
+          "out": 99732,
+          "calls": 12
+        },
+        "director-verify": {
+          "in": 37297,
+          "out": 3976,
+          "calls": 7
+        },
+        "director-fix": {
+          "in": 182801,
+          "out": 132505,
+          "calls": 6
+        },
+        "qa": {
+          "in": 21184,
+          "out": 1989,
+          "calls": 3
+        }
+      }
+    },
+    "youtube_id": "4xK70cEE__s",
+    "facebook_id": "1132720776472139",
+    "posted_utc": "2026-12-31T00:01Z"
   }
 ]
