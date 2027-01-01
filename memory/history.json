@@ -5961,5 +5961,99 @@
     "youtube_id": "8jy-K3q5fg0",
     "facebook_id": "1169109945943514",
     "posted_utc": "2027-01-01T00:04Z"
+  },
+  {
+    "date": "2027-01-01",
+    "slot": "europe",
+    "slot_key": "europe@2027-01-01T18:00Z",
+    "release_tag": "20270101-1800-europe",
+    "topic": "Why onions make you cry",
+    "title": "Why Onions Make You Cry",
+    "format": "everyday_mystery",
+    "status": "posted",
+    "posted": {
+      "youtube": "https://youtube.com/shorts/fzprlREDz2Y",
+      "facebook": "https://www.facebook.com/reel/1203248838774477",
+      "instagram": "https://www.instagram.com/reel/DhqZZBzqJ9M/"
+    },
+    "quality_check": {
+      "verdict": "pass",
+      "score": 7,
+      "problems": [
+        "#9 (25.6s): The fridge is small and stands next to a floating-looking box or crate. The onion sits on top of the crate, so the scene is odd and the scale is off.",
+        "#10 (28.7s): The crate is a strange prop, and the fridge seems to float above the floor. It doesn't look like part of the same kitchen.",
+        "#6 (16.6s): The onion is on the counter and the person has no reaction. The gas or mixing isn't shown, so it doesn't match the narration about the chemicals mixing.",
+        "#4 (10.6s): The onion cross-section is drawn, not real-looking, and the counter is a large empty brown area. The cell magnifier does show separate cells, though.",
+        "#12 (34.7s): The snowflakes hide the onion, so the chopping isn't clear."
+      ]
+    },
+    "ai_tokens": {
+      "in": 237861,
+      "out": 149077,
+      "cache_read": 100423,
+      "calls": 17,
+      "searches": 0,
+      "api_usd": 3.7167,
+      "steps": {
+        "research": {
+          "in": 10252,
+          "out": 3667,
+          "calls": 1
+        },
+        "topic-contest": {
+          "in": 2110,
+          "out": 730,
+          "calls": 1
+        },
+        "factcheck": {
+          "in": 5377,
+          "out": 495,
+          "calls": 2
+        },
+        "writing": {
+          "in": 6911,
+          "out": 5389,
+          "calls": 1
+        },
+        "review": {
+          "in": 7448,
+          "out": 578,
+          "calls": 1
+        },
+        "references": {
+          "in": 2314,
+          "out": 1404,
+          "calls": 1
+        },
+        "models": {
+          "in": 18541,
+          "out": 1273,
+          "calls": 1
+        },
+        "director": {
+          "in": 67411,
+          "out": 45171,
+          "calls": 4
+        },
+        "director-verify": {
+          "in": 12575,
+          "out": 1110,
+          "calls": 2
+        },
+        "director-fix": {
+          "in": 97868,
+          "out": 88810,
+          "calls": 2
+        },
+        "qa": {
+          "in": 7054,
+          "out": 450,
+          "calls": 1
+        }
+      }
+    },
+    "youtube_id": "fzprlREDz2Y",
+    "facebook_id": "1203248838774477",
+    "posted_utc": "2027-01-01T18:01Z"
   }
 ]
