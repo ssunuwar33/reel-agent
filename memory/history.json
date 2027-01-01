@@ -5836,5 +5836,130 @@
     "youtube_id": "R6vr9zcXXm0",
     "facebook_id": "1502168348012880",
     "posted_utc": "2026-12-31T18:04Z"
+  },
+  {
+    "date": "2026-12-31",
+    "slot": "usa",
+    "slot_key": "usa@2027-01-01T00:00Z",
+    "release_tag": "20270101-0000-usa",
+    "topic": "Rinsing rice",
+    "title": "Why Rinse Rice First",
+    "format": "doing_it_wrong",
+    "status": "held_by_check",
+    "posted": {},
+    "quality_check": {
+      "verdict": "fail",
+      "score": 4,
+      "problems": [
+        "#5 (13.5s): The water in the bowl is still clear. The voice says it turns cloudy and white, and only the caption says so.",
+        "#6 (16.4s): The bowl looks the same as in #5, with no starch coming off the grains. It doesn't show starch washing off.",
+        "#7 (19.4s): A glass bubble floats above a pot. It is split with a hard edge and has an odd cutout layout. It doesn't clearly show starch working like glue.",
+        "#8 (22.4s): A plain orange disc labeled 'Starch glue' floats above the pot. It doesn't look like gooey starch sticking grains together, and it isn't recognisable.",
+        "#9 (25.4s): The frame is oddly cropped. A pot sits at the top, a tap is at the bottom, and the bowl is cut off at the bottom edge. It doesn't show tipping out cloudy water, and the layout looks broken",
+        "#10 (28.4s): The scene is cluttered. The tap and bowls overlap, a tray is small and floating, and the 'Fresh water' label overlaps the objects. It doesn't clearly show repeating until the water is cle",
+        "#11 (31.4s): The frame is nearly empty and washed out, a white flash with faint ghost objects. It is broken.",
+        "#3 (7.5s): The bowl is cut off at the left edge, and the tap, red cup and pot overlap awkwardly. The rinse idea is only loosely shown."
+      ]
+    }
+  },
+  {
+    "date": "2026-12-31",
+    "slot": "usa",
+    "slot_key": "usa@2027-01-01T00:00Z",
+    "release_tag": "20270101-0000-usa-r1",
+    "topic": "Bananas ripen faster in a paper bag",
+    "title": "Ripen Bananas Faster",
+    "format": "trick",
+    "status": "posted",
+    "posted": {
+      "youtube": "https://youtube.com/shorts/8jy-K3q5fg0",
+      "facebook": "https://www.facebook.com/reel/1169109945943514",
+      "instagram": "https://www.instagram.com/reel/DhoeKAPP9qs/"
+    },
+    "quality_check": {
+      "verdict": "pass",
+      "score": 6,
+      "problems": [
+        "#2 (4.9s): A stray grey ball sits on the counter. The banana bunch also looks like it hovers above the counter, and the red X covers it.",
+        "#4 (11.4s): The voice says bananas give off gas, but no bananas are on screen. Only bubbles and wisps float over an empty counter.",
+        "#5 (14.7s): There are still no bananas or bag, so the picture doesn't show where the gas comes from or what it does to fruit.",
+        "#6 (17.9s): The gas drifts toward the window with no bananas on the counter, so the 'counter' scene is only implied.",
+        "#3 (8.2s): The paper bag is shown empty and the bananas are not put in. The fold is not clearly shown.",
+        "#12 (37.5s): The voice says the peels turn yellow, but the bananas in the bag are still green. The 'Day 2' calendar is the only hint of change."
+      ]
+    },
+    "ai_tokens": {
+      "in": 418256,
+      "out": 185340,
+      "cache_read": 165758,
+      "calls": 37,
+      "searches": 0,
+      "api_usd": 4.7989,
+      "steps": {
+        "research": {
+          "in": 18495,
+          "out": 5951,
+          "calls": 2
+        },
+        "topic-contest": {
+          "in": 3915,
+          "out": 820,
+          "calls": 2
+        },
+        "factcheck": {
+          "in": 6172,
+          "out": 251,
+          "calls": 3
+        },
+        "writing": {
+          "in": 13453,
+          "out": 9176,
+          "calls": 2
+        },
+        "review": {
+          "in": 29079,
+          "out": 4552,
+          "calls": 4
+        },
+        "references": {
+          "in": 4608,
+          "out": 2432,
+          "calls": 2
+        },
+        "models": {
+          "in": 28873,
+          "out": 1939,
+          "calls": 2
+        },
+        "director": {
+          "in": 129795,
+          "out": 68737,
+          "calls": 8
+        },
+        "director-verify": {
+          "in": 23719,
+          "out": 1975,
+          "calls": 4
+        },
+        "director-fix": {
+          "in": 119840,
+          "out": 75777,
+          "calls": 4
+        },
+        "qa": {
+          "in": 14073,
+          "out": 1408,
+          "calls": 2
+        },
+        "rewrite": {
+          "in": 26234,
+          "out": 12322,
+          "calls": 2
+        }
+      }
+    },
+    "youtube_id": "8jy-K3q5fg0",
+    "facebook_id": "1169109945943514",
+    "posted_utc": "2027-01-01T00:04Z"
   }
 ]
