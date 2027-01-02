@@ -6055,5 +6055,128 @@
     "youtube_id": "fzprlREDz2Y",
     "facebook_id": "1203248838774477",
     "posted_utc": "2027-01-01T18:01Z"
+  },
+  {
+    "date": "2027-01-01",
+    "slot": "usa",
+    "slot_key": "usa@2027-01-02T00:00Z",
+    "release_tag": "20270102-0000-usa",
+    "topic": "Why a cold car struggles to start",
+    "title": "Why Cold Cars Won't Start",
+    "format": "everyday_mystery",
+    "status": "held_by_check",
+    "posted": {},
+    "quality_check": {
+      "verdict": "fail",
+      "score": 4,
+      "problems": [
+        "#2 (5.0s): The frame is a blurry, pixelated mush with a large snowflake shape. It doesn't show the battery or anything the voice says.",
+        "#3 (8.2s): The battery is cut open and floats on a brown table. It doesn't clearly show a chemical reaction.",
+        "#4 (11.6s): The scene is cut off. A half battery sits at the left edge, and the people stand in a room with no clear crowd-leaving action.",
+        "#5 (14.8s): The people are rendered as identical clones, and the door is a plain bar. The 'Warm day' label shows, but the crowd isn't walking out fast.",
+        "#6 (18.1s): The 'THEY SHUFFLE' caption is faint and barely readable. The picture shows a battery with a lamp and no slow crowd, so the crowd metaphor is lost.",
+        "#7 (21.4s): The battery with snowflakes and a lamp doesn't match the idea of a few people getting out slowly. The caption 'TIME' is out of context.",
+        "#8 (24.8s): The 'THE ENGINE' caption is nearly invisible. The engine floats on a grey slab with no clear link to cold.",
+        "#12 (38.0s): The arrows and bars are small and confusing, and the engine is not visibly turning slowly."
+      ]
+    }
+  },
+  {
+    "date": "2027-01-01",
+    "slot": "usa",
+    "slot_key": "usa@2027-01-02T00:00Z",
+    "release_tag": "20270102-0000-usa-r1",
+    "topic": "Why freezer burn happens",
+    "title": "Why Freezer Food Turns Grey",
+    "format": "how_it_works",
+    "status": "posted",
+    "posted": {
+      "youtube": "https://youtube.com/shorts/O2Uznl2orhk",
+      "facebook": "https://www.facebook.com/reel/1853414985881966",
+      "instagram": "https://www.instagram.com/reel/DhrC7yszkHk/"
+    },
+    "quality_check": {
+      "verdict": "pass",
+      "score": 7,
+      "problems": [
+        "#1 (1.5s): The voice says chicken is pulled from the freezer, but no chicken is shown. The freezer is a small box on a cabinet and doesn't read clearly as a freezer.",
+        "#2 (4.6s): The chicken isn't shown going into the trash. Only snowflakes drift between the freezer and the bin.",
+        "#7 (19.8s): The chicken is oversized and appears to float with no surface under it. The caption reads \"MELTING\" while the voice says the ice shrinks without melting.",
+        "#6 (16.7s): The chicken sits on a faint, washed-out ledge, so it barely looks grounded."
+      ]
+    },
+    "ai_tokens": {
+      "in": 449322,
+      "out": 232319,
+      "cache_read": 187907,
+      "calls": 35,
+      "searches": 0,
+      "api_usd": 5.9779,
+      "steps": {
+        "research": {
+          "in": 18267,
+          "out": 7747,
+          "calls": 2
+        },
+        "topic-contest": {
+          "in": 3992,
+          "out": 840,
+          "calls": 2
+        },
+        "factcheck": {
+          "in": 5580,
+          "out": 235,
+          "calls": 2
+        },
+        "writing": {
+          "in": 13709,
+          "out": 7316,
+          "calls": 2
+        },
+        "review": {
+          "in": 22231,
+          "out": 2429,
+          "calls": 3
+        },
+        "references": {
+          "in": 4613,
+          "out": 2326,
+          "calls": 2
+        },
+        "models": {
+          "in": 32533,
+          "out": 2167,
+          "calls": 2
+        },
+        "director": {
+          "in": 135941,
+          "out": 90657,
+          "calls": 8
+        },
+        "director-verify": {
+          "in": 25247,
+          "out": 2768,
+          "calls": 5
+        },
+        "director-fix": {
+          "in": 161454,
+          "out": 110170,
+          "calls": 4
+        },
+        "qa": {
+          "in": 14093,
+          "out": 1283,
+          "calls": 2
+        },
+        "rewrite": {
+          "in": 11662,
+          "out": 4381,
+          "calls": 1
+        }
+      }
+    },
+    "youtube_id": "O2Uznl2orhk",
+    "facebook_id": "1853414985881966",
+    "posted_utc": "2027-01-02T00:04Z"
   }
 ]
