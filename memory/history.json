@@ -6178,5 +6178,109 @@
     "youtube_id": "O2Uznl2orhk",
     "facebook_id": "1853414985881966",
     "posted_utc": "2027-01-02T00:04Z"
+  },
+  {
+    "date": "2027-01-02",
+    "slot": "south_asia",
+    "slot_key": "south_asia@2027-01-02T13:00Z",
+    "release_tag": "20270102-1300-south_asia",
+    "topic": "Why a zero in cricket is called a duck",
+    "title": "Why Zero Is Called Duck",
+    "format": "origin",
+    "status": "posted",
+    "posted": {
+      "youtube": "https://youtube.com/shorts/ytZCJ4E2Dig",
+      "facebook": "https://www.facebook.com/reel/2458154674988563",
+      "instagram": "https://www.instagram.com/reel/Dhsb3YZoZWO/"
+    },
+    "quality_check": {
+      "verdict": "pass",
+      "score": 7,
+      "problems": [
+        "#2 (4.3s): The batter's head overlaps the title banner, and the banner text is partly hidden.",
+        "#4 (10.1s): A large white post covers part of the scoreboard and the frame. The scene looks cropped and cluttered.",
+        "#1 (1.4s): The batter is tiny, and the pitch looks like a floating tan tile on the grass.",
+        "#5 (12.9s): The duck is very large next to the scoreboard. The red X over the zero is slightly confusing.",
+        "#8 (21.6s): The 1860s sign and scoreboard sit next to an empty nest, and the egg is missing, so the picture doesn't quite match the line about calling a zero a duck's egg."
+      ]
+    },
+    "ai_tokens": {
+      "in": 271300,
+      "out": 123432,
+      "cache_read": 95341,
+      "calls": 22,
+      "searches": 0,
+      "api_usd": 3.2445,
+      "steps": {
+        "watching": {
+          "in": 14661,
+          "out": 2799,
+          "calls": 1
+        },
+        "research": {
+          "in": 16407,
+          "out": 3900,
+          "calls": 1
+        },
+        "topic-contest": {
+          "in": 2563,
+          "out": 996,
+          "calls": 1
+        },
+        "factcheck": {
+          "in": 3965,
+          "out": 290,
+          "calls": 2
+        },
+        "writing": {
+          "in": 6946,
+          "out": 4400,
+          "calls": 1
+        },
+        "review": {
+          "in": 21932,
+          "out": 2848,
+          "calls": 3
+        },
+        "rewrite": {
+          "in": 24116,
+          "out": 9132,
+          "calls": 2
+        },
+        "references": {
+          "in": 2297,
+          "out": 1268,
+          "calls": 1
+        },
+        "models": {
+          "in": 15304,
+          "out": 1098,
+          "calls": 1
+        },
+        "director": {
+          "in": 64156,
+          "out": 58237,
+          "calls": 4
+        },
+        "director-verify": {
+          "in": 11766,
+          "out": 1217,
+          "calls": 2
+        },
+        "director-fix": {
+          "in": 80158,
+          "out": 36577,
+          "calls": 2
+        },
+        "qa": {
+          "in": 7029,
+          "out": 670,
+          "calls": 1
+        }
+      }
+    },
+    "youtube_id": "ytZCJ4E2Dig",
+    "facebook_id": "2458154674988563",
+    "posted_utc": "2027-01-02T13:01Z"
   }
 ]
