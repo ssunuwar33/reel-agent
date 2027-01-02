@@ -185,6 +185,13 @@ quality_check:                     # Claude watches the finished reel before it'
   remakes: 2                       # if it fails, make a NEW reel (another topic) up to this many times…
   remake_min: 50                   # …while at least this many minutes are left before the slot (+15 min)
 
+trends:                            # how research finds what people are watching right now
+  youtube_top_shorts: true         # the most-viewed Shorts of the last 7 days in the target country…
+  youtube_queries: ["did you know", "history facts", "psychology facts", "life hack"]   # …for these searches
+                                   # (100 of the 10,000 daily YouTube units each; cached per region per day)
+  # plus: a dedicated web-search step (Claude searches YouTube/TikTok/Reels/Google Trends/Reddit trends)
+  # and Google Trends' top searches per country
+
 fact_check:                        # each key fact from research is checked against its own source page
   enabled: true
   require_one_confirmed: true      # if no fact is confirmed and some were contradicted/unsupported → next topic

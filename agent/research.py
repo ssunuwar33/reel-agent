@@ -32,6 +32,41 @@ viewer scrolling Shorts, not only locals.
 """
 
 
+WATCH_SYSTEM = """You are a trend analyst for YouTube Shorts, Instagram Reels and TikTok. You search the live web
+and report only what you actually found, with the link where you found it. You never guess."""
+
+
+def watching(region: dict | None) -> str:
+    """A dedicated web-search step: what are people in the region watching and searching most right now?"""
+    countries = ", ".join((region or {}).get("countries") or ["US", "GB"])
+    prompt = f"""Today is {date.today():%A %d %B %Y}. Target viewers: {(region or {}).get('name', 'UK and US')} ({countries}).
+
+Use WEB SEARCH now — at least 6 different searches — to find what people there are WATCHING and SEARCHING most
+this week. Search for things like: most viewed YouTube Shorts this week, trending TikTok topics this week,
+viral Reels this week, Google Trends today for these countries, Reddit's top posts this week in
+r/todayilearned, r/interestingasfuck, r/Damnthatsinteresting and r/explainlikeimfive, trending "did you know"
+facts, and what is in the news that everyone is talking about (sport, films, shows, weather, holidays, tech
+launches). Cover MANY kinds of topics, not only science: history, psychology, food & culture, sport, places,
+animals, design, money, tech, everyday life.
+
+Then list the 15-25 strongest signals of what people are watching and talking about, newest and biggest
+first. Skip politics, religion debates, tragedies and gossip about real people.
+OUTPUT JSON ONLY: {{"signals": [{{"what": "short description", "kind": "short|reel|tiktok|search|reddit|news",
+"evidence": "the view count, upvotes or search volume you saw, if any", "source": "https://..."}}],
+"searches_run": 0}}"""
+    try:
+        set_step("watching")
+        out = ask_json(WATCH_SYSTEM, prompt, web_search=True, max_tokens=6000)
+    except Exception as e:
+        log(f"What-people-watch search failed ({str(e)[:150]})")
+        return ""
+    sig = [s for s in (out.get("signals") or []) if isinstance(s, dict) and s.get("what")]
+    with_src = [s for s in sig if str(s.get("source", "")).startswith("http")]
+    log(f"What people are watching: {len(sig)} signal(s), {len(with_src)} with a source link")
+    return "\n".join(f"[web · {s.get('kind', '')}{' · ' + str(s['evidence']) if s.get('evidence') else ''}] "
+                     f"{s['what']} ({s.get('source', '')})" for s in sig[:25])
+
+
 def find_topic(region: dict | None = None, exclude: list[str] | None = None) -> dict:
     hint = os.environ.get("TOPIC_HINT", "").strip()[:200]
     try:
@@ -97,16 +132,24 @@ Return JSON with exactly these keys:
   "key_facts": [{{"fact": "...", "source": "https://..."}}],
   "candidates": [{{"topic": "...", "angle": "one simple idea + everyday comparison", "format": "trick | doing_it_wrong |
                   what_if | everyday_mystery | how_its_made | how_it_works | hidden_story | why_we_do_it |
-                  origin | myth_vs_fact", "world": "which topic world", "title_idea": "...",
+                  origin | myth_vs_fact", "world": "which topic world", "evidence": "which watched/searched thing above it rides",
+                  "title_idea": "...",
                   "main_object": "the one real thing the video must show (a short description)",
                   "model_search": ["the WHOLE base object as a 3D-model search word, 1-2 words", "1-2 alternatives"],
                   "why_stop": "why a scroller stops",
                   "key_facts": [{{"fact": "...", "source": "https://..."}}]}}]
 }}"""
     from .trends import gather
-    prompt = prompt.replace("YOUR JOB:", f"""LIVE TREND SIGNALS COLLECTED A FEW MINUTES AGO (news headlines, Wikipedia
-most-read, YouTube popular). Use them as your main evidence of what is trending now:
+    web = watching(region) if not hint else ""
+    prompt = prompt.replace("YOUR JOB:", f"""WHAT PEOPLE ARE WATCHING RIGHT NOW — your main evidence. Lines marked "top shorts
+this week" are the most-viewed Shorts in the target country in the last 7 days (with view counts); "google
+trends" are today's top searches; "web" lines come from a web search a few minutes ago:
+{web}
 {gather(region) or "(feed unavailable)"}
+
+EVERY candidate must ride something in this evidence: a kind of Short that is pulling big views this week
+(the same KIND of topic or hook, never a copy of someone's video), or a thing people are searching or talking
+about now — put which one in its "evidence" field.
 
 YOUR JOB:""", 1)
     log("Researching trends…")
@@ -144,7 +187,8 @@ def contest(result: dict, region: dict | None, performance_txt: str) -> dict:
     flat = str(CFG.get("video", {}).get("engine")) == "2d"
     for c in cands:
         c["models_found"] = -1 if flat else _showable(str(c.get("main_object") or c["topic"]))
-    rows = "\n".join(f'{i + 1}. {c["topic"]} | world: {c.get("world", "")} | format: {c.get("format", "")} | '
+    rows = "\n".join(f'{i + 1}. {c["topic"]} | world: {c.get("world", "")} | rides: {c.get("evidence", "")[:120]} | '
+                     f'format: {c.get("format", "")} | '
                      f'title: {c.get("title_idea", "")} | '
                      f'idea: {c.get("angle", "")} | main thing: {c.get("main_object", "")}'
                      + ("" if flat else f' (free 3D models found: {c["models_found"] if c["models_found"] >= 0 else "unknown"})')
