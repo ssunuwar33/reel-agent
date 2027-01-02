@@ -8,8 +8,8 @@ from .config import CFG, log
 
 SYSTEM = """You are a viral short-form video researcher for Instagram Reels and YouTube Shorts.
 You search the live web thoroughly before deciding anything. You only trust facts you can
-back with a reliable source (science journals, NASA, universities, major news, Wikipedia
-for basics). You never invent trends or facts."""
+back with a reliable source (universities, museums, encyclopedias, official bodies, science
+journals, major news, Wikipedia for basics). You never invent trends or facts."""
 
 
 def _region_block(region: dict | None) -> str:
@@ -54,10 +54,20 @@ events and abstract topics did worst):
   how an everyday thing is made or works. Things from the viewer's OWN life that surprise them or that
   they can use or try at home. Only safe, legal things; no medical or money advice.
 - News, holidays and sky events are at most a HOOK into such a topic, never the topic itself.
+TOPIC WORLDS — science is only ONE of them. Great reels come from all of these:
+  everyday science & tricks · the hidden story behind everyday things (why zips say YKK, why pencils are
+  yellow) · psychology & human behaviour (why we pick the second-cheapest wine, why yawns spread) ·
+  history that shaped daily life (why we shake hands, where the weekend came from) · words & names (why
+  it's called a "hamburger") · design & how things are made (why manhole covers are round) · food &
+  culture around the world · places & geography (the country with no rivers) · animals & nature · sport
+  (why golf balls have dimples, odd rules) · money in everyday life, explained not advised (why prices
+  end in .99) · tech you use daily (why your phone says 1% for ages) · myths vs facts.
+  Never: politics, religion debates, tragedies, gossip about real people, medical or money ADVICE.
 YOUR JOB:
 1. Look at what is popular right now (YouTube/Shorts trending in the target countries, Reddit
    r/todayilearned, r/lifehacks, r/interestingasfuck, r/explainlikeimfive, seasonal everyday life).
-2. Come up with EXACTLY 5 candidate topics in the formats above (mix at least 3 different formats).
+2. Come up with EXACTLY 5 candidate topics in the formats above, from at least 3 DIFFERENT topic worlds
+   (at most 2 about science) and at least 3 different formats.
    For each give a clear title idea that says what the viewer gets ("Put salt on ice and watch this"),
    its main real object, and 2-3 key facts with a source URL each.
    "model_search" is what a 3D artist would buy in a model shop: the plain WHOLE object, 1-2 words. States and
@@ -69,7 +79,7 @@ YOUR JOB:
    'verify its facts); skip steps 1-4.' + chr(10)) if hint else ''}4. Pick the single best one. It must NOT repeat or closely resemble these past topics:
 {past_txt}
 5. For the winner, verify 4-7 key facts (search if you can), each with a source URL. Only include
-   facts you are highly confident are true; prefer well-established science over breaking claims.
+   facts you are highly confident are true; prefer well-established facts over breaking claims.
 6. THE ANGLE IS ONE IDEA that a normal 12-year-old gets after one watch, with an everyday comparison
    ("a fridge is like a sponge that soaks up heat inside and is squeezed out at the back"). Never stack
    ideas ("why it's not violet + 3 reasons + the sunset"), never add a myth-busting detour, a study or a
@@ -86,7 +96,8 @@ Return JSON with exactly these keys:
   "local_hook": "how this connects to the target region's viewers (places, life, events), or empty",
   "key_facts": [{{"fact": "...", "source": "https://..."}}],
   "candidates": [{{"topic": "...", "angle": "one simple idea + everyday comparison", "format": "trick | doing_it_wrong |
-                  what_if | everyday_mystery | how_its_made | how_it_works", "title_idea": "...",
+                  what_if | everyday_mystery | how_its_made | how_it_works | hidden_story | why_we_do_it |
+                  origin | myth_vs_fact", "world": "which topic world", "title_idea": "...",
                   "main_object": "the one real thing the video must show (a short description)",
                   "model_search": ["the WHOLE base object as a 3D-model search word, 1-2 words", "1-2 alternatives"],
                   "why_stop": "why a scroller stops",
@@ -133,7 +144,8 @@ def contest(result: dict, region: dict | None, performance_txt: str) -> dict:
     flat = str(CFG.get("video", {}).get("engine")) == "2d"
     for c in cands:
         c["models_found"] = -1 if flat else _showable(str(c.get("main_object") or c["topic"]))
-    rows = "\n".join(f'{i + 1}. {c["topic"]} | format: {c.get("format", "")} | title: {c.get("title_idea", "")} | '
+    rows = "\n".join(f'{i + 1}. {c["topic"]} | world: {c.get("world", "")} | format: {c.get("format", "")} | '
+                     f'title: {c.get("title_idea", "")} | '
                      f'idea: {c.get("angle", "")} | main thing: {c.get("main_object", "")}'
                      + ("" if flat else f' (free 3D models found: {c["models_found"] if c["models_found"] >= 0 else "unknown"})')
                      for i, c in enumerate(cands))
@@ -146,12 +158,16 @@ def contest(result: dict, region: dict | None, performance_txt: str) -> dict:
 CANDIDATES:
 {rows}
 
+RECENT REELS (newest first): {"; ".join(memory.recent_topics()[:6]) or "(none)"}
+
 Score each 1-10 on: stop (would a scroller stop in the first second?), everyday (part of the viewer's own
-life), surprise, useful (can use or try it), {visual_rule}, simple (one idea a 12-year-old gets),
-title (says clearly what the viewer gets).
+life), surprise, talk (would people comment, tag a friend or share it — "I never knew that!"),
+useful (can use, try or retell it), {visual_rule}, simple (one idea a 12-year-old gets),
+title (says clearly what the viewer gets), fresh (NOT the same topic world as most recent reels: if the
+last 3 reels were all kitchen or science tricks, a kitchen/science candidate scores 3 or less here).
 Then pick the winner (highest total; ties → the one most like what did well before).
-OUTPUT JSON ONLY: {{"scores": [{{"n": 1, "stop": 0, "everyday": 0, "surprise": 0, "useful": 0, "visual": 0,
-"simple": 0, "title": 0, "total": 0}}], "winner": 1, "why": "one sentence"}}"""
+OUTPUT JSON ONLY: {{"scores": [{{"n": 1, "stop": 0, "everyday": 0, "surprise": 0, "talk": 0, "useful": 0,
+"visual": 0, "simple": 0, "title": 0, "fresh": 0, "total": 0}}], "winner": 1, "why": "one sentence"}}"""
     try:
         from .llm import set_step as _step
         _step("topic-contest")

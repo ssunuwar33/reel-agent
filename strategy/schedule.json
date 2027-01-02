@@ -22,12 +22,15 @@
       "audience": "UK viewers, 18-44, scrolling in the evening. Our top country so far (1,219 views in 4 weeks).",
       "themes": [
         "everyday tricks that really work",
-        "you've been doing it wrong",
-        "what happens if…",
-        "how everyday things are made",
-        "kitchen & food science",
-        "body & brain",
-        "weird nature"
+        "the hidden story behind everyday things",
+        "why we do what we do (psychology)",
+        "British history behind daily life",
+        "words & names explained",
+        "food & culture",
+        "how things are made & designed",
+        "sport & football curiosities",
+        "animals & weird nature",
+        "you've been doing it wrong"
       ],
       "time_utc": "18:00"
     },
@@ -37,12 +40,15 @@
       "audience": "US viewers, 18-44, evening. Our second country (900 views in 4 weeks).",
       "themes": [
         "everyday tricks that really work",
-        "you've been doing it wrong",
-        "what happens if…",
-        "how everyday things are made",
-        "food science",
-        "engineering",
-        "weird nature"
+        "the hidden story behind everyday things",
+        "why we do what we do (psychology)",
+        "American history behind daily life",
+        "money in everyday life (explained, not advice)",
+        "sports curiosities (NFL, NBA, baseball)",
+        "how things are made & designed",
+        "food & culture",
+        "tech in your pocket",
+        "animals & weird nature"
       ],
       "time_utc": "00:00"
     },
@@ -78,11 +84,15 @@
       "audience": "English-speaking viewers in India, Nepal, Bangladesh and Pakistan, 16-34, mobile, early evening. India is our third country (555 views in 4 weeks, 47% average viewed).",
       "themes": [
         "everyday tricks that really work",
-        "kitchen & food science",
-        "you've been doing it wrong",
-        "winter fog & weather",
+        "the hidden story behind everyday things",
+        "why we do what we do (psychology)",
+        "history behind daily life in South Asia",
+        "cricket curiosities",
+        "food, spices & culture",
         "phones & tech",
-        "body & brain"
+        "words & names explained",
+        "animals & nature",
+        "you've been doing it wrong"
       ],
       "time_utc": "13:00"
     }

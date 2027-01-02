@@ -4,10 +4,14 @@
 
 # What your channel is about. Claude uses this to pick topics.
 niche: >
-  Mind-blowing "how it works" explainers, surprising science facts, and
-  curiosity-driven takes on whatever is trending right now. Broad audience
-  (ages 16-45). Every topic must be something people want to share,
-  save and comment on.
+  Surprising "I never knew that" explainers about the world people live in —
+  not only science: the hidden story behind everyday things, why people do
+  what they do (psychology), history that shaped daily life, where words and
+  names come from, how things are made and designed, food and culture,
+  places and geography, animals, sport, money in everyday life, and how
+  the tech in your pocket works. Broad audience (ages 16-45). Every topic
+  must be something people want to watch to the end, share, save and
+  comment on.
 
 language: en
 
