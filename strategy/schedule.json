@@ -1,8 +1,7 @@
 {
-  "reels_per_day": 2,
-  "audience": "UK and US viewers only (English, 18-44). South Asia and the Gulf are switched off.",
+  "reels_per_day": 3,
+  "audience": "UK, US and South Asia viewers (English, 18-44). The Gulf is switched off.",
   "off": [
-    "south_asia",
     "gulf"
   ],
   "slots": {
@@ -46,7 +45,47 @@
         "weird nature"
       ],
       "time_utc": "00:00"
+    },
+    "south_asia": {
+      "name": "South Asia",
+      "countries": [
+        "IN",
+        "NP",
+        "BD",
+        "PK",
+        "BT"
+      ],
+      "days": "daily",
+      "priority": 3,
+      "timezones": [
+        [
+          "India",
+          "Asia/Kolkata"
+        ],
+        [
+          "Nepal",
+          "Asia/Kathmandu"
+        ],
+        [
+          "Pakistan",
+          "Asia/Karachi"
+        ],
+        [
+          "Bangladesh",
+          "Asia/Dhaka"
+        ]
+      ],
+      "audience": "English-speaking viewers in India, Nepal, Bangladesh and Pakistan, 16-34, mobile, early evening. India is our third country (555 views in 4 weeks, 47% average viewed).",
+      "themes": [
+        "everyday tricks that really work",
+        "kitchen & food science",
+        "you've been doing it wrong",
+        "winter fog & weather",
+        "phones & tech",
+        "body & brain"
+      ],
+      "time_utc": "13:00"
     }
   },
-  "why": "Owner's choice (20 Dec): UK and US only, 2 reels a day: UK at 18:00 UTC (6 pm UK) and US at 00:00 UTC (7 pm New York, 4 pm Los Angeles), an hour before the evening peak. Each reel is made in its own Claude usage window; times are pinned so they never share one. Themes lean on what did best so far (practical everyday tricks); space and news-event topics did worst."
+  "why": "Owner's choice (20 Dec): UK and US only, 2 reels a day: UK at 18:00 UTC (6 pm UK) and US at 00:00 UTC (7 pm New York, 4 pm Los Angeles), an hour before the evening peak. Each reel is made in its own Claude usage window; times are pinned so they never share one. Themes lean on what did best so far (practical everyday tricks); space and news-event topics did worst. Owner's choice (2 Jan): South Asia switched back on as a third daily reel at 13:00 UTC (6:30 pm India, 6:45 pm Nepal, 6 pm Pakistan, 7 pm Bangladesh) — 5 hours before the UK slot so each reel still gets its own Claude usage window."
 }
