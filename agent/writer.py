@@ -21,11 +21,11 @@ SCRIPT_SCHEMA = """{
   "music_mood": "upbeat | chill | epic | mysterious",
   "models": {"short_name": {"parts": [PART, ...], "spin": 0}},
   "youtube_title": "a plain question-style title like 'How Blocks Balance Past A Table's Edge 🤔' or 'Why The Sky Is Blue 🤔': the main keyword in the first 40 characters, title case, ends with one fitting emoji, max 70 characters, no #Shorts",
-  "youtube_description": "3-5 short sentences (300-600 characters) in a calm, plain tone: line 1 restates the hook as a question or surprising fact; then 2-3 sentences explaining what the video shows and the simple science behind it, using natural search keywords people would type (the topic, the place, the thing); last line one fun related fact. No CTA, no hashtags, no links, no sources.",
-  "youtube_hashtags": ["8-10 hashtags, no # sign, most relevant first: 3 specific to the topic, 2-3 for the subject area (e.g. science, engineering, physics), 1-2 for the place or audience if relevant (e.g. qatar, india), and 1-2 broad discovery tags (e.g. facts, howitworks). Do NOT include fyp, viral, goviral or shorts (added automatically)."],
+  "youtube_description": "3-5 short sentences (300-600 characters) in a calm, plain tone: line 1 restates the hook as a question or surprising fact; then 2-3 sentences explaining what the video shows and the simple reason or story behind it, using natural search keywords people would type (the topic, the place, the thing); last line one fun related fact. No CTA, no hashtags, no links, no sources.",
+  "youtube_hashtags": ["8-10 hashtags, no # sign, most relevant first: 3 specific to the topic, 2-3 for the subject area (e.g. science, history, psychology, food, design), 1-2 for the place or audience if relevant (e.g. qatar, india), and 1-2 broad discovery tags (e.g. facts, howitworks). Do NOT include fyp, viral, goviral or shorts (added automatically)."],
   "youtube_tags": ["10-15 search keywords/phrases people would type into YouTube search"],
   "instagram_caption": "line 1: scroll-stopping hook under 120 characters (it shows before 'more'). Then 2-4 short lines adding value or a bonus fact. End with a question that invites comments. Line breaks allowed. No hashtags.",
-  "instagram_hashtags": ["EXACTLY 3-5 hashtags, no # sign: 1-2 broad (e.g. science) + 2-3 niche/topic-specific. Instagram allows max 5."],
+  "instagram_hashtags": ["EXACTLY 3-5 hashtags, no # sign: 1-2 broad (e.g. facts, history, science) + 2-3 niche/topic-specific. Instagram allows max 5."],
   "facebook_title": "the same plain question-style title, max 60 characters",
   "facebook_description": "ONE short sentence that says what the video shows. No CTA, no hashtags.",
   "facebook_hashtags": ["EXACTLY 3 relevant hashtags, no # sign. Do NOT include fyp, viral or goviral (added automatically)."]
@@ -135,7 +135,7 @@ def _rules() -> str:
   3. STEPS: walk through it one simple step per sentence, in order. For "how to" topics use
      plain commands ("push", "slide", "tap", "repeat"). For "how it works" and fact topics, the
      steps are what physically happens, in order ("First, the air... Then... Now...").
-  4. ONE "WHY" LINE: the simple science reason in one plain sentence.
+  4. ONE "WHY" LINE: the simple reason (science, history, psychology or design) in one plain sentence.
   5. PAYOFF: end on the result itself ("...until the top block is completely off the table.").
      Stop there: no CTA, no "follow", no question to the viewer, no summary, so the video loops.
      LOOP BONUS (only when it reads naturally, never forced): word the last line so that, when the

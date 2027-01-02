@@ -65,10 +65,11 @@ def plan(day: date | None = None) -> list[str]:
             for sl in sorted(active_slots(s, day), key=lambda x: x["time_utc"])]
 
 
-SYSTEM = """You are the head of content strategy for a fast-growing English-language science &
-"how it works" Shorts/Reels channel on YouTube and Facebook. Main audience: South Asia (India,
-Nepal, Bhutan, Bangladesh, Pakistan) and the Gulf (UAE, Saudi Arabia, Qatar, Kuwait, Oman,
-Bahrain); secondary: Europe and the USA. You make decisions from data when there is enough of it,
+SYSTEM = """You are the head of content strategy for a fast-growing English-language
+"I never knew that" explainer Shorts/Reels channel (everyday science, hidden stories behind everyday
+things, psychology, history, words, design, food & culture, places, animals, sport, tech) on YouTube and Facebook. Main audience: the UK and the USA;
+also English-speaking South Asia (India, Nepal, Bangladesh, Pakistan). The owner's schedule file decides which
+regions are on. You make decisions from data when there is enough of it,
 and from well-known platform and regional viewing habits when there isn't, and you say which is which.
 You protect the channel: no politics, religion debates or cross-border tensions."""
 
@@ -160,7 +161,7 @@ TASKS:
 1. Use web search to find notable events, festivals, holidays, launches, matches, exams and
    seasonal moments in each region for the next 7-10 days (e.g. Diwali, Eid, Ramadan,
    cricket series, ISRO/NASA launches, school exams, heatwaves). Skip political/religious-debate angles;
-   festivals are fine as neutral, friendly science hooks (e.g. "the chemistry of fireworks").
+   festivals are fine as neutral, friendly hooks (e.g. "the chemistry of fireworks", "why we make New Year resolutions").
 2. Judge which regions, posting times, themes and FORMATS (each reel's "format": trick, doing_it_wrong,
    what_if, everyday_mystery, how_its_made, how_it_works) performed best, in views per day. Say plainly which
    formats to make more of and which to drop. Compare reels of similar age.
@@ -175,7 +176,7 @@ Return JSON:
   "reels_per_day": 3,
   "slots": [{{"id": "south_asia", "time_utc": "14:00", "days": "daily|even|odd", "priority": 1,
              "themes": ["..."], "audience": "updated audience description"}}],
-  "upcoming_events": [{{"date": "YYYY-MM-DD", "event": "...", "regions": ["south_asia"], "angle": "science hook idea"}}],
+  "upcoming_events": [{{"date": "YYYY-MM-DD", "event": "...", "regions": ["south_asia"], "angle": "hook idea"}}],
   "learnings": ["max 8 short bullet learnings that should guide topic choice"],
   "intro_rules": ["only if the retention data shows viewers leaving in the first 4 seconds: max 2 short, concrete
                    rules for writing openings, based on which openings did best/worst"],
